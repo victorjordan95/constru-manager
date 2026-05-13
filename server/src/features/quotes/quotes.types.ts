@@ -15,6 +15,9 @@ export const createQuoteSchema = z.object({
   items: z.array(quoteItemInputSchema).min(1, 'Quote must have at least one item'),
   laborCost: z.number().int().min(0).default(0),
   discount: z.number().int().min(0).default(0),
+  serviceType: z.string().optional(),
+  cashDiscountPercent: z.number().int().min(0).max(100).default(5),
+  maxInstallments: z.number().int().min(1).max(60).default(3),
 })
 
 export const addVersionSchema = z.object({
@@ -41,6 +44,7 @@ export const acceptQuoteSchema = z.object({
 export type QuoteItemInput = z.infer<typeof quoteItemInputSchema>
 export type CreateQuoteInput = z.infer<typeof createQuoteSchema>
 export type AddVersionInput = z.infer<typeof addVersionSchema>
+
 export type UpdateStatusInput = z.infer<typeof updateStatusSchema>
 export type InstallmentInput = z.infer<typeof installmentInputSchema>
 export type AcceptQuoteInput = z.infer<typeof acceptQuoteSchema>

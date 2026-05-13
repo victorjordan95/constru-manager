@@ -34,10 +34,14 @@ export function QuoteFormPage() {
   const createMutation = useCreateQuote()
 
   const [clientId, setClientId] = useState('')
+  const [serviceType, setServiceType] = useState('')
   const [items, setItems] = useState<ItemRow[]>([emptyRow(0)])
   const [nextKey, setNextKey] = useState(1)
   const [laborCostStr, setLaborCostStr] = useState('')
   const [discountStr, setDiscountStr] = useState('')
+  const [discountType, setDiscountType] = useState<'R$' | '%'>('R$')
+  const [cashDiscountPercent, setCashDiscountPercent] = useState('5')
+  const [maxInstallments, setMaxInstallments] = useState('3')
   const [serverError, setServerError] = useState<string | null>(null)
 
   const productPriceMap = useMemo(
@@ -51,7 +55,6 @@ export function QuoteFormPage() {
   )
 
   const laborCostCents = parseCurrencyInput(laborCostStr)
-  const discountCents = parseCurrencyInput(discountStr)
 
   const subtotal = useMemo(
     () =>
@@ -66,7 +69,18 @@ export function QuoteFormPage() {
     [items, productPriceMap, kitPriceMap],
   )
 
-  const total = subtotal + laborCostCents - discountCents
+  const base = subtotal + laborCostCents
+
+  const discountCents = useMemo(() => {
+    if (discountType === '%') {
+      const pct = parseFloat(discountStr.replace(',', '.'))
+      if (isNaN(pct) || pct <= 0) return 0
+      return Math.round(base * Math.min(pct, 100) / 100)
+    }
+    return parseCurrencyInput(discountStr)
+  }, [discountStr, discountType, base])
+
+  const total = base - discountCents
 
   function addItem() {
     setItems((prev) => [...prev, emptyRow(nextKey)])
@@ -110,6 +124,9 @@ export function QuoteFormPage() {
         items: validItems,
         laborCost: laborCostCents,
         discount: discountCents,
+        serviceType: serviceType.trim() || undefined,
+        cashDiscountPercent: Math.max(0, Math.min(100, parseInt(cashDiscountPercent, 10) || 0)),
+        maxInstallments: Math.max(1, Math.min(60, parseInt(maxInstallments, 10) || 1)),
       })
       void navigate({ to: '/quotes/$id', params: { id: quote.id } })
     } catch (err: unknown) {
@@ -176,6 +193,18 @@ export function QuoteFormPage() {
               </option>
             ))}
           </select>
+        </label>
+
+        {/* Service type */}
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={labelTextStyle}>Tipo / Título do serviço</span>
+          <input
+            type="text"
+            value={serviceType}
+            onChange={(e) => setServiceType(e.target.value)}
+            placeholder="Ex: Instalação de Pressurizador"
+            style={inputStyle}
+          />
         </label>
 
         {/* Items */}
@@ -276,8 +305,8 @@ export function QuoteFormPage() {
           </button>
         </div>
 
-        {/* Labor cost + discount */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>
+        {/* Labor cost + discount + cash discount + max installments */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 'var(--space-2)' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={labelTextStyle}>Mão de obra (R$)</span>
             <input
@@ -288,16 +317,70 @@ export function QuoteFormPage() {
               placeholder="0,00"
             />
           </label>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={labelTextStyle}>Desconto (R$)</span>
-            <input
-              inputMode="numeric"
-              value={discountStr}
-              onChange={(e) => setDiscountStr(maskCurrency(e.target.value))}
-              style={inputStyle}
-              placeholder="0,00"
-            />
-          </label>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={labelTextStyle}>Desconto</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <select
+                value={discountType}
+                onChange={(e) => { setDiscountType(e.target.value as 'R$' | '%'); setDiscountStr('') }}
+                style={{ ...inputStyle, width: 56, flexShrink: 0 }}
+              >
+                <option value="R$">R$</option>
+                <option value="%">%</option>
+              </select>
+              <input
+                inputMode="numeric"
+                value={discountStr}
+                onChange={(e) =>
+                  discountType === '%'
+                    ? setDiscountStr(e.target.value.replace(/[^0-9,.]/g, ''))
+                    : setDiscountStr(maskCurrency(e.target.value))
+                }
+                style={inputStyle}
+                placeholder={discountType === '%' ? '0' : '0,00'}
+              />
+            </div>
+            {discountType === '%' && discountCents > 0 && (
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>
+                = {formatCurrency(discountCents)}
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={labelTextStyle}>Desconto à vista (%)</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={cashDiscountPercent}
+                onChange={(e) => setCashDiscountPercent(e.target.value)}
+                style={{ ...inputStyle, width: 70 }}
+              />
+              <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-500)' }}>%</span>
+            </div>
+            {total > 0 && Number(cashDiscountPercent) > 0 && (
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>
+                À vista: {formatCurrency(Math.round(total * (1 - Number(cashDiscountPercent) / 100)))}
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={labelTextStyle}>Máx. parcelas</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input
+                type="number"
+                min="1"
+                max="60"
+                value={maxInstallments}
+                onChange={(e) => setMaxInstallments(e.target.value)}
+                style={{ ...inputStyle, width: 70 }}
+              />
+              <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-500)' }}>x</span>
+            </div>
+          </div>
         </div>
 
         {/* Live preview */}

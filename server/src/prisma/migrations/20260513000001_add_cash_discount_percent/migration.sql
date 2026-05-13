@@ -1,0 +1,1 @@
+ALTER TABLE "Quote" ADD COLUMN "cashDiscountPercent" INTEGER NOT NULL DEFAULT 5;

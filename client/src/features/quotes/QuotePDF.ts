@@ -1,110 +1,165 @@
 import jsPDF from 'jspdf';
 import type { Quote } from './types';
+import type { CurrentOrganization } from '@/features/organizations/types';
 
 function fmt(cents: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
 }
 
-export async function generateQuotePDF(quote: Quote, logoUrl?: string | null): Promise<void> {
+async function loadImageDataUrl(url: string): Promise<{ dataUrl: string; format: 'PNG'; width: number; height: number } | null> {
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    const originalDataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+
+    // Render via canvas → always export as PNG (jsPDF has issues with WEBP)
+    const { dataUrl, width, height } = await new Promise<{ dataUrl: string; width: number; height: number }>((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        resolve({ dataUrl: canvas.toDataURL('image/png'), width: img.naturalWidth, height: img.naturalHeight });
+      };
+      img.onerror = reject;
+      img.src = originalDataUrl;
+    });
+
+    if (!width || !height) return null;
+    return { dataUrl, format: 'PNG', width, height };
+  } catch {
+    return null;
+  }
+}
+
+export async function generateQuotePDF(
+  quote: Quote,
+  org?: CurrentOrganization | null,
+): Promise<void> {
   const version = quote.activeVersion!;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
-  const margin = 25;
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 20;
   const contentW = pageW - margin * 2;
-  let y = margin + 5;
+  let y = margin;
 
-  // ── Header ──────────────────────────────────────────────────────────────────
+  const logoUrl = org?.logoUrl ?? null;
+
+  // ── Header: logo + dados da empresa ─────────────────────────────────────────
+  const logoMaxH = 22;
+  const logoMaxW = 55;
+
   if (logoUrl) {
-    try {
-      const res = await fetch(logoUrl)
-      const blob = await res.blob()
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result as string)
-        reader.onerror = reject
-        reader.readAsDataURL(blob)
-      })
-      const format = dataUrl.split(';')[0].split('/')[1].toUpperCase() as 'JPEG' | 'PNG' | 'WEBP'
-      doc.addImage(dataUrl, format, margin, y - 5, 50, 18)
-      y += 18
-    } catch {
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(20)
-      doc.setTextColor(30, 58, 95)
-      doc.text('Constru Manager', margin, y)
-      y += 7
+    const imgData = await loadImageDataUrl(logoUrl);
+    if (imgData) {
+      const ratio = imgData.width / imgData.height;
+      let logoW = logoMaxW;
+      let logoH = logoW / ratio;
+      if (logoH > logoMaxH) {
+        logoH = logoMaxH;
+        logoW = logoH * ratio;
+      }
+      doc.addImage(imgData.dataUrl, imgData.format, margin, y, logoW, logoH);
+
+      // Dados da empresa à direita do logo
+      if (org) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13);
+        doc.setTextColor(30, 58, 95);
+        doc.text(org.name, pageW - margin, y + 5, { align: 'right' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(80);
+        let oy = y + 10;
+        if (org.address) { doc.text(org.address, pageW - margin, oy, { align: 'right' }); oy += 4.5; }
+        if (org.email) { doc.text(`E-mail: ${org.email}`, pageW - margin, oy, { align: 'right' }); oy += 4.5; }
+        if (org.phone) { doc.text(`Tel.: ${org.phone}`, pageW - margin, oy, { align: 'right' }); }
+      }
+
+      y += Math.max(logoH, 22) + 4;
+    } else {
+      y += orgNameFallback(doc, org, margin, pageW, y);
     }
   } else {
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(20)
-    doc.setTextColor(30, 58, 95)
-    doc.text('Constru Manager', margin, y)
-    y += 7
+    y += orgNameFallback(doc, org, margin, pageW, y);
   }
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(100);
-  const today = new Date().toLocaleDateString('pt-BR');
-  doc.text(`Orçamento gerado em ${today}`, margin, y);
-  y += 2;
-
+  // ── Linha divisória ──────────────────────────────────────────────────────────
   doc.setDrawColor(30, 58, 95);
   doc.setLineWidth(0.5);
   doc.line(margin, y, pageW - margin, y);
-  y += 8;
+  y += 7;
 
-  // ── Client info ──────────────────────────────────────────────────────────────
+  // ── Metadados do orçamento + cliente ────────────────────────────────────────
+  const today = new Date().toLocaleDateString('pt-BR');
+  const quoteDate = new Date(quote.createdAt).toLocaleDateString('pt-BR');
+
+  // Número do orçamento (canto direito)
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
+  doc.setFontSize(10);
   doc.setTextColor(30, 58, 95);
-  doc.text('Dados do Cliente', margin, y);
-  y += 6;
+  doc.text(`ORÇAMENTO Nº: ${quote.quoteNumber}`, pageW - margin, y, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(40);
+  doc.setFontSize(9);
+  doc.setTextColor(60);
+  doc.text(`Data: ${quoteDate}`, margin, y);
+  y += 5.5;
 
-  const fields: [string, string][] = [
-    ['Nome', quote.client.name],
-    ['Orçamento', `#${quote.id.slice(-8).toUpperCase()} — Versão ${version.version}`],
-    ['Data', new Date(quote.createdAt).toLocaleDateString('pt-BR')],
-  ];
-
-  for (const [label, value] of fields) {
-    doc.setFont('helvetica', 'bold');
-    doc.text(`${label}:`, margin, y);
-    doc.setFont('helvetica', 'normal');
-    doc.text(value, margin + 30, y);
-    y += 6;
-  }
-  y += 4;
-
-  // ── Items table ──────────────────────────────────────────────────────────────
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(30, 58, 95);
-  doc.text('Itens do Orçamento', margin, y);
-  y += 6;
+  doc.setFontSize(9);
+  doc.setTextColor(60);
+  doc.text('Cliente: ', margin, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(quote.client.name, margin + 18, y);
+  y += 8;
 
-  // Table header
-  const colWidths = [contentW - 70, 20, 25, 25];
-  const colX = [margin, margin + colWidths[0], margin + colWidths[0] + colWidths[1], margin + colWidths[0] + colWidths[1] + colWidths[2]];
-
+  // ── Tabela de itens ──────────────────────────────────────────────────────────
+  // Título/cabeçalho da tabela (tipo de serviço ou genérico)
+  const tableTitle = quote.serviceType?.toUpperCase() ?? 'ITENS DO ORÇAMENTO';
   doc.setFillColor(30, 58, 95);
-  doc.rect(margin, y - 4, contentW, 7, 'F');
+  doc.rect(margin, y - 4, contentW, 8, 'F');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(255);
-  doc.text('Item', colX[0] + 2, y);
-  doc.text('Qtd', colX[1] + 2, y);
-  doc.text('Unit.', colX[2] + 2, y);
-  doc.text('Total', colX[3] + 2, y);
+  doc.text(tableTitle, pageW / 2, y + 0.5, { align: 'center' });
+  y += 8;
+
+  // Cabeçalho das colunas
+  const colWidths = [10, contentW - 10 - 20 - 28 - 28, 20, 28, 28];
+  const colX = [
+    margin,
+    margin + colWidths[0],
+    margin + colWidths[0] + colWidths[1],
+    margin + colWidths[0] + colWidths[1] + colWidths[2],
+    margin + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3],
+  ];
+
+  doc.setFillColor(50, 80, 120);
+  doc.rect(margin, y - 4, contentW, 7, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(255);
+  doc.text('ITEM', colX[0] + 2, y);
+  doc.text('DESCRIÇÃO DO PRODUTO', colX[1] + 2, y);
+  doc.text('QUANT.', colX[2] + 1, y);
+  doc.text('VLR UNIT.', colX[3] + 1, y);
+  doc.text('TOTAL', colX[4] + 1, y);
   y += 7;
 
-  // Table rows
+  // Linhas da tabela
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
 
   version.items.forEach((item, i) => {
     const itemName = item.product
@@ -113,16 +168,17 @@ export async function generateQuotePDF(quote: Quote, logoUrl?: string | null): P
     const label = item.kit ? `${itemName} [kit]` : itemName;
 
     if (i % 2 === 1) {
-      doc.setFillColor(247, 249, 252);
+      doc.setFillColor(242, 246, 252);
       doc.rect(margin, y - 4, contentW, 7, 'F');
     }
     doc.setTextColor(40);
-    doc.text(doc.splitTextToSize(label, colWidths[0] - 4)[0], colX[0] + 2, y);
-    doc.text(String(item.quantity), colX[1] + 2, y);
-    doc.text(fmt(item.unitPrice), colX[2] + 2, y);
-    doc.text(fmt(item.lineTotal), colX[3] + 2, y);
+    doc.text(String(i + 1), colX[0] + 2, y);
+    doc.text(doc.splitTextToSize(label, colWidths[1] - 4)[0], colX[1] + 2, y);
+    doc.text(String(item.quantity), colX[2] + 1, y);
+    doc.text(fmt(item.unitPrice), colX[3] + 1, y);
+    doc.text(fmt(item.lineTotal), colX[4] + 1, y);
 
-    doc.setDrawColor(230);
+    doc.setDrawColor(210);
     doc.setLineWidth(0.2);
     doc.line(margin, y + 3, pageW - margin, y + 3);
     y += 7;
@@ -130,8 +186,8 @@ export async function generateQuotePDF(quote: Quote, logoUrl?: string | null): P
 
   y += 4;
 
-  // ── Totals ──────────────────────────────────────────────────────────────────
-  const totalsX = pageW - margin - 80;
+  // ── Totais ──────────────────────────────────────────────────────────────────
+  const totalsX = pageW - margin - 85;
   const valX = pageW - margin;
 
   function totalsRow(label: string, value: string, bold = false) {
@@ -152,18 +208,109 @@ export async function generateQuotePDF(quote: Quote, logoUrl?: string | null): P
   doc.line(totalsX, y, valX, y);
   y += 5;
   totalsRow('TOTAL', fmt(version.total), true);
+  y += 8;
 
-  // ── Footer ──────────────────────────────────────────────────────────────────
-  const pageH = doc.internal.pageSize.getHeight();
+  // ── Formas de Pagamento ───────────────────────────────────────────────────────
+  {
+    const boxW = 90;
+    const boxX = pageW - margin - boxW;
+    const cashPct = quote.cashDiscountPercent ?? 0;
+    const total = version.total;
+
+    // Se há venda registrada com parcelamento, mostra os dados reais
+    const sale = quote.sale;
+    const hasRealInstallments = sale?.paymentType === 'INSTALLMENTS' && (sale.installments?.length ?? 0) > 0;
+
+    doc.setFillColor(30, 58, 95);
+    doc.rect(boxX, y - 4, boxW, 7, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(255);
+    doc.text('FORMAS DE PAGAMENTO', pageW - margin - boxW / 2, y, { align: 'center' });
+    y += 7;
+
+    // ── À vista (primeiro) ───────────────────────────────────────────────────
+    doc.setFillColor(220, 230, 245);
+    doc.rect(boxX, y - 4, boxW, 7, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(30, 58, 95);
+    const aVistaLabel = cashPct > 0 ? `À VISTA (${cashPct}% DESCONTO)` : 'À VISTA';
+    doc.text(aVistaLabel, pageW - margin - boxW / 2, y, { align: 'center' });
+    y += 6;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(40);
+    const aVistaTotal = cashPct > 0 ? Math.round(total * (1 - cashPct / 100)) : total;
+    doc.text(fmt(aVistaTotal), pageW - margin - boxW / 2, y, { align: 'center' });
+    y += 6;
+
+    // ── Parcelado (depois) ───────────────────────────────────────────────────
+    doc.setFillColor(220, 230, 245);
+    doc.rect(boxX, y - 4, boxW, 7, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(30, 58, 95);
+    doc.text('PARCELADO', pageW - margin - boxW / 2, y, { align: 'center' });
+    y += 6;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(40);
+    if (hasRealInstallments && sale) {
+      const n = sale.installments.length;
+      const installAmt = sale.installments[0]?.amount ?? 0;
+      doc.text(`${n}x de ${fmt(installAmt)}`, pageW - margin - boxW / 2, y, { align: 'center' });
+      y += 5;
+      if (sale.downPayment > 0) {
+        doc.text(`Entrada: ${fmt(sale.downPayment)}`, pageW - margin - boxW / 2, y, { align: 'center' });
+        y += 5;
+      }
+    } else {
+      const maxInst = quote.maxInstallments ?? 1;
+      const instAmt = maxInst > 0 ? Math.ceil(total / maxInst) : total;
+      doc.text(`Em até ${maxInst}x de ${fmt(instAmt)}`, pageW - margin - boxW / 2, y, { align: 'center' });
+      y += 5;
+    }
+    y += 3;
+  }
+
+  // ── Rodapé ───────────────────────────────────────────────────────────────────
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
+  doc.setFontSize(7.5);
   doc.setTextColor(160);
   doc.setDrawColor(220);
   doc.setLineWidth(0.2);
-  doc.line(margin, pageH - 18, pageW - margin, pageH - 18);
-  doc.text(`Constru Manager · Documento gerado automaticamente em ${today}`, pageW / 2, pageH - 13, { align: 'center' });
+  doc.line(margin, pageH - 16, pageW - margin, pageH - 16);
+  const orgName = org?.name ?? 'Constru Manager';
+  doc.text(`${orgName} · Documento gerado em ${today}`, pageW / 2, pageH - 11, { align: 'center' });
 
-  // ── Save ────────────────────────────────────────────────────────────────────
+  // ── Salvar ───────────────────────────────────────────────────────────────────
   const clientSlug = quote.client.name.replace(/\s+/g, '-').toLowerCase();
-  doc.save(`orcamento-${clientSlug}-v${version.version}.pdf`);
+  doc.save(`orcamento-${quote.quoteNumber}-${clientSlug}-v${version.version}.pdf`);
+}
+
+function orgNameFallback(
+  doc: jsPDF,
+  org: CurrentOrganization | null | undefined,
+  margin: number,
+  pageW: number,
+  y: number,
+): number {
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(30, 58, 95);
+  doc.text(org?.name ?? 'Constru Manager', margin, y + 7);
+
+  if (org) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(80);
+    let oy = y + 12;
+    if (org.address) { doc.text(org.address, pageW - margin, oy, { align: 'right' }); oy += 4.5; }
+    if (org.email) { doc.text(`E-mail: ${org.email}`, pageW - margin, oy, { align: 'right' }); oy += 4.5; }
+    if (org.phone) { doc.text(`Tel.: ${org.phone}`, pageW - margin, oy, { align: 'right' }); }
+  }
+
+  return 22;
 }

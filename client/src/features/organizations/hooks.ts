@@ -5,8 +5,10 @@ import {
   createOrganization,
   createAdminForOrg,
   getCurrentOrganization,
+  updateOrgSettings,
   uploadOrgLogo,
 } from './api'
+import type { UpdateOrgSettingsPayload } from './types'
 
 export function useOrganizations(options?: { enabled?: boolean }) {
   return useQuery({ queryKey: ['organizations'], queryFn: listOrganizations, enabled: options?.enabled ?? true })
@@ -34,6 +36,14 @@ export function useCurrentOrganization() {
     queryFn: getCurrentOrganization,
     enabled: Boolean(user) && user?.role !== 'SUPER_ADMIN',
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useUpdateOrgSettings() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: UpdateOrgSettingsPayload) => updateOrgSettings(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['organization', 'current'] }),
   })
 }
 

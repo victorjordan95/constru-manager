@@ -66,6 +66,10 @@ export interface Sale {
 
 export interface Quote {
   id: string
+  quoteNumber: number
+  serviceType: string | null
+  cashDiscountPercent: number
+  maxInstallments: number
   status: QuoteStatus
   createdAt: string
   updatedAt: string
@@ -88,6 +92,9 @@ export interface CreateQuotePayload {
   items: QuoteItemPayload[]
   laborCost: number
   discount: number
+  serviceType?: string
+  cashDiscountPercent: number
+  maxInstallments: number
 }
 
 export interface AddVersionPayload {

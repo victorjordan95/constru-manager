@@ -33,10 +33,17 @@ export async function createAdminForOrg(organizationId: string, email: string, p
 export async function getCurrentOrg(organizationId: string) {
   return prisma.organization.findUnique({
     where: { id: organizationId },
-    select: { id: true, name: true, logoUrl: true },
+    select: { id: true, name: true, logoUrl: true, address: true, email: true, phone: true, nextQuoteNumber: true },
   });
 }
 
 export async function updateOrgLogoUrl(id: string, logoUrl: string) {
   return prisma.organization.update({ where: { id }, data: { logoUrl } });
+}
+
+export async function updateOrgSettings(
+  organizationId: string,
+  data: { address?: string; email?: string; phone?: string; nextQuoteNumber?: number },
+) {
+  return prisma.organization.update({ where: { id: organizationId }, data });
 }

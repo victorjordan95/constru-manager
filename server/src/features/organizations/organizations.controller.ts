@@ -10,6 +10,7 @@ import {
   createAdminForOrg,
   getCurrentOrg,
   updateOrgLogoUrl,
+  updateOrgSettings,
 } from './organizations.service';
 
 const createOrgSchema = z.object({ name: z.string().min(1) });
@@ -105,6 +106,32 @@ export async function handleGetCurrentOrg(req: Request, res: Response, next: Nex
       res.status(404).json({ error: 'Organization not found', code: 'NOT_FOUND' });
       return;
     }
+    res.json(org);
+  } catch (err) {
+    next(err);
+  }
+}
+
+const updateOrgSettingsSchema = z.object({
+  address: z.string().optional(),
+  email: z.string().optional(),
+  phone: z.string().optional(),
+  nextQuoteNumber: z.number().int().min(1).optional(),
+});
+
+export async function handleUpdateOrgSettings(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { organizationId } = (req as AuthenticatedRequest).user;
+    if (!organizationId) {
+      res.status(400).json({ error: 'No organization', code: 'NO_ORGANIZATION' });
+      return;
+    }
+    const parsed = updateOrgSettingsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' });
+      return;
+    }
+    const org = await updateOrgSettings(organizationId, parsed.data);
     res.json(org);
   } catch (err) {
     next(err);

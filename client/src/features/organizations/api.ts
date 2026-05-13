@@ -1,5 +1,5 @@
 import { api } from '@/lib/axios'
-import type { Organization, CurrentOrganization } from './types'
+import type { Organization, CurrentOrganization, UpdateOrgSettingsPayload } from './types'
 
 export async function listOrganizations(): Promise<Organization[]> {
   const { data } = await api.get<Organization[]>('/organizations')
@@ -17,6 +17,11 @@ export async function createAdminForOrg(orgId: string, email: string, password: 
 
 export async function getCurrentOrganization(): Promise<CurrentOrganization> {
   const { data } = await api.get<CurrentOrganization>('/organizations/current')
+  return data
+}
+
+export async function updateOrgSettings(payload: UpdateOrgSettingsPayload): Promise<CurrentOrganization> {
+  const { data } = await api.patch<CurrentOrganization>('/organizations/current/settings', payload)
   return data
 }
 

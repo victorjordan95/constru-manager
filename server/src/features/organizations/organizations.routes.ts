@@ -7,6 +7,7 @@ import {
   handleUpdateOrg,
   handleCreateAdmin,
   handleGetCurrentOrg,
+  handleUpdateOrgSettings,
   handleUploadLogo,
   upload,
 } from './organizations.controller';
@@ -15,6 +16,7 @@ export const organizationsRouter = Router();
 
 // Routes accessible without SUPER_ADMIN (must come before the use() call below)
 organizationsRouter.get('/current', authenticate, handleGetCurrentOrg);
+organizationsRouter.patch('/current/settings', authenticate, authorize('ADMIN'), handleUpdateOrgSettings);
 organizationsRouter.post(
   '/:id/logo',
   authenticate,

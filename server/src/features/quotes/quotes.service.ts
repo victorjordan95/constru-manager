@@ -64,6 +64,8 @@ const quoteListInclude = {
   },
 } as const
 
+// quoteNumber and serviceType are scalar fields on Quote — included automatically by findMany/findFirst
+
 // ─── Service functions ─────────────────────────────────────────────────────────
 
 export async function createQuote(data: CreateQuoteInput & { organizationId: string }) {
@@ -119,7 +121,23 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
   )
 
   const quote = await prisma.$transaction(async (tx) => {
-    const newQuote = await tx.quote.create({ data: { clientId: data.clientId, organizationId: data.organizationId } })
+    const updatedOrg = await tx.organization.update({
+      where: { id: data.organizationId },
+      data: { nextQuoteNumber: { increment: 1 } },
+      select: { nextQuoteNumber: true },
+    })
+    const quoteNumber = updatedOrg.nextQuoteNumber - 1
+
+    const newQuote = await tx.quote.create({
+      data: {
+        clientId: data.clientId,
+        organizationId: data.organizationId,
+        quoteNumber,
+        serviceType: data.serviceType ?? null,
+        cashDiscountPercent: data.cashDiscountPercent ?? 5,
+        maxInstallments: data.maxInstallments ?? 3,
+      },
+    })
     const version = await tx.quoteVersion.create({
       data: {
         quoteId: newQuote.id,
@@ -260,7 +278,22 @@ export async function duplicateQuote(id: string, organizationId: string) {
   const sourceVersion = quote.activeVersion
 
   const newQuote = await prisma.$transaction(async (tx) => {
-    const created = await tx.quote.create({ data: { clientId: quote.clientId, organizationId } })
+    const updatedOrg = await tx.organization.update({
+      where: { id: organizationId },
+      data: { nextQuoteNumber: { increment: 1 } },
+      select: { nextQuoteNumber: true },
+    })
+    const quoteNumber = updatedOrg.nextQuoteNumber - 1
+    const created = await tx.quote.create({
+      data: {
+        clientId: quote.clientId,
+        organizationId,
+        quoteNumber,
+        serviceType: quote.serviceType,
+        cashDiscountPercent: quote.cashDiscountPercent,
+        maxInstallments: quote.maxInstallments,
+      },
+    })
     const version = await tx.quoteVersion.create({
       data: {
         quoteId: created.id,

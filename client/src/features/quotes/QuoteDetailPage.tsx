@@ -21,7 +21,7 @@ export function QuoteDetailPage() {
   const duplicateMutation = useDuplicateQuote()
 
   async function handleDownloadPDF() {
-    if (quote?.activeVersion) await generateQuotePDF(quote, currentOrg?.logoUrl)
+    if (quote?.activeVersion) await generateQuotePDF(quote, currentOrg)
   }
 
   async function handleDuplicate() {

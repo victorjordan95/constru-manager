@@ -1,41 +1,81 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuthStore } from '@/stores/authStore'
-import { useCurrentOrganization, useUploadOrgLogo } from './hooks'
+import { useCurrentOrganization, useUploadOrgLogo, useUpdateOrgSettings } from './hooks'
 
 export function OrganizationSettingsPage() {
   const { user } = useAuthStore()
   const { data: org, isLoading } = useCurrentOrganization()
   const uploadMutation = useUploadOrgLogo()
+  const settingsMutation = useUpdateOrgSettings()
+
   const [preview, setPreview] = useState<string | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
+  const [logoError, setLogoError] = useState<string | null>(null)
+  const [logoSuccess, setLogoSuccess] = useState(false)
+
+  const [address, setAddress] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [nextQuoteNumber, setNextQuoteNumber] = useState('')
+  const [settingsError, setSettingsError] = useState<string | null>(null)
+  const [settingsSuccess, setSettingsSuccess] = useState(false)
+
+  useEffect(() => {
+    if (org) {
+      setAddress(org.address ?? '')
+      setEmail(org.email ?? '')
+      setPhone(org.phone ?? '')
+      setNextQuoteNumber(String(org.nextQuoteNumber))
+    }
+  }, [org])
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 2 * 1024 * 1024) {
-      setError('Arquivo muito grande. Máximo: 2 MB.')
+      setLogoError('Arquivo muito grande. Máximo: 2 MB.')
       return
     }
-    setError(null)
-    setSuccess(false)
+    setLogoError(null)
+    setLogoSuccess(false)
     setSelectedFile(file)
     setPreview(URL.createObjectURL(file))
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleLogoSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!selectedFile || !user?.organizationId) return
-    setError(null)
-    setSuccess(false)
+    setLogoError(null)
+    setLogoSuccess(false)
     try {
       await uploadMutation.mutateAsync({ id: user.organizationId, file: selectedFile })
-      setSuccess(true)
+      setLogoSuccess(true)
       setSelectedFile(null)
       setPreview(null)
     } catch {
-      setError('Erro ao fazer upload. Tente novamente.')
+      setLogoError('Erro ao fazer upload. Tente novamente.')
+    }
+  }
+
+  async function handleSettingsSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setSettingsError(null)
+    setSettingsSuccess(false)
+    const num = parseInt(nextQuoteNumber, 10)
+    if (isNaN(num) || num < 1) {
+      setSettingsError('Número inicial do orçamento deve ser um inteiro positivo.')
+      return
+    }
+    try {
+      await settingsMutation.mutateAsync({
+        address: address || undefined,
+        email: email || undefined,
+        phone: phone || undefined,
+        nextQuoteNumber: num,
+      })
+      setSettingsSuccess(true)
+    } catch {
+      setSettingsError('Erro ao salvar configurações. Tente novamente.')
     }
   }
 
@@ -43,10 +83,110 @@ export function OrganizationSettingsPage() {
 
   const currentLogo = preview ?? org?.logoUrl ?? null
 
+  const inputStyle: React.CSSProperties = {
+    padding: 'var(--space-1)',
+    borderRadius: 4,
+    border: '1px solid var(--color-neutral-300)',
+    fontSize: '1rem',
+    width: '100%',
+  }
+  const labelTextStyle: React.CSSProperties = {
+    fontSize: '0.875rem',
+    color: 'var(--color-neutral-600)',
+    fontWeight: 500,
+  }
+
   return (
-    <div style={{ maxWidth: 480 }}>
+    <div style={{ maxWidth: 560 }}>
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Configurações</h1>
 
+      {/* ── Dados da empresa ── */}
+      <div
+        style={{
+          background: 'var(--color-surface)',
+          borderRadius: 8,
+          border: '1px solid var(--color-neutral-300)',
+          padding: 'var(--space-3)',
+          marginBottom: 'var(--space-3)',
+        }}
+      >
+        <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 'var(--space-2)' }}>Dados da empresa</h2>
+        <form
+          onSubmit={(e) => void handleSettingsSubmit(e)}
+          style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
+        >
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={labelTextStyle}>Endereço</span>
+            <input
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Rua Exemplo, nº 123, Bairro — Cidade"
+              style={inputStyle}
+            />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={labelTextStyle}>E-mail</span>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="contato@empresa.com"
+              style={inputStyle}
+            />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={labelTextStyle}>Telefone</span>
+            <input
+              type="text"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="(11) 99999-9999"
+              style={inputStyle}
+            />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={labelTextStyle}>Próximo nº de orçamento</span>
+            <input
+              type="number"
+              min="1"
+              value={nextQuoteNumber}
+              onChange={(e) => setNextQuoteNumber(e.target.value)}
+              style={{ ...inputStyle, width: 140 }}
+            />
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>
+              O próximo orçamento criado receberá este número.
+            </span>
+          </label>
+
+          {settingsError && (
+            <p style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{settingsError}</p>
+          )}
+          {settingsSuccess && (
+            <p style={{ color: 'var(--color-success)', fontSize: '0.875rem' }}>Configurações salvas!</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={settingsMutation.isPending}
+            style={{
+              background: 'var(--color-primary)',
+              color: 'var(--color-surface)',
+              border: 'none',
+              padding: 'var(--space-1) var(--space-2)',
+              borderRadius: 4,
+              cursor: settingsMutation.isPending ? 'not-allowed' : 'pointer',
+              fontWeight: 600,
+              opacity: settingsMutation.isPending ? 0.6 : 1,
+              alignSelf: 'flex-start',
+            }}
+          >
+            {settingsMutation.isPending ? 'Salvando...' : 'Salvar dados'}
+          </button>
+        </form>
+      </div>
+
+      {/* ── Logo ── */}
       <div
         style={{
           background: 'var(--color-surface)',
@@ -57,11 +197,10 @@ export function OrganizationSettingsPage() {
       >
         <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 'var(--space-2)' }}>Logo da empresa</h2>
 
-        {/* Logo preview */}
         <div
           style={{
-            width: 160,
-            height: 80,
+            width: 120,
+            height: 120,
             border: '1px dashed var(--color-neutral-300)',
             borderRadius: 6,
             display: 'flex',
@@ -83,25 +222,14 @@ export function OrganizationSettingsPage() {
           )}
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+        <form onSubmit={(e) => void handleLogoSubmit(e)} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', fontWeight: 500 }}>
-              Selecionar imagem (máx. 2 MB)
-            </span>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              style={{ fontSize: '0.875rem' }}
-            />
+            <span style={labelTextStyle}>Selecionar imagem (máx. 2 MB)</span>
+            <input type="file" accept="image/*" onChange={handleFileChange} style={{ fontSize: '0.875rem' }} />
           </label>
 
-          {error && (
-            <p style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{error}</p>
-          )}
-          {success && (
-            <p style={{ color: 'var(--color-success)', fontSize: '0.875rem' }}>Logo atualizado com sucesso!</p>
-          )}
+          {logoError && <p style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{logoError}</p>}
+          {logoSuccess && <p style={{ color: 'var(--color-success)', fontSize: '0.875rem' }}>Logo atualizado com sucesso!</p>}
 
           <button
             type="submit"
