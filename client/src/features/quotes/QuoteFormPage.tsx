@@ -9,28 +9,41 @@ import { useProducts } from '@/features/products/hooks'
 import { useKits } from '@/features/kits/hooks'
 import { formatCurrency } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
-import type { QuoteItemPayload } from './types'
+import { SectionCard } from './SectionCard'
+import type { SectionPayload, QuoteItemPayload } from './types'
 
-const itemSchema = z.object({
+const sectionItemSchema = z.object({
   type: z.enum(['product', 'kit']),
   productId: z.string(),
   kitId: z.string(),
   quantity: z.string(),
 })
 
+const sectionSchema = z.object({
+  name: z.string().min(1, 'Nome da seção é obrigatório'),
+  laborCostStr: z.string().default(''),
+  collapsed: z.boolean().default(false),
+  items: z.array(sectionItemSchema).min(1),
+})
+
 const formSchema = z.object({
   clientId: z.string().min(1, 'Selecione um cliente'),
-  serviceType: z.string().optional(),
   validUntil: z.string().optional(),
-  laborCostStr: z.string().default(''),
+  sections: z.array(sectionSchema).min(1),
   discountStr: z.string().default(''),
   discountType: z.enum(['R$', '%']).default('R$'),
   cashDiscountPercent: z.coerce.number().int().min(0).max(100).default(5),
   maxInstallments: z.coerce.number().int().min(1).max(60).default(3),
-  items: z.array(itemSchema).min(1),
 })
 
 type FormValues = z.infer<typeof formSchema>
+
+const defaultSection = (): FormValues['sections'][number] => ({
+  name: '',
+  laborCostStr: '',
+  collapsed: false,
+  items: [{ type: 'product', productId: '', kitId: '', quantity: '1' }],
+})
 
 export function QuoteFormPage() {
   const navigate = useNavigate()
@@ -39,32 +52,25 @@ export function QuoteFormPage() {
   const { data: kits } = useKits()
   const createMutation = useCreateQuote()
 
-  const {
-    register,
-    control,
-    handleSubmit,
-    setValue,
-    setError,
-    formState: { errors },
-  } = useForm<FormValues>({
+  const { register, control, handleSubmit, setValue, setError, watch, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       clientId: '',
-      serviceType: '',
       validUntil: '',
-      laborCostStr: '',
+      sections: [defaultSection()],
       discountStr: '',
       discountType: 'R$',
       cashDiscountPercent: 5,
       maxInstallments: 3,
-      items: [{ type: 'product', productId: '', kitId: '', quantity: '1' }],
     },
   })
 
-  const { fields, append, remove } = useFieldArray({ control, name: 'items' })
+  const { fields: sectionFields, append: appendSection, remove: removeSection } = useFieldArray({
+    control,
+    name: 'sections',
+  })
 
-  const watchedItems = useWatch({ control, name: 'items' })
-  const laborCostStr = useWatch({ control, name: 'laborCostStr' })
+  const watchedSections = useWatch({ control, name: 'sections' })
   const discountStr = useWatch({ control, name: 'discountStr' })
   const discountType = useWatch({ control, name: 'discountType' })
   const cashDiscountPercent = useWatch({ control, name: 'cashDiscountPercent' })
@@ -78,55 +84,60 @@ export function QuoteFormPage() {
     [kits],
   )
 
-  const laborCostCents = parseCurrencyInput(laborCostStr)
-
-  const subtotal = useMemo(
+  const sectionSubtotals = useMemo(
     () =>
-      (watchedItems ?? []).reduce((sum, row) => {
-        const qty = parseInt(row.quantity, 10)
-        if (isNaN(qty) || qty < 1) return sum
-        if (row.type === 'product') return sum + (productPriceMap.get(row.productId) ?? 0) * qty
-        return sum + (kitPriceMap.get(row.kitId) ?? 0) * qty
-      }, 0),
-    [watchedItems, productPriceMap, kitPriceMap],
+      (watchedSections ?? []).map((section) => {
+        const laborCents = parseCurrencyInput(section.laborCostStr ?? '')
+        const itemsTotal = (section.items ?? []).reduce((sum, row) => {
+          const qty = parseInt(row.quantity, 10)
+          if (isNaN(qty) || qty < 1) return sum
+          if (row.type === 'product') return sum + (productPriceMap.get(row.productId) ?? 0) * qty
+          return sum + (kitPriceMap.get(row.kitId) ?? 0) * qty
+        }, 0)
+        return itemsTotal + laborCents
+      }),
+    [watchedSections, productPriceMap, kitPriceMap],
   )
 
-  const base = subtotal + laborCostCents
+  const grandSubtotal = sectionSubtotals.reduce((s, t) => s + t, 0)
 
   const discountCents = useMemo(() => {
     if (discountType === '%') {
       const pct = parseFloat(String(discountStr).replace(',', '.'))
       if (isNaN(pct) || pct <= 0) return 0
-      return Math.round(base * Math.min(pct, 100) / 100)
+      return Math.round(grandSubtotal * Math.min(pct, 100) / 100)
     }
     return parseCurrencyInput(String(discountStr))
-  }, [discountStr, discountType, base])
+  }, [discountStr, discountType, grandSubtotal])
 
-  const total = base - discountCents
+  const total = grandSubtotal - discountCents
 
   async function onSubmit(data: FormValues) {
-    const validItems: QuoteItemPayload[] = data.items
-      .map((row) => {
-        const qty = parseInt(row.quantity, 10)
-        if (isNaN(qty) || qty < 1) return null
-        if (row.type === 'product' && row.productId) return { productId: row.productId, quantity: qty }
-        if (row.type === 'kit' && row.kitId) return { kitId: row.kitId, quantity: qty }
-        return null
-      })
-      .filter((x): x is QuoteItemPayload => x !== null)
+    const sections: SectionPayload[] = data.sections.map((s) => {
+      const laborCost = parseCurrencyInput(s.laborCostStr)
+      const items: QuoteItemPayload[] = s.items
+        .map((row) => {
+          const qty = parseInt(row.quantity, 10)
+          if (isNaN(qty) || qty < 1) return null
+          if (row.type === 'product' && row.productId) return { productId: row.productId, quantity: qty }
+          if (row.type === 'kit' && row.kitId) return { kitId: row.kitId, quantity: qty }
+          return null
+        })
+        .filter((x): x is QuoteItemPayload => x !== null)
+      return { name: s.name, laborCost, items }
+    })
 
-    if (validItems.length === 0) {
-      setError('root', { message: 'Adicione pelo menos um item ao orçamento.' })
+    const hasEmptySection = sections.some((s) => s.items.length === 0)
+    if (hasEmptySection) {
+      setError('root', { message: 'Cada seção precisa de pelo menos um item.' })
       return
     }
 
     try {
       const quote = await createMutation.mutateAsync({
         clientId: data.clientId,
-        items: validItems,
-        laborCost: laborCostCents,
+        sections,
         discount: discountCents,
-        serviceType: data.serviceType?.trim() || undefined,
         cashDiscountPercent: Math.max(0, Math.min(100, data.cashDiscountPercent)),
         maxInstallments: Math.max(1, Math.min(60, data.maxInstallments)),
         validUntil: data.validUntil || undefined,
@@ -136,7 +147,7 @@ export function QuoteFormPage() {
       const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code
       const message =
         code === 'CLIENT_NOT_FOUND' ? 'Cliente não encontrado ou inativo.' :
-        code === 'INVALID_PRODUCT' || code === 'INVALID_KIT' ? 'Um ou mais itens não encontrados ou inativos.' :
+        code === 'INVALID_ITEM' ? 'Um ou mais itens não encontrados ou inativos.' :
         'Erro ao criar orçamento. Tente novamente.'
       setError('root', { message })
     }
@@ -180,157 +191,69 @@ export function QuoteFormPage() {
           border: '1px solid var(--color-neutral-300)',
         }}
       >
-        {/* Cliente */}
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={labelTextStyle}>Cliente *</span>
-          <select {...register('clientId')} style={inputStyle}>
-            <option value="">Selecione um cliente</option>
-            {clients?.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-          {errors.clientId && (
-            <span style={{ fontSize: '0.75rem', color: 'var(--color-danger)' }}>{errors.clientId.message}</span>
-          )}
-        </label>
-
-        {/* Tipo de serviço */}
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={labelTextStyle}>Tipo / Título do serviço</span>
-          <input
-            type="text"
-            {...register('serviceType')}
-            placeholder="Ex: Instalação de Pressurizador"
-            style={inputStyle}
-          />
-        </label>
-
-        {/* Válido até */}
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={labelTextStyle}>Válido até</span>
-          <input
-            type="date"
-            {...register('validUntil')}
-            min={new Date().toISOString().slice(0, 10)}
-            style={{ ...inputStyle, width: 180 }}
-          />
-        </label>
-
-        {/* Itens */}
-        <div>
-          <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', fontWeight: 500, marginBottom: 'var(--space-1)' }}>
-            Itens *
-          </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {fields.map((field, index) => (
-              <div key={field.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <select
-                  {...register(`items.${index}.type`)}
-                  onChange={(e) => {
-                    setValue(`items.${index}.type`, e.target.value as 'product' | 'kit')
-                    setValue(`items.${index}.productId`, '')
-                    setValue(`items.${index}.kitId`, '')
-                  }}
-                  style={{ ...inputStyle, width: 110, flexShrink: 0 }}
-                >
-                  <option value="product">Produto</option>
-                  <option value="kit">Kit</option>
-                </select>
-
-                {watchedItems[index]?.type === 'kit' ? (
-                  <select
-                    {...register(`items.${index}.kitId`)}
-                    required
-                    style={{ ...inputStyle, flex: 1 }}
-                  >
-                    <option value="">Selecione um kit</option>
-                    {kits?.map((k) => (
-                      <option key={k.id} value={k.id}>
-                        {k.name} — {formatCurrency(k.totalPrice)}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <select
-                    {...register(`items.${index}.productId`)}
-                    required
-                    style={{ ...inputStyle, flex: 1 }}
-                  >
-                    <option value="">Selecione um produto</option>
-                    {products?.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} — {formatCurrency(p.finalPrice)}{p.unit ? ` / ${p.unit}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                <input
-                  type="number"
-                  min="1"
-                  {...register(`items.${index}.quantity`)}
-                  required
-                  style={{ ...inputStyle, width: 80, flexShrink: 0 }}
-                />
-
-                {fields.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => remove(index)}
-                    style={{
-                      background: 'var(--color-danger-bg)',
-                      color: 'var(--color-danger)',
-                      border: 'none',
-                      borderRadius: 4,
-                      padding: '4px 8px',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => append({ type: 'product', productId: '', kitId: '', quantity: '1' })}
-            style={{
-              marginTop: 8,
-              background: 'none',
-              border: '1px dashed var(--color-neutral-300)',
-              padding: '6px var(--space-2)',
-              borderRadius: 4,
-              cursor: 'pointer',
-              color: 'var(--color-primary)',
-              fontSize: '0.875rem',
-              width: '100%',
-            }}
-          >
-            + Adicionar item
-          </button>
-        </div>
-
-        {/* Mão de obra + desconto + desconto à vista + parcelas */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 'var(--space-2)' }}>
+        {/* Cliente + Válido até */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 'var(--space-2)', alignItems: 'end' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={labelTextStyle}>Mão de obra (R$)</span>
-            <Controller
-              control={control}
-              name="laborCostStr"
-              render={({ field }) => (
-                <input
-                  inputMode="numeric"
-                  value={field.value}
-                  onChange={(e) => field.onChange(maskCurrency(e.target.value))}
-                  style={inputStyle}
-                  placeholder="0,00"
-                />
-              )}
+            <span style={labelTextStyle}>Cliente *</span>
+            <select {...register('clientId')} style={inputStyle}>
+              <option value="">Selecione um cliente</option>
+              {clients?.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            {errors.clientId && (
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-danger)' }}>{errors.clientId.message}</span>
+            )}
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={labelTextStyle}>Válido até</span>
+            <input
+              type="date"
+              {...register('validUntil')}
+              min={new Date().toISOString().slice(0, 10)}
+              style={{ ...inputStyle, width: 160 }}
             />
           </label>
+        </div>
 
+        {/* Seções */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          {sectionFields.map((field, index) => (
+            <SectionCard
+              key={field.id}
+              index={index}
+              control={control}
+              register={register}
+              setValue={setValue}
+              watch={watch}
+              onRemove={() => removeSection(index)}
+              canRemove={sectionFields.length > 1}
+              products={products ?? []}
+              kits={kits ?? []}
+              productPriceMap={productPriceMap}
+              kitPriceMap={kitPriceMap}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => appendSection(defaultSection())}
+          style={{
+            background: 'none',
+            border: '1px dashed var(--color-primary)',
+            color: 'var(--color-primary)',
+            padding: '8px var(--space-2)',
+            borderRadius: 4,
+            cursor: 'pointer',
+            fontSize: '0.875rem',
+          }}
+        >
+          + Adicionar seção
+        </button>
+
+        {/* Desconto + à vista + parcelas */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-2)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={labelTextStyle}>Desconto</span>
             <div style={{ display: 'flex', gap: 4 }}>
@@ -340,10 +263,7 @@ export function QuoteFormPage() {
                 render={({ field }) => (
                   <select
                     value={field.value}
-                    onChange={(e) => {
-                      field.onChange(e.target.value)
-                      setValue('discountStr', '')
-                    }}
+                    onChange={(e) => { field.onChange(e.target.value); setValue('discountStr', '') }}
                     style={{ ...inputStyle, width: 56, flexShrink: 0 }}
                   >
                     <option value="R$">R$</option>
@@ -381,13 +301,7 @@ export function QuoteFormPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={labelTextStyle}>Desconto à vista (%)</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                {...register('cashDiscountPercent')}
-                style={{ ...inputStyle, width: 70 }}
-              />
+              <input type="number" min="0" max="100" {...register('cashDiscountPercent')} style={{ ...inputStyle, width: 70 }} />
               <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-500)' }}>%</span>
             </div>
             {total > 0 && Number(cashDiscountPercent) > 0 && (
@@ -400,32 +314,17 @@ export function QuoteFormPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={labelTextStyle}>Máx. parcelas</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input
-                type="number"
-                min="1"
-                max="60"
-                {...register('maxInstallments')}
-                style={{ ...inputStyle, width: 70 }}
-              />
+              <input type="number" min="1" max="60" {...register('maxInstallments')} style={{ ...inputStyle, width: 70 }} />
               <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-500)' }}>x</span>
             </div>
           </div>
         </div>
 
         {/* Preview */}
-        <div
-          style={{
-            background: 'var(--color-success-bg)',
-            border: '1px solid var(--color-success)',
-            padding: 'var(--space-1) var(--space-2)',
-            borderRadius: 4,
-            fontSize: '0.875rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-          }}
-        >
+        <div style={{ background: 'var(--color-success-bg)', border: '1px solid var(--color-success)', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, fontSize: '0.875rem', display: 'flex', justifyContent: 'space-between' }}>
           <span style={{ color: 'var(--color-neutral-600)' }}>
-            Subtotal: {formatCurrency(subtotal)} · M.O.: +{formatCurrency(laborCostCents)} · Desconto: -{formatCurrency(discountCents)}
+            {sectionSubtotals.map((s, i) => `Seção ${i + 1}: ${formatCurrency(s)}`).join(' · ')}
+            {discountCents > 0 ? ` · Desconto: -${formatCurrency(discountCents)}` : ''}
           </span>
           <strong style={{ color: 'var(--color-success)' }}>Total: {formatCurrency(total)}</strong>
         </div>
@@ -434,16 +333,7 @@ export function QuoteFormPage() {
           <button
             type="submit"
             disabled={isPending}
-            style={{
-              background: 'var(--color-primary)',
-              color: 'var(--color-surface)',
-              border: 'none',
-              padding: 'var(--space-1) var(--space-2)',
-              borderRadius: 4,
-              cursor: isPending ? 'not-allowed' : 'pointer',
-              fontWeight: 600,
-              opacity: isPending ? 0.7 : 1,
-            }}
+            style={{ background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: isPending ? 'not-allowed' : 'pointer', fontWeight: 600, opacity: isPending ? 0.7 : 1 }}
           >
             {isPending ? 'Criando...' : 'Criar Orçamento'}
           </button>

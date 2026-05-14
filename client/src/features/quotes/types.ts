@@ -5,7 +5,7 @@ export type QuoteStatus =
   | 'REJECTED'
   | 'NO_RESPONSE'
 
-// ─── List shape (GET /quotes) ─────────────────────────────────────────────────
+// ─── List shape ───────────────────────────────────────────────────────────────
 
 export interface QuoteListItem {
   id: string
@@ -24,7 +24,7 @@ export interface QuoteListItem {
   } | null
 }
 
-// ─── Detail shape (GET /quotes/:id) ──────────────────────────────────────────
+// ─── Detail shape ─────────────────────────────────────────────────────────────
 
 export interface QuoteItem {
   id: string
@@ -37,6 +37,15 @@ export interface QuoteItem {
   kit: { id: string; name: string } | null
 }
 
+export interface QuoteSection {
+  id: string
+  name: string
+  laborCost: number
+  subtotal: number
+  order: number
+  items: QuoteItem[]
+}
+
 export interface QuoteVersion {
   id: string
   version: number
@@ -46,6 +55,7 @@ export interface QuoteVersion {
   total: number
   createdAt: string
   items: QuoteItem[]
+  sections: QuoteSection[]
 }
 
 export interface Installment {
@@ -88,10 +98,15 @@ export interface QuoteItemPayload {
   quantity: number
 }
 
+export interface SectionPayload {
+  name: string
+  laborCost: number
+  items: QuoteItemPayload[]
+}
+
 export interface CreateQuotePayload {
   clientId: string
-  items: QuoteItemPayload[]
-  laborCost: number
+  sections: SectionPayload[]
   discount: number
   serviceType?: string
   cashDiscountPercent: number
@@ -100,8 +115,9 @@ export interface CreateQuotePayload {
 }
 
 export interface AddVersionPayload {
-  items: QuoteItemPayload[]
-  laborCost: number
+  sections?: SectionPayload[]
+  items?: QuoteItemPayload[]
+  laborCost?: number
   discount: number
 }
 
@@ -110,8 +126,8 @@ export interface UpdateStatusPayload {
 }
 
 export interface InstallmentPayload {
-  dueDate: string // ISO 8601 datetime, e.g. "2026-06-01T00:00:00.000Z"
-  amount: number  // integer cents
+  dueDate: string
+  amount: number
 }
 
 export interface AcceptQuotePayload {

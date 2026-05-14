@@ -134,65 +134,138 @@ export async function generateQuotePDF(
   }
   y += 2.5;
 
-  // ── Tabela de itens ──────────────────────────────────────────────────────────
-  // Título/cabeçalho da tabela (tipo de serviço ou genérico)
-  const tableTitle = quote.serviceType?.toUpperCase() ?? 'ITENS DO ORÇAMENTO';
-  doc.setFillColor(30, 58, 95);
-  doc.rect(margin, y - 4, contentW, 8, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(255);
-  doc.text(tableTitle, pageW / 2, y + 0.5, { align: 'center' });
-  y += 8;
+  // ── Tabela(s) de itens ───────────────────────────────────────────────────────
+  const isMultiSection = (version.sections?.length ?? 0) > 0
 
-  // Cabeçalho das colunas
-  const colWidths = [10, contentW - 10 - 20 - 28 - 28, 20, 28, 28];
-  const colX = [
-    margin,
-    margin + colWidths[0],
-    margin + colWidths[0] + colWidths[1],
-    margin + colWidths[0] + colWidths[1] + colWidths[2],
-    margin + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3],
-  ];
+  if (isMultiSection) {
+    for (const section of version.sections) {
+      // Section title bar
+      doc.setFillColor(30, 58, 95);
+      doc.rect(margin, y - 4, contentW, 8, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(255);
+      doc.text(section.name.toUpperCase(), pageW / 2, y + 0.5, { align: 'center' });
+      y += 8;
 
-  doc.setFillColor(50, 80, 120);
-  doc.rect(margin, y - 4, contentW, 7, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(255);
-  doc.text('ITEM', colX[0] + 2, y);
-  doc.text('DESCRIÇÃO DO PRODUTO', colX[1] + 2, y);
-  doc.text('QUANT.', colX[2] + 1, y);
-  doc.text('VLR UNIT.', colX[3] + 1, y);
-  doc.text('TOTAL', colX[4] + 1, y);
-  y += 7;
+      // Column headers
+      const colWidths = [10, contentW - 10 - 20 - 28 - 28, 20, 28, 28];
+      const colX = [
+        margin,
+        margin + colWidths[0],
+        margin + colWidths[0] + colWidths[1],
+        margin + colWidths[0] + colWidths[1] + colWidths[2],
+        margin + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3],
+      ];
 
-  // Linhas da tabela
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-
-  version.items.forEach((item, i) => {
-    const itemName = item.product
-      ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
-      : item.kit?.name ?? '—';
-    const label = item.kit ? `${itemName} [kit]` : itemName;
-
-    if (i % 2 === 1) {
-      doc.setFillColor(242, 246, 252);
+      doc.setFillColor(50, 80, 120);
       doc.rect(margin, y - 4, contentW, 7, 'F');
-    }
-    doc.setTextColor(40);
-    doc.text(String(i + 1), colX[0] + 2, y);
-    doc.text(doc.splitTextToSize(label, colWidths[1] - 4)[0], colX[1] + 2, y);
-    doc.text(String(item.quantity), colX[2] + 1, y);
-    doc.text(fmt(item.unitPrice), colX[3] + 1, y);
-    doc.text(fmt(item.lineTotal), colX[4] + 1, y);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(255);
+      doc.text('ITEM', colX[0] + 2, y);
+      doc.text('DESCRIÇÃO DO PRODUTO', colX[1] + 2, y);
+      doc.text('QUANT.', colX[2] + 1, y);
+      doc.text('VLR UNIT.', colX[3] + 1, y);
+      doc.text('TOTAL', colX[4] + 1, y);
+      y += 7;
 
-    doc.setDrawColor(210);
-    doc.setLineWidth(0.2);
-    doc.line(margin, y + 3, pageW - margin, y + 3);
+      // Rows
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      section.items.forEach((item, i) => {
+        const itemName = item.product
+          ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
+          : item.kit?.name ?? '—';
+        const label = item.kit ? `${itemName} [kit]` : itemName;
+
+        if (i % 2 === 1) {
+          doc.setFillColor(242, 246, 252);
+          doc.rect(margin, y - 4, contentW, 7, 'F');
+        }
+        doc.setTextColor(40);
+        doc.text(String(i + 1), colX[0] + 2, y);
+        doc.text(doc.splitTextToSize(label, colWidths[1] - 4)[0], colX[1] + 2, y);
+        doc.text(String(item.quantity), colX[2] + 1, y);
+        doc.text(fmt(item.unitPrice), colX[3] + 1, y);
+        doc.text(fmt(item.lineTotal), colX[4] + 1, y);
+
+        doc.setDrawColor(210);
+        doc.setLineWidth(0.2);
+        doc.line(margin, y + 3, pageW - margin, y + 3);
+        y += 7;
+      });
+
+      // Section subtotal row
+      doc.setFillColor(235, 244, 255);
+      doc.rect(margin, y - 4, contentW, 7, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(30, 58, 95);
+      const subtotalLabel = section.laborCost > 0
+        ? `M.O.: ${fmt(section.laborCost)}  ·  Subtotal`
+        : 'Subtotal';
+      doc.text(subtotalLabel, colX[3] - 2, y, { align: 'right' });
+      doc.text(fmt(section.subtotal), colX[4] + 1, y);
+      y += 10;
+    }
+  } else {
+    // Legacy single table
+    const tableTitle = quote.serviceType?.toUpperCase() ?? 'ITENS DO ORÇAMENTO';
+    doc.setFillColor(30, 58, 95);
+    doc.rect(margin, y - 4, contentW, 8, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(255);
+    doc.text(tableTitle, pageW / 2, y + 0.5, { align: 'center' });
+    y += 8;
+
+    const colWidths = [10, contentW - 10 - 20 - 28 - 28, 20, 28, 28];
+    const colX = [
+      margin,
+      margin + colWidths[0],
+      margin + colWidths[0] + colWidths[1],
+      margin + colWidths[0] + colWidths[1] + colWidths[2],
+      margin + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3],
+    ];
+
+    doc.setFillColor(50, 80, 120);
+    doc.rect(margin, y - 4, contentW, 7, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(255);
+    doc.text('ITEM', colX[0] + 2, y);
+    doc.text('DESCRIÇÃO DO PRODUTO', colX[1] + 2, y);
+    doc.text('QUANT.', colX[2] + 1, y);
+    doc.text('VLR UNIT.', colX[3] + 1, y);
+    doc.text('TOTAL', colX[4] + 1, y);
     y += 7;
-  });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    version.items.forEach((item, i) => {
+      const itemName = item.product
+        ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
+        : item.kit?.name ?? '—';
+      const label = item.kit ? `${itemName} [kit]` : itemName;
+
+      if (i % 2 === 1) {
+        doc.setFillColor(242, 246, 252);
+        doc.rect(margin, y - 4, contentW, 7, 'F');
+      }
+      doc.setTextColor(40);
+      doc.text(String(i + 1), colX[0] + 2, y);
+      doc.text(doc.splitTextToSize(label, colWidths[1] - 4)[0], colX[1] + 2, y);
+      doc.text(String(item.quantity), colX[2] + 1, y);
+      doc.text(fmt(item.unitPrice), colX[3] + 1, y);
+      doc.text(fmt(item.lineTotal), colX[4] + 1, y);
+
+      doc.setDrawColor(210);
+      doc.setLineWidth(0.2);
+      doc.line(margin, y + 3, pageW - margin, y + 3);
+      y += 7;
+    });
+  }
 
   y += 4;
 

@@ -362,6 +362,95 @@ export function QuoteDetailPage() {
   )
 }
 
+function renderVersionItems(version: QuoteVersion) {
+  const isMultiSection = version.sections.length > 0
+
+  if (isMultiSection) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+        {version.sections.map((section) => (
+          <div key={section.id} style={{ border: '1px solid var(--color-neutral-300)', borderRadius: 6, overflow: 'hidden' }}>
+            <div style={{ background: 'var(--color-primary)', color: 'var(--color-surface)', padding: '8px 12px', fontWeight: 600, fontSize: '0.875rem' }}>
+              {section.name}
+            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <thead>
+                <tr style={{ background: 'var(--color-neutral-100)' }}>
+                  <th style={{ textAlign: 'left', padding: '6px 12px', color: 'var(--color-neutral-600)', fontWeight: 500 }}>#</th>
+                  <th style={{ textAlign: 'left', padding: '6px 12px', color: 'var(--color-neutral-600)', fontWeight: 500 }}>Produto</th>
+                  <th style={{ textAlign: 'right', padding: '6px 12px', color: 'var(--color-neutral-600)', fontWeight: 500 }}>Qtd</th>
+                  <th style={{ textAlign: 'right', padding: '6px 12px', color: 'var(--color-neutral-600)', fontWeight: 500 }}>Unit.</th>
+                  <th style={{ textAlign: 'right', padding: '6px 12px', color: 'var(--color-neutral-600)', fontWeight: 500 }}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {section.items.map((item, i) => (
+                  <tr key={item.id} style={{ borderTop: '1px solid var(--color-neutral-300)' }}>
+                    <td style={{ padding: '6px 12px', color: 'var(--color-neutral-600)' }}>{i + 1}</td>
+                    <td style={{ padding: '6px 12px' }}>
+                      {item.product
+                        ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
+                        : item.kit?.name ?? '—'}
+                      {item.kit && <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)', marginLeft: 4 }}>[kit]</span>}
+                    </td>
+                    <td style={{ padding: '6px 12px', textAlign: 'right' }}>{item.quantity}</td>
+                    <td style={{ padding: '6px 12px', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
+                    <td style={{ padding: '6px 12px', textAlign: 'right', fontWeight: 500 }}>{formatCurrency(item.lineTotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr style={{ borderTop: '2px solid var(--color-neutral-300)', background: 'var(--color-neutral-100)' }}>
+                  <td colSpan={4} style={{ padding: '6px 12px', textAlign: 'right', fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>
+                    {section.laborCost > 0 && `M.O.: ${formatCurrency(section.laborCost)} · `}Subtotal
+                  </td>
+                  <td style={{ padding: '6px 12px', textAlign: 'right', fontWeight: 700, color: 'var(--color-success)' }}>
+                    {formatCurrency(section.subtotal)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+      <thead>
+        <tr style={{ background: 'var(--color-neutral-100)' }}>
+          <th style={{ textAlign: 'left', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>Item</th>
+          <th style={{ textAlign: 'center', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>Qtd</th>
+          <th style={{ textAlign: 'right', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>Unit.</th>
+          <th style={{ textAlign: 'right', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {version.items.map((item) => (
+          <tr key={item.id} style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
+            <td style={{ padding: '4px 8px' }}>
+              {item.product
+                ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
+                : item.kit?.name ?? '—'}
+              {item.kit && (
+                <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)', marginLeft: 4 }}>
+                  [kit]
+                </span>
+              )}
+            </td>
+            <td style={{ padding: '4px 8px', textAlign: 'center' }}>{item.quantity}</td>
+            <td style={{ padding: '4px 8px', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
+            <td style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 600 }}>
+              {formatCurrency(item.lineTotal)}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 function VersionCard({ version, isActive }: { version: QuoteVersion; isActive: boolean }) {
   return (
     <div
@@ -394,37 +483,7 @@ function VersionCard({ version, isActive }: { version: QuoteVersion; isActive: b
           {new Date(version.createdAt).toLocaleDateString('pt-BR')}
         </span>
       </div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-        <thead>
-          <tr style={{ background: 'var(--color-neutral-100)' }}>
-            <th style={{ textAlign: 'left', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>Item</th>
-            <th style={{ textAlign: 'center', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>Qtd</th>
-            <th style={{ textAlign: 'right', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>Unit.</th>
-            <th style={{ textAlign: 'right', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {version.items.map((item) => (
-            <tr key={item.id} style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
-              <td style={{ padding: '4px 8px' }}>
-                {item.product
-                  ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
-                  : item.kit?.name ?? '—'}
-                {item.kit && (
-                  <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)', marginLeft: 4 }}>
-                    [kit]
-                  </span>
-                )}
-              </td>
-              <td style={{ padding: '4px 8px', textAlign: 'center' }}>{item.quantity}</td>
-              <td style={{ padding: '4px 8px', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
-              <td style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 600 }}>
-                {formatCurrency(item.lineTotal)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {renderVersionItems(version)}
       <div
         style={{
           display: 'flex',
