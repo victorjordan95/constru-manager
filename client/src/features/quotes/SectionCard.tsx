@@ -1,4 +1,5 @@
-import { useFieldArray, Control, UseFormRegister, UseFormSetValue, UseFormWatch } from 'react-hook-form'
+import { useFieldArray } from 'react-hook-form'
+import type { Control, UseFormRegister, UseFormSetValue, UseFormWatch } from 'react-hook-form'
 import { formatCurrency } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
 
@@ -32,11 +33,15 @@ export interface KitOption {
 interface SectionCardProps {
   index: number
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   control: Control<any>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   register: UseFormRegister<any>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setValue: UseFormSetValue<any>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   watch: UseFormWatch<any>
   onRemove: () => void

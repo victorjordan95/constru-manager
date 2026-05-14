@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useForm, useFieldArray, useWatch, Controller } from 'react-hook-form'
+import type { Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useCreateQuote } from './hooks'
@@ -21,8 +22,8 @@ const sectionItemSchema = z.object({
 
 const sectionSchema = z.object({
   name: z.string().min(1, 'Nome da seção é obrigatório'),
-  laborCostStr: z.string().default(''),
-  collapsed: z.boolean().default(false),
+  laborCostStr: z.string(),
+  collapsed: z.boolean(),
   items: z.array(sectionItemSchema).min(1),
 })
 
@@ -30,10 +31,10 @@ const formSchema = z.object({
   clientId: z.string().min(1, 'Selecione um cliente'),
   validUntil: z.string().optional(),
   sections: z.array(sectionSchema).min(1),
-  discountStr: z.string().default(''),
-  discountType: z.enum(['R$', '%']).default('R$'),
-  cashDiscountPercent: z.coerce.number().int().min(0).max(100).default(5),
-  maxInstallments: z.coerce.number().int().min(1).max(60).default(3),
+  discountStr: z.string(),
+  discountType: z.enum(['R$', '%']),
+  cashDiscountPercent: z.coerce.number().int().min(0).max(100),
+  maxInstallments: z.coerce.number().int().min(1).max(60),
 })
 
 type FormValues = z.infer<typeof formSchema>
@@ -53,7 +54,7 @@ export function QuoteFormPage() {
   const createMutation = useCreateQuote()
 
   const { register, control, handleSubmit, setValue, setError, watch, formState: { errors } } = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchema) as unknown as Resolver<FormValues>,
     defaultValues: {
       clientId: '',
       validUntil: '',
@@ -115,15 +116,15 @@ export function QuoteFormPage() {
   async function onSubmit(data: FormValues) {
     const sections: SectionPayload[] = data.sections.map((s) => {
       const laborCost = parseCurrencyInput(s.laborCostStr)
-      const items: QuoteItemPayload[] = s.items
-        .map((row) => {
+      const items = s.items
+        .map((row): QuoteItemPayload | null => {
           const qty = parseInt(row.quantity, 10)
           if (isNaN(qty) || qty < 1) return null
           if (row.type === 'product' && row.productId) return { productId: row.productId, quantity: qty }
           if (row.type === 'kit' && row.kitId) return { kitId: row.kitId, quantity: qty }
           return null
         })
-        .filter((x): x is QuoteItemPayload => x !== null)
+        .filter((x) => x !== null) as QuoteItemPayload[]
       return { name: s.name, laborCost, items }
     })
 
@@ -222,10 +223,14 @@ export function QuoteFormPage() {
             <SectionCard
               key={field.id}
               index={index}
-              control={control}
-              register={register}
-              setValue={setValue}
-              watch={watch}
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              control={control as unknown as any}
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              register={register as unknown as any}
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              setValue={setValue as unknown as any}
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              watch={watch as unknown as any}
               onRemove={() => removeSection(index)}
               canRemove={sectionFields.length > 1}
               products={products ?? []}

@@ -1,6 +1,7 @@
 import { useMemo, useEffect } from 'react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useForm, useFieldArray, useWatch, Controller } from 'react-hook-form'
+import type { Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useQuote, useAddVersion } from './hooks'
@@ -21,14 +22,14 @@ const sectionItemSchema = z.object({
 
 const sectionSchema = z.object({
   name: z.string().min(1),
-  laborCostStr: z.string().default(''),
-  collapsed: z.boolean().default(false),
+  laborCostStr: z.string(),
+  collapsed: z.boolean(),
   items: z.array(sectionItemSchema).min(1),
 })
 
 const multiSectionFormSchema = z.object({
   sections: z.array(sectionSchema).min(1),
-  discountStr: z.string().default(''),
+  discountStr: z.string(),
 })
 
 // ── Legacy schema (flat items) ────────────────────────────────────────────────
@@ -39,8 +40,8 @@ const legacyFormSchema = z.object({
     kitId: z.string(),
     quantity: z.string(),
   })).min(1),
-  laborCostStr: z.string().default(''),
-  discountStr: z.string().default(''),
+  laborCostStr: z.string(),
+  discountStr: z.string(),
 })
 
 type MultiSectionForm = z.infer<typeof multiSectionFormSchema>
@@ -59,7 +60,7 @@ export function QuoteVersionFormPage() {
 
   // ── Multi-section form ─────────────────────────────────────────────────────
   const multiForm = useForm<MultiSectionForm>({
-    resolver: zodResolver(multiSectionFormSchema),
+    resolver: zodResolver(multiSectionFormSchema) as unknown as Resolver<MultiSectionForm>,
     defaultValues: { sections: [], discountStr: '' },
   })
   const { fields: sectionFields, append: appendSection, remove: removeSection } = useFieldArray({
@@ -71,7 +72,7 @@ export function QuoteVersionFormPage() {
 
   // ── Legacy form ────────────────────────────────────────────────────────────
   const legacyForm = useForm<LegacyForm>({
-    resolver: zodResolver(legacyFormSchema),
+    resolver: zodResolver(legacyFormSchema) as unknown as Resolver<LegacyForm>,
     defaultValues: { items: [{ type: 'product', productId: '', kitId: '', quantity: '1' }], laborCostStr: '', discountStr: '' },
   })
   const { fields: legacyItemFields, append: appendLegacyItem, remove: removeLegacyItem } = useFieldArray({
@@ -174,7 +175,7 @@ export function QuoteVersionFormPage() {
           if (row.type === 'kit' && row.kitId) return { kitId: row.kitId, quantity: qty }
           return null
         })
-        .filter((x): x is QuoteItemPayload => x !== null),
+        .filter((x) => x !== null) as QuoteItemPayload[],
     }))
 
     try {
@@ -189,7 +190,7 @@ export function QuoteVersionFormPage() {
   }
 
   async function onSubmitLegacy(data: LegacyForm) {
-    const validItems: QuoteItemPayload[] = data.items
+    const validItems = data.items
       .map((row): QuoteItemPayload | null => {
         const qty = parseInt(row.quantity, 10)
         if (isNaN(qty) || qty < 1) return null
@@ -197,7 +198,7 @@ export function QuoteVersionFormPage() {
         if (row.type === 'kit' && row.kitId) return { kitId: row.kitId, quantity: qty }
         return null
       })
-      .filter((x): x is QuoteItemPayload => x !== null)
+      .filter((x) => x !== null) as QuoteItemPayload[]
 
     if (validItems.length === 0) {
       legacyForm.setError('root' as never, { message: 'Adicione pelo menos um item.' } as never)
@@ -252,10 +253,14 @@ export function QuoteVersionFormPage() {
               <SectionCard
                 key={field.id}
                 index={index}
-                control={multiForm.control}
-                register={multiForm.register}
-                setValue={multiForm.setValue}
-                watch={multiForm.watch}
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                control={multiForm.control as unknown as any}
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                register={multiForm.register as unknown as any}
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                setValue={multiForm.setValue as unknown as any}
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                watch={multiForm.watch as unknown as any}
                 onRemove={() => removeSection(index)}
                 canRemove={sectionFields.length > 1}
                 products={products ?? []}
