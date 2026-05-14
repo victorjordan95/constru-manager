@@ -43,7 +43,7 @@ export async function updateOrgLogoUrl(id: string, logoUrl: string) {
 
 export async function updateOrgSettings(
   organizationId: string,
-  data: { address?: string; email?: string; phone?: string; nextQuoteNumber?: number },
+  data: { name?: string; address?: string; email?: string; phone?: string; nextQuoteNumber?: number },
 ) {
   return prisma.organization.update({ where: { id: organizationId }, data });
 }

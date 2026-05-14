@@ -70,6 +70,7 @@ export interface Quote {
   serviceType: string | null
   cashDiscountPercent: number
   maxInstallments: number
+  validUntil: string | null
   status: QuoteStatus
   createdAt: string
   updatedAt: string
@@ -95,6 +96,7 @@ export interface CreateQuotePayload {
   serviceType?: string
   cashDiscountPercent: number
   maxInstallments: number
+  validUntil?: string
 }
 
 export interface AddVersionPayload {

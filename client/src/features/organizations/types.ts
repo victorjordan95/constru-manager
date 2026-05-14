@@ -17,6 +17,7 @@ export interface CurrentOrganization {
 }
 
 export interface UpdateOrgSettingsPayload {
+  name?: string
   address?: string
   email?: string
   phone?: string

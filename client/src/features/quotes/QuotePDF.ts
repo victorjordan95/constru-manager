@@ -122,7 +122,17 @@ export async function generateQuotePDF(
   doc.text('Cliente: ', margin, y);
   doc.setFont('helvetica', 'normal');
   doc.text(quote.client.name, margin + 18, y);
-  y += 8;
+  y += 5.5;
+
+  if (quote.validUntil) {
+    const validDate = new Date(quote.validUntil).toLocaleDateString('pt-BR');
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(120);
+    doc.text(`Válido até: ${validDate}`, margin, y);
+    y += 2.5;
+  }
+  y += 2.5;
 
   // ── Tabela de itens ──────────────────────────────────────────────────────────
   // Título/cabeçalho da tabela (tipo de serviço ou genérico)

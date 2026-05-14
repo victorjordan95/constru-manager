@@ -18,6 +18,7 @@ export const createQuoteSchema = z.object({
   serviceType: z.string().optional(),
   cashDiscountPercent: z.number().int().min(0).max(100).default(5),
   maxInstallments: z.number().int().min(1).max(60).default(3),
+  validUntil: z.coerce.date().optional(),
 })
 
 export const addVersionSchema = z.object({

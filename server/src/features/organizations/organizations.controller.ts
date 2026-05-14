@@ -113,6 +113,7 @@ export async function handleGetCurrentOrg(req: Request, res: Response, next: Nex
 }
 
 const updateOrgSettingsSchema = z.object({
+  name: z.string().min(1).optional(),
   address: z.string().optional(),
   email: z.string().optional(),
   phone: z.string().optional(),

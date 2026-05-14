@@ -13,6 +13,7 @@ export function OrganizationSettingsPage() {
   const [logoError, setLogoError] = useState<string | null>(null)
   const [logoSuccess, setLogoSuccess] = useState(false)
 
+  const [name, setName] = useState('')
   const [address, setAddress] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -22,6 +23,7 @@ export function OrganizationSettingsPage() {
 
   useEffect(() => {
     if (org) {
+      setName(org.name ?? '')
       setAddress(org.address ?? '')
       setEmail(org.email ?? '')
       setPhone(org.phone ?? '')
@@ -68,6 +70,7 @@ export function OrganizationSettingsPage() {
     }
     try {
       await settingsMutation.mutateAsync({
+        name: name || undefined,
         address: address || undefined,
         email: email || undefined,
         phone: phone || undefined,
@@ -97,8 +100,10 @@ export function OrganizationSettingsPage() {
   }
 
   return (
-    <div style={{ maxWidth: 560 }}>
+    <div style={{ maxWidth: 960 }}>
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Configurações</h1>
+
+      <div className="settings-grid">
 
       {/* ── Dados da empresa ── */}
       <div
@@ -107,7 +112,6 @@ export function OrganizationSettingsPage() {
           borderRadius: 8,
           border: '1px solid var(--color-neutral-300)',
           padding: 'var(--space-3)',
-          marginBottom: 'var(--space-3)',
         }}
       >
         <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 'var(--space-2)' }}>Dados da empresa</h2>
@@ -115,6 +119,16 @@ export function OrganizationSettingsPage() {
           onSubmit={(e) => void handleSettingsSubmit(e)}
           style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
         >
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={labelTextStyle}>Nome da empresa</span>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Minha Construtora Ltda."
+              style={inputStyle}
+            />
+          </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={labelTextStyle}>Endereço</span>
             <input
@@ -249,6 +263,8 @@ export function OrganizationSettingsPage() {
             {uploadMutation.isPending ? 'Enviando...' : 'Salvar logo'}
           </button>
         </form>
+      </div>
+
       </div>
     </div>
   )

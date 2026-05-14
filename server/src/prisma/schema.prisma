@@ -143,6 +143,7 @@ model Quote {
   serviceType         String?
   cashDiscountPercent Int            @default(5)
   maxInstallments     Int            @default(3)
+  validUntil          DateTime?
   client          Client         @relation(fields: [clientId], references: [id])
   clientId        String
   status          QuoteStatus    @default(PENDING_REVIEW)

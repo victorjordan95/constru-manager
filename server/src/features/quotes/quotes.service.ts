@@ -136,6 +136,7 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
         serviceType: data.serviceType ?? null,
         cashDiscountPercent: data.cashDiscountPercent ?? 5,
         maxInstallments: data.maxInstallments ?? 3,
+        validUntil: data.validUntil ?? null,
       },
     })
     const version = await tx.quoteVersion.create({
