@@ -4,6 +4,7 @@ import {
   AddVersionInput,
   UpdateStatusInput,
   AcceptQuoteInput,
+  QuoteItemInput,
 } from './quotes.types'
 
 export type StockWarning = {
@@ -33,6 +34,10 @@ const quoteItemInclude = {
 
 const quoteVersionInclude = {
   items: { include: quoteItemInclude },
+  sections: {
+    include: { items: { include: quoteItemInclude } },
+    orderBy: { order: 'asc' as const },
+  },
 } as const
 
 const quoteDetailInclude = {
@@ -64,27 +69,33 @@ const quoteListInclude = {
   },
 } as const
 
-// quoteNumber and serviceType are scalar fields on Quote — included automatically by findMany/findFirst
+// ─── Item price resolver ───────────────────────────────────────────────────────
 
-// ─── Service functions ─────────────────────────────────────────────────────────
+type ResolvedItem = {
+  productId: string | null
+  kitId: string | null
+  quantity: number
+  unitPrice: number
+  lineTotal: number
+}
 
-export async function createQuote(data: CreateQuoteInput & { organizationId: string }) {
-  const client = await prisma.client.findFirst({ where: { id: data.clientId, isActive: true, organizationId: data.organizationId } })
-  if (!client) return { error: 'CLIENT_NOT_FOUND' as const }
-
-  const productIds = data.items.filter((i) => i.productId).map((i) => i.productId!)
-  const kitIds = data.items.filter((i) => i.kitId).map((i) => i.kitId!)
+async function resolveItemPrices(
+  items: QuoteItemInput[],
+  organizationId: string,
+): Promise<{ resolved: ResolvedItem[]; error?: 'INVALID_ITEM' }> {
+  const productIds = items.filter((i) => i.productId).map((i) => i.productId!)
+  const kitIds = items.filter((i) => i.kitId).map((i) => i.kitId!)
 
   const [products, kits] = await Promise.all([
     productIds.length > 0
       ? prisma.product.findMany({
-          where: { id: { in: productIds }, isActive: true, organizationId: data.organizationId },
+          where: { id: { in: productIds }, isActive: true, organizationId },
           select: { id: true, finalPrice: true },
         })
       : Promise.resolve([]),
     kitIds.length > 0
       ? prisma.kit.findMany({
-          where: { id: { in: kitIds }, isActive: true, organizationId: data.organizationId },
+          where: { id: { in: kitIds }, isActive: true, organizationId },
           select: { id: true, totalPrice: true },
         })
       : Promise.resolve([]),
@@ -95,13 +106,14 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
     (kits as { id: string; totalPrice: number }[]).map((k) => [k.id, k.totalPrice]),
   )
 
-  const missingProductIds = productIds.filter((id) => !productPriceMap.has(id))
-  const missingKitIds = kitIds.filter((id) => !kitPriceMap.has(id))
-  if (missingProductIds.length > 0 || missingKitIds.length > 0) {
-    return { error: 'INVALID_ITEM' as const }
+  if (
+    productIds.some((id) => !productPriceMap.has(id)) ||
+    kitIds.some((id) => !kitPriceMap.has(id))
+  ) {
+    return { resolved: [], error: 'INVALID_ITEM' }
   }
 
-  const itemsWithPrices = data.items.map((item) => {
+  const resolved = items.map((item) => {
     const unitPrice = item.productId
       ? productPriceMap.get(item.productId)!
       : kitPriceMap.get(item.kitId!)!
@@ -114,11 +126,35 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
     }
   })
 
-  const { subtotal, total } = computeVersionTotals(
-    itemsWithPrices.map((i) => i.lineTotal),
-    data.laborCost,
-    data.discount,
+  return { resolved }
+}
+
+// ─── Service functions ─────────────────────────────────────────────────────────
+
+export async function createQuote(data: CreateQuoteInput & { organizationId: string }) {
+  const client = await prisma.client.findFirst({
+    where: { id: data.clientId, isActive: true, organizationId: data.organizationId },
+  })
+  if (!client) return { error: 'CLIENT_NOT_FOUND' as const }
+
+  // Resolve prices for all sections
+  const resolvedSections: {
+    name: string
+    laborCost: number
+    items: ResolvedItem[]
+  }[] = []
+
+  for (const section of data.sections) {
+    const { resolved, error } = await resolveItemPrices(section.items, data.organizationId)
+    if (error) return { error: 'INVALID_ITEM' as const }
+    resolvedSections.push({ name: section.name, laborCost: section.laborCost, items: resolved })
+  }
+
+  const sectionSubtotals = resolvedSections.map(
+    (s) => s.items.reduce((sum, i) => sum + i.lineTotal, 0) + s.laborCost,
   )
+  const versionSubtotal = sectionSubtotals.reduce((s, t) => s + t, 0)
+  const versionTotal = versionSubtotal - (data.discount ?? 0)
 
   const quote = await prisma.$transaction(async (tx) => {
     const updatedOrg = await tx.organization.update({
@@ -139,17 +175,38 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
         validUntil: data.validUntil ?? null,
       },
     })
+
     const version = await tx.quoteVersion.create({
       data: {
         quoteId: newQuote.id,
         version: 1,
-        subtotal,
-        laborCost: data.laborCost,
-        discount: data.discount,
-        total,
-        items: { create: itemsWithPrices },
+        subtotal: versionSubtotal,
+        laborCost: 0,
+        discount: data.discount ?? 0,
+        total: versionTotal,
+        sections: {
+          create: resolvedSections.map((s, idx) => ({
+            name: s.name,
+            laborCost: s.laborCost,
+            subtotal: sectionSubtotals[idx],
+            order: idx,
+          })),
+        },
       },
+      include: { sections: { orderBy: { order: 'asc' } } },
     })
+
+    // Create items with explicit quoteVersionId + sectionId
+    for (let i = 0; i < version.sections.length; i++) {
+      await tx.quoteItem.createMany({
+        data: resolvedSections[i].items.map((item) => ({
+          ...item,
+          sectionId: version.sections[i].id,
+          quoteVersionId: version.id,
+        })),
+      })
+    }
+
     return tx.quote.update({
       where: { id: newQuote.id },
       data: { activeVersionId: version.id },
@@ -184,66 +241,90 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
   })
   if (!existing) return { error: 'NOT_FOUND' as const }
 
-  const productIds = data.items.filter((i) => i.productId).map((i) => i.productId!)
-  const kitIds = data.items.filter((i) => i.kitId).map((i) => i.kitId!)
+  const nextVersionNum = (existing.versions[0]?.version ?? 0) + 1
 
-  const [products, kits] = await Promise.all([
-    productIds.length > 0
-      ? prisma.product.findMany({
-          where: { id: { in: productIds }, isActive: true, organizationId },
-          select: { id: true, finalPrice: true },
+  // ── Multi-section path ────────────────────────────────────────────────────────
+  if (data.sections && data.sections.length > 0) {
+    const resolvedSections: {
+      name: string
+      laborCost: number
+      items: ResolvedItem[]
+    }[] = []
+
+    for (const section of data.sections) {
+      const { resolved, error } = await resolveItemPrices(section.items, organizationId)
+      if (error) return { error: 'INVALID_ITEM' as const }
+      resolvedSections.push({ name: section.name, laborCost: section.laborCost, items: resolved })
+    }
+
+    const sectionSubtotals = resolvedSections.map(
+      (s) => s.items.reduce((sum, i) => sum + i.lineTotal, 0) + s.laborCost,
+    )
+    const versionSubtotal = sectionSubtotals.reduce((s, t) => s + t, 0)
+    const versionTotal = versionSubtotal - data.discount
+
+    const quote = await prisma.$transaction(async (tx) => {
+      const version = await tx.quoteVersion.create({
+        data: {
+          quoteId: id,
+          version: nextVersionNum,
+          subtotal: versionSubtotal,
+          laborCost: 0,
+          discount: data.discount,
+          total: versionTotal,
+          sections: {
+            create: resolvedSections.map((s, idx) => ({
+              name: s.name,
+              laborCost: s.laborCost,
+              subtotal: sectionSubtotals[idx],
+              order: idx,
+            })),
+          },
+        },
+        include: { sections: { orderBy: { order: 'asc' } } },
+      })
+
+      for (let i = 0; i < version.sections.length; i++) {
+        await tx.quoteItem.createMany({
+          data: resolvedSections[i].items.map((item) => ({
+            ...item,
+            sectionId: version.sections[i].id,
+            quoteVersionId: version.id,
+          })),
         })
-      : Promise.resolve([]),
-    kitIds.length > 0
-      ? prisma.kit.findMany({
-          where: { id: { in: kitIds }, isActive: true, organizationId },
-          select: { id: true, totalPrice: true },
-        })
-      : Promise.resolve([]),
-  ])
+      }
 
-  const productPriceMap = new Map(products.map((p) => [p.id, p.finalPrice]))
-  const kitPriceMap = new Map(
-    (kits as { id: string; totalPrice: number }[]).map((k) => [k.id, k.totalPrice]),
-  )
+      return tx.quote.update({
+        where: { id },
+        data: { activeVersionId: version.id },
+        include: quoteDetailInclude,
+      })
+    })
 
-  const missingProductIds = productIds.filter((pid) => !productPriceMap.has(pid))
-  const missingKitIds = kitIds.filter((kid) => !kitPriceMap.has(kid))
-  if (missingProductIds.length > 0 || missingKitIds.length > 0) {
-    return { error: 'INVALID_ITEM' as const }
+    return { quote }
   }
 
-  const itemsWithPrices = data.items.map((item) => {
-    const unitPrice = item.productId
-      ? productPriceMap.get(item.productId)!
-      : kitPriceMap.get(item.kitId!)!
-    return {
-      productId: item.productId ?? null,
-      kitId: item.kitId ?? null,
-      quantity: item.quantity,
-      unitPrice,
-      lineTotal: item.quantity * unitPrice,
-    }
-  })
+  // ── Legacy path (flat items) ──────────────────────────────────────────────────
+  const items = data.items ?? []
+  const { resolved, error } = await resolveItemPrices(items, organizationId)
+  if (error) return { error: 'INVALID_ITEM' as const }
 
   const { subtotal, total } = computeVersionTotals(
-    itemsWithPrices.map((i) => i.lineTotal),
+    resolved.map((i) => i.lineTotal),
     data.laborCost,
     data.discount,
   )
-
-  const nextVersion = (existing.versions[0]?.version ?? 0) + 1
 
   const quote = await prisma.$transaction(async (tx) => {
     const version = await tx.quoteVersion.create({
       data: {
         quoteId: id,
-        version: nextVersion,
+        version: nextVersionNum,
         subtotal,
         laborCost: data.laborCost,
         discount: data.discount,
         total,
-        items: { create: itemsWithPrices },
+        items: { create: resolved },
       },
     })
     return tx.quote.update({
@@ -271,12 +352,20 @@ export async function updateStatus(id: string, organizationId: string, data: Upd
 export async function duplicateQuote(id: string, organizationId: string) {
   const quote = await prisma.quote.findFirst({
     where: { id, organizationId },
-    include: { activeVersion: { include: { items: true } } },
+    include: {
+      activeVersion: {
+        include: {
+          items: true,
+          sections: { include: { items: true }, orderBy: { order: 'asc' } },
+        },
+      },
+    },
   })
   if (!quote) return { error: 'NOT_FOUND' as const }
   if (!quote.activeVersion) return { error: 'NO_ACTIVE_VERSION' as const }
 
   const sourceVersion = quote.activeVersion
+  const isMultiSection = sourceVersion.sections.length > 0
 
   const newQuote = await prisma.$transaction(async (tx) => {
     const updatedOrg = await tx.organization.update({
@@ -285,6 +374,7 @@ export async function duplicateQuote(id: string, organizationId: string) {
       select: { nextQuoteNumber: true },
     })
     const quoteNumber = updatedOrg.nextQuoteNumber - 1
+
     const created = await tx.quote.create({
       data: {
         clientId: quote.clientId,
@@ -293,8 +383,50 @@ export async function duplicateQuote(id: string, organizationId: string) {
         serviceType: quote.serviceType,
         cashDiscountPercent: quote.cashDiscountPercent,
         maxInstallments: quote.maxInstallments,
+        validUntil: quote.validUntil,
       },
     })
+
+    if (isMultiSection) {
+      const version = await tx.quoteVersion.create({
+        data: {
+          quoteId: created.id,
+          version: 1,
+          subtotal: sourceVersion.subtotal,
+          laborCost: 0,
+          discount: sourceVersion.discount,
+          total: sourceVersion.total,
+          sections: {
+            create: sourceVersion.sections.map((s) => ({
+              name: s.name,
+              laborCost: s.laborCost,
+              subtotal: s.subtotal,
+              order: s.order,
+            })),
+          },
+        },
+        include: { sections: { orderBy: { order: 'asc' } } },
+      })
+
+      for (let i = 0; i < version.sections.length; i++) {
+        const srcSection = sourceVersion.sections[i]
+        await tx.quoteItem.createMany({
+          data: srcSection.items.map((item) => ({
+            productId: item.productId,
+            kitId: item.kitId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            lineTotal: item.lineTotal,
+            sectionId: version.sections[i].id,
+            quoteVersionId: version.id,
+          })),
+        })
+      }
+
+      return tx.quote.update({ where: { id: created.id }, data: { activeVersionId: version.id } })
+    }
+
+    // Legacy
     const version = await tx.quoteVersion.create({
       data: {
         quoteId: created.id,
@@ -314,10 +446,7 @@ export async function duplicateQuote(id: string, organizationId: string) {
         },
       },
     })
-    return tx.quote.update({
-      where: { id: created.id },
-      data: { activeVersionId: version.id },
-    })
+    return tx.quote.update({ where: { id: created.id }, data: { activeVersionId: version.id } })
   })
 
   return { id: newQuote.id }
@@ -335,6 +464,16 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
               product: { select: { id: true, name: true } },
             },
           },
+          sections: {
+            include: {
+              items: {
+                include: {
+                  kit: { include: { items: { include: { product: { select: { id: true, name: true } } } } } },
+                  product: { select: { id: true, name: true } },
+                },
+              },
+            },
+          },
         },
       },
       sale: true,
@@ -346,9 +485,15 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
 
   const total = quote.activeVersion.total
 
+  // Collect all items (flat for legacy, from sections for multi-section)
+  const isMultiSection = quote.activeVersion.sections.length > 0
+  const allItems = isMultiSection
+    ? quote.activeVersion.sections.flatMap((s) => s.items)
+    : quote.activeVersion.items
+
   // Build map of productId → { qty, name } across all items (direct + kit-expanded)
   const productQtyMap = new Map<string, { qty: number; name: string }>()
-  for (const item of quote.activeVersion.items) {
+  for (const item of allItems) {
     if (item.productId && item.product) {
       const prev = productQtyMap.get(item.productId)
       productQtyMap.set(item.productId, {

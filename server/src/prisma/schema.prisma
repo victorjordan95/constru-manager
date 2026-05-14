@@ -158,26 +158,40 @@ model Quote {
 }
 
 model QuoteVersion {
-  id        String      @id @default(cuid())
-  quote     Quote       @relation("AllVersions", fields: [quoteId], references: [id])
+  id        String         @id @default(cuid())
+  quote     Quote          @relation("AllVersions", fields: [quoteId], references: [id])
   quoteId   String
-  activeFor Quote?      @relation("ActiveVersion")
+  activeFor Quote?         @relation("ActiveVersion")
   version   Int
   subtotal  Int
-  laborCost Int         @default(0)
-  discount  Int         @default(0)
+  laborCost Int            @default(0)
+  discount  Int            @default(0)
   total     Int
   items     QuoteItem[]
-  createdAt DateTime    @default(now())
+  sections  QuoteSection[]
+  createdAt DateTime       @default(now())
 }
 
-model QuoteItem {
+model QuoteSection {
   id             String       @id @default(cuid())
   quoteVersion   QuoteVersion @relation(fields: [quoteVersionId], references: [id])
   quoteVersionId String
-  product        Product?     @relation(fields: [productId], references: [id])
+  name           String
+  laborCost      Int          @default(0)
+  subtotal       Int
+  order          Int
+  items          QuoteItem[]
+}
+
+model QuoteItem {
+  id             String        @id @default(cuid())
+  quoteVersion   QuoteVersion  @relation(fields: [quoteVersionId], references: [id])
+  quoteVersionId String
+  section        QuoteSection? @relation(fields: [sectionId], references: [id])
+  sectionId      String?
+  product        Product?      @relation(fields: [productId], references: [id])
   productId      String?
-  kit            Kit?         @relation(fields: [kitId], references: [id])
+  kit            Kit?          @relation(fields: [kitId], references: [id])
   kitId          String?
   quantity       Int
   unitPrice      Int
