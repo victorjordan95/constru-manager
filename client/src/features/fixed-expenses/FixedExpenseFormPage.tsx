@@ -121,13 +121,13 @@ export function FixedExpenseFormPage() {
           />
         </div>
         <div style={fieldStyle}>
-          <label htmlFor="fe-dueDay" style={labelStyle}>Dia de Vencimento (1–28) *</label>
+          <label htmlFor="fe-dueDay" style={labelStyle}>Dia de Vencimento (1–31) *</label>
           <input
             id="fe-dueDay"
             style={inputStyle}
             type="number"
             min="1"
-            max="28"
+            max="31"
             value={form.dueDay}
             onChange={(e) => set('dueDay', e.target.value)}
             required
