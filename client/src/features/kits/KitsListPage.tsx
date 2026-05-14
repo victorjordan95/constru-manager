@@ -1,11 +1,17 @@
 import { Link } from '@tanstack/react-router'
-import { useKits } from './hooks'
+import { useKits, useDeleteKit } from './hooks'
 import { useAuthStore } from '@/stores/authStore'
 import { formatCurrency } from '@/lib/format'
 
 export function KitsListPage() {
   const { data: kits, isLoading, error } = useKits()
   const { user } = useAuthStore()
+  const deleteKit = useDeleteKit()
+
+  function handleDelete(id: string, name: string) {
+    if (!confirm(`Deletar o kit "${name}"? Esta ação não pode ser desfeita.`)) return
+    deleteKit.mutate(id)
+  }
 
   if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
   if (error) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar kits.</p>
@@ -62,11 +68,28 @@ export function KitsListPage() {
                 </p>
               </div>
               {user?.role === 'ADMIN' && (
-                <Link to="/kits/$id/edit" params={{ id: kit.id }}>
+                <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+                  <Link to="/kits/$id/edit" params={{ id: kit.id }}>
+                    <button
+                      style={{
+                        background: 'var(--color-primary-bg)',
+                        color: 'var(--color-primary)',
+                        border: 'none',
+                        padding: '4px 10px',
+                        borderRadius: 4,
+                        cursor: 'pointer',
+                        fontSize: '0.875rem',
+                      }}
+                    >
+                      Editar
+                    </button>
+                  </Link>
                   <button
+                    onClick={() => handleDelete(kit.id, kit.name)}
+                    disabled={deleteKit.isPending}
                     style={{
-                      background: 'var(--color-primary-bg)',
-                      color: 'var(--color-primary)',
+                      background: 'var(--color-danger-bg, #fef2f2)',
+                      color: 'var(--color-danger)',
                       border: 'none',
                       padding: '4px 10px',
                       borderRadius: 4,
@@ -74,9 +97,9 @@ export function KitsListPage() {
                       fontSize: '0.875rem',
                     }}
                   >
-                    Editar
+                    Deletar
                   </button>
-                </Link>
+                </div>
               )}
             </div>
             <ul style={{ margin: '8px 0 0', padding: '0 0 0 var(--space-2)', fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>

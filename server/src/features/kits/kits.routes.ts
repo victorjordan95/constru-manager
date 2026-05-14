@@ -6,6 +6,7 @@ import {
   handleGetKit,
   handleCreateKit,
   handleUpdateKit,
+  handleDeleteKit,
 } from './kits.controller';
 
 export const kitsRouter = Router();
@@ -17,3 +18,4 @@ kitsRouter.get('/', handleListKits);
 kitsRouter.get('/:id', handleGetKit);
 kitsRouter.post('/', handleCreateKit);
 kitsRouter.put('/:id', handleUpdateKit);
+kitsRouter.delete('/:id', handleDeleteKit);

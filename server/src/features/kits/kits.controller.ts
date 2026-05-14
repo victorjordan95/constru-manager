@@ -50,3 +50,12 @@ export async function handleUpdateKit(req: Request, res: Response, next: NextFun
     res.json(result.kit);
   } catch (err) { next(err); }
 }
+
+export async function handleDeleteKit(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { organizationId } = (req as AuthenticatedRequest).user;
+    const deleted = await softDeleteKit(req.params.id as string, organizationId!);
+    if (!deleted) { res.status(404).json({ error: 'Kit not found', code: 'NOT_FOUND' }); return; }
+    res.status(204).send();
+  } catch (err) { next(err); }
+}

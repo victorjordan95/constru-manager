@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { listKits, getKit, createKit, updateKit } from './api'
+import { listKits, getKit, createKit, updateKit, deleteKit } from './api'
 import type { CreateKitPayload, UpdateKitPayload } from './types'
 
 export function useKits() {
@@ -27,6 +27,14 @@ export function useUpdateKit() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: UpdateKitPayload }) =>
       updateKit(id, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['kits'] }),
+  })
+}
+
+export function useDeleteKit() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => deleteKit(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['kits'] }),
   })
 }
