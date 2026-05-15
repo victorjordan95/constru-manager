@@ -1,3 +1,4 @@
+import { Helmet } from 'react-helmet-async'
 import './LandingPage.css'
 
 const WA_NUMBER = '5500000000000' // TODO: replace with real number before deploy
@@ -5,6 +6,25 @@ const WA_NUMBER = '5500000000000' // TODO: replace with real number before deplo
 export function LandingPage() {
   return (
     <div data-page="landing">
+      <Helmet>
+        <title>Cantrus — Gestão de Obras para Construção Civil</title>
+        <meta
+          name="description"
+          content="Gerencie orçamentos, financeiro e estoque da sua construtora num só lugar. Pare de perder dinheiro no achismo."
+        />
+        <meta property="og:title" content="Cantrus — Gestão de Obras" />
+        <meta
+          property="og:description"
+          content="Sistema de gestão para construtoras, empreiteiros e profissionais da construção civil."
+        />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="Cantrus — Gestão de Obras" />
+        <meta
+          name="twitter:description"
+          content="Sistema de gestão para construtoras, empreiteiros e profissionais da construção civil."
+        />
+      </Helmet>
       {/* Navbar */}
       <nav className="lp-nav">
         <span className="lp-nav__logo">CANTRUS</span>
