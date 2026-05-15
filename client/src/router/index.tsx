@@ -182,7 +182,7 @@ const dreRoute = createRoute({
   beforeLoad: () => {
     const { user } = useAuthStore.getState()
     if (user?.role !== 'ADMIN' && user?.role !== 'FINANCE') {
-      throw redirect({ to: '/' })
+      throw redirect({ to: '/home' })
     }
   },
 })
@@ -193,7 +193,7 @@ const usersRoute = createRoute({
   component: UsersListPage,
   beforeLoad: () => {
     const { user } = useAuthStore.getState()
-    if (user?.role !== 'ADMIN') throw redirect({ to: '/' })
+    if (user?.role !== 'ADMIN') throw redirect({ to: '/home' })
   },
 })
 
@@ -203,7 +203,7 @@ const userCreateRoute = createRoute({
   component: UserFormPage,
   beforeLoad: () => {
     const { user } = useAuthStore.getState()
-    if (user?.role !== 'ADMIN') throw redirect({ to: '/' })
+    if (user?.role !== 'ADMIN') throw redirect({ to: '/home' })
   },
 })
 
@@ -213,7 +213,7 @@ const organizationsRoute = createRoute({
   component: OrganizationsPage,
   beforeLoad: () => {
     const { user } = useAuthStore.getState()
-    if (user?.role !== 'SUPER_ADMIN') throw redirect({ to: '/' })
+    if (user?.role !== 'SUPER_ADMIN') throw redirect({ to: '/home' })
   },
 })
 
@@ -223,7 +223,7 @@ const settingsRoute = createRoute({
   component: OrganizationSettingsPage,
   beforeLoad: () => {
     const { user } = useAuthStore.getState()
-    if (user?.role !== 'ADMIN') throw redirect({ to: '/' })
+    if (user?.role !== 'ADMIN') throw redirect({ to: '/home' })
   },
 })
 
