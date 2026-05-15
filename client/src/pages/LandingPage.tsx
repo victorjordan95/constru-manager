@@ -1,5 +1,7 @@
 import './LandingPage.css'
 
+const WA_NUMBER = '5500000000000' // TODO: replace with real number before deploy
+
 export function LandingPage() {
   return (
     <div data-page="landing">
@@ -23,7 +25,7 @@ export function LandingPage() {
         </p>
         <div className="lp-hero__actions">
           <a
-            href="https://wa.me/5500000000000"
+            href={`https://wa.me/${WA_NUMBER}`}
             className="lp-btn lp-btn--primary"
             target="_blank"
             rel="noopener noreferrer"
@@ -104,7 +106,7 @@ export function LandingPage() {
         <h2 className="lp-cta__headline">Pronto para parar de perder dinheiro?</h2>
         <p className="lp-cta__sub">Fale com a gente e veja o Cantrus em ação.</p>
         <a
-          href="https://wa.me/5500000000000"
+          href={`https://wa.me/${WA_NUMBER}`}
           className="lp-btn lp-btn--primary"
           target="_blank"
           rel="noopener noreferrer"
