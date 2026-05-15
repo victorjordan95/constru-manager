@@ -88,11 +88,39 @@ O sistema precisa de uma landing page pública de apresentação, acessível ant
 ## Decisões Técnicas
 
 - **Localização:** nova rota pública `/` no frontend Vite/React existente (`client/src/`)
-- **Componente:** `client/src/pages/LandingPage.tsx` (ou `Landing.tsx`)
+- **Componente:** `client/src/pages/LandingPage.tsx`
 - **Roteamento:** a rota `/` deve ser pública (sem `PrivateRoute`); `/login` e rotas do app permanecem protegidas
-- **Estilo:** CSS Modules ou Tailwind — seguir o padrão já adotado no projeto
+- **Estilo:** SCSS — projeto usa Sass (`sass ^1.99`); criar `LandingPage.module.scss` seguindo o padrão dos demais módulos
 - **CTA de contato:** link `href="https://wa.me/..."` — número a ser definido pelo usuário antes do deploy
 - **Responsividade:** mobile-first; grid de funcionalidades colapsa para 1 coluna em telas < 768px; grid de problemas colapsa para 1 coluna em telas < 480px
+
+---
+
+## SEO
+
+### Estratégia
+Prerender estático da rota `/` no build — garante indexação imediata sem depender do crawler JS do Google. Rotas do app autenticado não são afetadas.
+
+### Implementação
+- **`vite-plugin-prerender`** — gera `index.html` estático para `/` durante `vite build`
+- **`react-helmet-async`** — injeção de meta tags dinâmicas no componente `LandingPage`
+- **HTML semântico** — um único `<h1>` na headline do Hero; seções com `<section>` e `aria-label`; hierarquia correta de headings (`h2` para títulos de seções, `h3` para cards)
+
+### Meta tags a implementar
+```html
+<title>Cantrus — Gestão de Obras para Construção Civil</title>
+<meta name="description" content="Gerencie orçamentos, financeiro e estoque da sua construtora num só lugar. Pare de perder dinheiro no achismo." />
+
+<!-- Open Graph -->
+<meta property="og:title" content="Cantrus — Gestão de Obras" />
+<meta property="og:description" content="Sistema de gestão para construtoras, empreiteiros e profissionais da construção civil." />
+<meta property="og:type" content="website" />
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Cantrus — Gestão de Obras" />
+<meta name="twitter:description" content="Sistema de gestão para construtoras, empreiteiros e profissionais da construção civil." />
+```
 
 ---
 
@@ -103,3 +131,4 @@ O sistema precisa de uma landing page pública de apresentação, acessível ant
 - Blog ou páginas extras
 - Animações complexas (scroll animations, etc.)
 - Integração com analytics (pode ser adicionado depois)
+- og:image / Twitter image (pode ser adicionado quando houver screenshot ou logo final)
