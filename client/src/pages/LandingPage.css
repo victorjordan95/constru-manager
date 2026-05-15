@@ -161,6 +161,7 @@
   padding: 56px 32px;
   background: #0f0f0f;
   border-bottom: 1px solid #2a2a2a;
+  text-align: center;
 }
 
 .lp-problem__grid {
@@ -185,6 +186,7 @@
   padding: 56px 32px;
   background: #111;
   border-bottom: 1px solid #2a2a2a;
+  text-align: center;
 }
 
 .lp-features__grid {
@@ -230,6 +232,7 @@
   padding: 56px 32px;
   background: #0f0f0f;
   border-bottom: 1px solid #2a2a2a;
+  text-align: center;
 }
 
 .lp-how__steps {
