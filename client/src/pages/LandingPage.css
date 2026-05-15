@@ -1,0 +1,367 @@
+/* ── Landing Page — scoped via [data-page="landing"] ────────────────────────── */
+
+[data-page="landing"] {
+  font-family: var(--font-family);
+  background: #111;
+  color: #fff;
+  min-height: 100vh;
+}
+
+[data-page="landing"] * {
+  box-sizing: border-box;
+}
+
+/* Navbar */
+.lp-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 32px;
+  background: #111;
+  border-bottom: 1px solid #2a2a2a;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.lp-nav__logo {
+  font-size: 1.1rem;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #fff;
+}
+
+.lp-nav__links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.lp-nav__links a {
+  color: #9ca3af;
+  text-decoration: none;
+  font-size: 0.875rem;
+  transition: color 0.15s;
+}
+
+.lp-nav__links a:hover {
+  color: #fff;
+}
+
+.lp-nav__cta {
+  background: #f59e0b !important;
+  color: #000 !important;
+  padding: 8px 18px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.875rem !important;
+}
+
+.lp-nav__cta:hover {
+  opacity: 0.9;
+}
+
+/* Hero */
+.lp-hero {
+  padding: 80px 32px 64px;
+  text-align: center;
+  background: linear-gradient(160deg, #111 60%, #1a1500 100%);
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.lp-hero__label {
+  display: inline-block;
+  font-size: 0.75rem;
+  color: #f59e0b;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.lp-hero__headline {
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.15;
+  margin: 0 auto 12px;
+  max-width: 600px;
+}
+
+.lp-hero__sub {
+  font-size: clamp(1rem, 2.5vw, 1.375rem);
+  font-weight: 700;
+  color: #f59e0b;
+  margin-bottom: 16px;
+}
+
+.lp-hero__body {
+  font-size: 1rem;
+  color: #6b7280;
+  max-width: 420px;
+  margin: 0 auto 32px;
+  line-height: 1.6;
+}
+
+.lp-hero__actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Buttons */
+.lp-btn {
+  display: inline-block;
+  text-decoration: none;
+  padding: 12px 28px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  transition: opacity 0.15s;
+}
+
+.lp-btn--primary {
+  background: #f59e0b;
+  color: #000;
+}
+
+.lp-btn--primary:hover {
+  opacity: 0.9;
+}
+
+.lp-btn--ghost {
+  border: 1px solid #3a3a3a;
+  color: #9ca3af;
+}
+
+.lp-btn--ghost:hover {
+  border-color: #6b7280;
+  color: #fff;
+}
+
+/* Section label */
+.lp-section-label {
+  font-size: 0.75rem;
+  color: #f59e0b;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  font-weight: 600;
+}
+
+/* Problema */
+.lp-problem {
+  padding: 56px 32px;
+  background: #0f0f0f;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.lp-problem__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.lp-problem__card {
+  background: #1a1a1a;
+  padding: 14px 18px;
+  border-radius: 6px;
+  color: #9ca3af;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* Funcionalidades */
+.lp-features {
+  padding: 56px 32px;
+  background: #111;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.lp-features__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.lp-feature-card {
+  background: #1a1a1a;
+  padding: 20px;
+  border-radius: 6px;
+  border-top: 2px solid #2a2a2a;
+}
+
+.lp-feature-card--highlight {
+  border-top-color: #f59e0b;
+}
+
+.lp-feature-card__icon {
+  font-size: 1.5rem;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.lp-feature-card h3 {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.lp-feature-card p {
+  font-size: 0.8125rem;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+/* Como funciona */
+.lp-how {
+  padding: 56px 32px;
+  background: #0f0f0f;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.lp-how__steps {
+  display: flex;
+  gap: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.lp-step {
+  flex: 1;
+  text-align: center;
+  padding: 0 8px;
+}
+
+.lp-step__number {
+  width: 36px;
+  height: 36px;
+  background: #f59e0b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  font-weight: 900;
+  color: #000;
+  font-size: 0.9375rem;
+}
+
+.lp-step h3 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.lp-step p {
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+/* CTA Final */
+.lp-cta {
+  padding: 72px 32px;
+  text-align: center;
+  background: linear-gradient(160deg, #111 0%, #1a1500 100%);
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.lp-cta__headline {
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 12px;
+}
+
+.lp-cta__sub {
+  color: #6b7280;
+  font-size: 0.9375rem;
+  margin-bottom: 28px;
+}
+
+/* Footer */
+.lp-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 32px;
+  background: #0a0a0a;
+  border-top: 1px solid #1a1a1a;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lp-footer__logo {
+  font-weight: 900;
+  letter-spacing: 3px;
+  font-size: 0.8125rem;
+  color: #fff;
+}
+
+.lp-footer__copy {
+  font-size: 0.75rem;
+  color: #4b5563;
+}
+
+/* ── Responsividade ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 767px) {
+  .lp-nav {
+    padding: 12px 16px;
+  }
+
+  .lp-nav__links a:not(.lp-nav__cta) {
+    display: none;
+  }
+
+  .lp-hero {
+    padding: 56px 16px 48px;
+  }
+
+  .lp-problem {
+    padding: 40px 16px;
+  }
+
+  .lp-problem__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-features {
+    padding: 40px 16px;
+  }
+
+  .lp-features__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-how {
+    padding: 40px 16px;
+  }
+
+  .lp-how__steps {
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .lp-cta {
+    padding: 56px 16px;
+  }
+
+  .lp-footer {
+    padding: 16px;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lp-features__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
