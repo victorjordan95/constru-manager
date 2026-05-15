@@ -23,6 +23,7 @@ import { UsersListPage } from '@/features/users/UsersListPage'
 import { UserFormPage } from '@/features/users/UserFormPage'
 import { OrganizationsPage } from '@/features/organizations/OrganizationsPage'
 import { OrganizationSettingsPage } from '@/features/organizations/OrganizationSettingsPage'
+import { LandingPage } from '@/pages/LandingPage'
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> })
 
@@ -30,6 +31,12 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
   component: LoginPage,
+})
+
+const landingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  component: LandingPage,
 })
 
 const authenticatedRoute = createRoute({
@@ -53,13 +60,13 @@ const authenticatedRoute = createRoute({
   },
 })
 
-const indexRoute = createRoute({
+const homeRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
-  path: '/',
+  path: '/home',
   component: () => (
     <div>
       <h1 style={{ fontSize: '1.5rem', color: 'var(--color-neutral-900)' }}>
-        Bem-vindo ao Constru Manager
+        Bem-vindo ao Cantrus
       </h1>
       <p style={{ color: 'var(--color-neutral-600)' }}>Selecione um item no menu lateral.</p>
     </div>
@@ -222,8 +229,9 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  landingRoute,
   authenticatedRoute.addChildren([
-    indexRoute,
+    homeRoute,
     clientsRoute,
     clientCreateRoute,
     clientEditRoute,

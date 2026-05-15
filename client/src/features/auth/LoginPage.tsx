@@ -20,7 +20,7 @@ export function LoginPage() {
     try {
       const { accessToken } = await login(email, password)
       setAuth(accessToken, decodeToken(accessToken))
-      void navigate({ to: '/' })
+      void navigate({ to: '/home' })
     } catch {
       setError('Email ou senha inválidos.')
     } finally {
@@ -70,7 +70,7 @@ export function LoginPage() {
             fontFamily: 'var(--font-family)',
           }}
         >
-          Constru Manager
+          Cantrus
         </h1>
         {error && (
           <p
