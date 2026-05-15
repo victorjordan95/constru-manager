@@ -352,6 +352,12 @@
   color: #d1d5db;
 }
 
+.lp-pricing__list-extra {
+  color: #6b7280 !important;
+  font-size: 0.8125rem !important;
+  margin-top: 2px;
+}
+
 .lp-pricing__cta {
   display: block;
   text-align: center;

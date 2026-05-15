@@ -132,7 +132,7 @@ export function LandingPage() {
             <span className="lp-pricing__amount">149</span>
             <span className="lp-pricing__period">/mês</span>
           </div>
-          <p className="lp-pricing__desc">Tudo incluso. Usuários ilimitados.</p>
+          <p className="lp-pricing__desc">Tudo incluso. 3 usuários incluídos.</p>
           <ul className="lp-pricing__list">
             <li>✓ Orçamentos profissionais com kits</li>
             <li>✓ Fluxo de caixa e DRE</li>
@@ -140,6 +140,7 @@ export function LandingPage() {
             <li>✓ Gestão de clientes</li>
             <li>✓ Multi-usuário com perfis de acesso</li>
             <li>✓ Suporte via WhatsApp</li>
+            <li className="lp-pricing__list-extra">+ R$ 30 por usuário adicional</li>
           </ul>
           <a
             href={`https://wa.me/${WA_NUMBER}`}
