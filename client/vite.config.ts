@@ -1,20 +1,15 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
-import Prerenderer from '@prerenderer/rollup-plugin'
-import PuppeteerRenderer from '@prerenderer/renderer-puppeteer'
+
+// NOTE: @prerenderer/rollup-plugin is incompatible with Vite 8/Rolldown
+// (Rolldown does not include HTML in the generateBundle object).
+// SEO is handled via react-helmet-async meta tags (og:, twitter:, description).
+// Google renders JS and indexes the content. Prerendering can be revisited
+// when a Vite 8-compatible prerender plugin becomes available.
 
 export default defineConfig({
-  plugins: [
-    react(),
-    Prerenderer({
-      routes: ['/'],
-      renderer: new PuppeteerRenderer({
-        headless: true,
-        renderAfterTime: 1000,
-      }),
-    }),
-  ],
+  plugins: [react()],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
