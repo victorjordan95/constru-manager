@@ -271,6 +271,98 @@
   color: #6b7280;
 }
 
+/* Preços */
+.lp-pricing {
+  padding: 72px 32px;
+  background: #111;
+  border-bottom: 1px solid #2a2a2a;
+  text-align: center;
+}
+
+.lp-pricing__card {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-top: 3px solid #f59e0b;
+  border-radius: 8px;
+  padding: 40px 32px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.lp-pricing__badge {
+  display: inline-block;
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: 100px;
+  margin-bottom: 24px;
+}
+
+.lp-pricing__price {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  line-height: 1;
+}
+
+.lp-pricing__currency {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #9ca3af;
+  margin-top: 10px;
+}
+
+.lp-pricing__amount {
+  font-size: 4rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.lp-pricing__period {
+  font-size: 1rem;
+  color: #6b7280;
+  align-self: flex-end;
+  margin-bottom: 8px;
+}
+
+.lp-pricing__desc {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 28px;
+}
+
+.lp-pricing__list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 28px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lp-pricing__list li {
+  font-size: 0.875rem;
+  color: #d1d5db;
+}
+
+.lp-pricing__cta {
+  display: block;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.lp-pricing__fine {
+  font-size: 0.75rem;
+  color: #4b5563;
+}
+
 /* CTA Final */
 .lp-cta {
   padding: 72px 32px;

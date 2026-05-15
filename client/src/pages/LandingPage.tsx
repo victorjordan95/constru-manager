@@ -31,6 +31,7 @@ export function LandingPage() {
         <div className="lp-nav__links">
           <a href="#features">Funcionalidades</a>
           <a href="#how">Como funciona</a>
+          <a href="#pricing">Preços</a>
           <a href="/login" className="lp-nav__cta">Entrar →</a>
         </div>
       </nav>
@@ -118,6 +119,37 @@ export function LandingPage() {
             <h3>Crie orçamentos e gerencie</h3>
             <p>Do primeiro orçamento ao financeiro</p>
           </div>
+        </div>
+      </section>
+
+      {/* Preços */}
+      <section className="lp-pricing" id="pricing" aria-label="Preços">
+        <h2 className="lp-section-label">Preço simples, sem surpresa</h2>
+        <div className="lp-pricing__card">
+          <div className="lp-pricing__badge">7 dias grátis, sem cartão</div>
+          <div className="lp-pricing__price">
+            <span className="lp-pricing__currency">R$</span>
+            <span className="lp-pricing__amount">149</span>
+            <span className="lp-pricing__period">/mês</span>
+          </div>
+          <p className="lp-pricing__desc">Tudo incluso. Usuários ilimitados.</p>
+          <ul className="lp-pricing__list">
+            <li>✓ Orçamentos profissionais com kits</li>
+            <li>✓ Fluxo de caixa e DRE</li>
+            <li>✓ Controle de estoque automático</li>
+            <li>✓ Gestão de clientes</li>
+            <li>✓ Multi-usuário com perfis de acesso</li>
+            <li>✓ Suporte via WhatsApp</li>
+          </ul>
+          <a
+            href={`https://wa.me/${WA_NUMBER}`}
+            className="lp-btn lp-btn--primary lp-pricing__cta"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Começar 7 dias grátis →
+          </a>
+          <p className="lp-pricing__fine">Sem fidelidade. Cancele quando quiser.</p>
         </div>
       </section>
 
