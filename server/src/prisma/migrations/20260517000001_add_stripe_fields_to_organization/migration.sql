@@ -8,3 +8,6 @@ CREATE UNIQUE INDEX "Organization_stripeCustomerId_key" ON "Organization"("strip
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Organization_stripeSubscriptionId_key" ON "Organization"("stripeSubscriptionId");
+
+-- CreateIndex
+CREATE INDEX "Organization_subscriptionStatus_idx" ON "Organization"("subscriptionStatus");

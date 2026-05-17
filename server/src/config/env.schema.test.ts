@@ -13,7 +13,7 @@ const validEnv = {
   CLOUDINARY_API_SECRET: 'my-api-secret',
   STRIPE_SECRET_KEY: 'sk_test_fake',
   STRIPE_PRICE_ID: 'price_fake',
-  STRIPE_WEBHOOK_SECRET: 'whsec_fake',
+  STRIPE_WEBHOOK_SECRET: 'whsec_fakefakefakefakefakefakefake',
   FRONTEND_URL: 'http://localhost:5173',
 };
 

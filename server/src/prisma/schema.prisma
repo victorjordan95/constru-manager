@@ -72,6 +72,8 @@ model Organization {
   quotes          Quote[]
   fixedExpenses   FixedExpense[]
   financeSettings FinanceSettings?
+
+  @@index([subscriptionStatus])
 }
 
 model User {
