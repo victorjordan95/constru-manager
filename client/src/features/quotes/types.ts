@@ -89,6 +89,12 @@ export interface Quote {
   activeVersion: QuoteVersion | null
   versions: QuoteVersion[]
   sale: Sale | null
+  selectedClauses: Array<{
+    id: string
+    order: number
+    clause: { id: string; title: string; body: string; order: number }
+  }>
+  customClausesText: string | null
 }
 
 // ─── Request payloads ─────────────────────────────────────────────────────────
@@ -113,6 +119,8 @@ export interface CreateQuotePayload {
   cashDiscountPercent: number
   maxInstallments: number
   validUntil?: string
+  selectedClauseIds: string[]
+  customClausesText?: string
 }
 
 export interface AddVersionPayload {

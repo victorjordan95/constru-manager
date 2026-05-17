@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, Link } from '@tanstack/react-router'
 import { useForm, useFieldArray, useWatch, Controller } from 'react-hook-form'
 import type { Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,6 +8,7 @@ import { useCreateQuote } from './hooks'
 import { useClients } from '@/features/clients/hooks'
 import { useProducts } from '@/features/products/hooks'
 import { useKits } from '@/features/kits/hooks'
+import { useClauses } from '@/features/clauses/hooks'
 import { formatCurrency } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
 import { SectionCard } from './SectionCard'
@@ -35,6 +36,8 @@ const formSchema = z.object({
   discountType: z.enum(['R$', '%']),
   cashDiscountPercent: z.coerce.number().int().min(0).max(100),
   maxInstallments: z.coerce.number().int().min(1).max(60),
+  selectedClauseIds: z.array(z.string()).default([]),
+  customClausesText: z.string().default(''),
 })
 
 type FormValues = z.infer<typeof formSchema>
@@ -51,6 +54,7 @@ export function QuoteFormPage() {
   const { data: clients } = useClients()
   const { data: products } = useProducts()
   const { data: kits } = useKits()
+  const { data: clauses } = useClauses()
   const createMutation = useCreateQuote()
 
   const { register, control, handleSubmit, setValue, setError, watch, formState: { errors } } = useForm<FormValues>({
@@ -63,6 +67,8 @@ export function QuoteFormPage() {
       discountType: 'R$',
       cashDiscountPercent: 5,
       maxInstallments: 3,
+      selectedClauseIds: [],
+      customClausesText: '',
     },
   })
 
@@ -142,6 +148,8 @@ export function QuoteFormPage() {
         cashDiscountPercent: Math.max(0, Math.min(100, data.cashDiscountPercent)),
         maxInstallments: Math.max(1, Math.min(60, data.maxInstallments)),
         validUntil: data.validUntil || undefined,
+        selectedClauseIds: data.selectedClauseIds,
+        ...(data.customClausesText?.trim() && { customClausesText: data.customClausesText }),
       })
       void navigate({ to: '/quotes/$id', params: { id: quote.id } })
     } catch (err: unknown) {
@@ -332,6 +340,62 @@ export function QuoteFormPage() {
             {discountCents > 0 ? ` · Desconto: -${formatCurrency(discountCents)}` : ''}
           </span>
           <strong style={{ color: 'var(--color-success)' }}>Total: {formatCurrency(total)}</strong>
+        </div>
+
+        {/* Cláusulas */}
+        <div style={{ border: '1px solid var(--color-neutral-300)', borderRadius: 8, padding: 'var(--space-2)' }}>
+          <h3 style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: 'var(--space-1)', color: 'var(--color-neutral-700)' }}>
+            Cláusulas do Orçamento
+          </h3>
+          {!clauses || clauses.length === 0 ? (
+            <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>
+              Nenhuma cláusula cadastrada.{' '}
+              <Link to="/clauses" style={{ color: 'var(--color-primary)' }}>Gerenciar cláusulas →</Link>
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 'var(--space-2)' }}>
+              {clauses.map((clause) => (
+                <Controller
+                  key={clause.id}
+                  control={control}
+                  name="selectedClauseIds"
+                  render={({ field }) => (
+                    <label style={{ display: 'flex', gap: 8, cursor: 'pointer', alignItems: 'flex-start' }}>
+                      <input
+                        type="checkbox"
+                        checked={field.value.includes(clause.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            field.onChange([...field.value, clause.id])
+                          } else {
+                            field.onChange(field.value.filter((id: string) => id !== clause.id))
+                          }
+                        }}
+                        style={{ marginTop: 3, cursor: 'pointer', flexShrink: 0 }}
+                      />
+                      <span style={{ fontSize: '0.875rem' }}>
+                        <strong>{clause.order}. {clause.title}</strong>
+                        <span style={{ color: 'var(--color-neutral-600)', display: 'block', fontSize: '0.8rem', marginTop: 2 }}>
+                          {clause.body.length > 120 ? `${clause.body.slice(0, 120)}…` : clause.body}
+                        </span>
+                      </span>
+                    </label>
+                  )}
+                />
+              ))}
+            </div>
+          )}
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', fontWeight: 500 }}>
+              Texto livre (cláusulas adicionais)
+            </span>
+            <textarea
+              {...register('customClausesText')}
+              rows={3}
+              placeholder="Digite cláusulas ou condições adicionais aqui..."
+              style={{ padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.875rem', resize: 'vertical', fontFamily: 'inherit' }}
+            />
+          </label>
         </div>
 
         <div style={{ display: 'flex', gap: 'var(--space-1)', paddingTop: 'var(--space-1)' }}>
