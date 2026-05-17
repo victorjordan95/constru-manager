@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { login, refresh, logout, register } from './auth.controller';
 import { authenticate } from '../../middlewares/authenticate';
 import { authorize } from '../../middlewares/authorize';
+import { signup } from '../billing/billing.controller';
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -34,3 +35,4 @@ authRouter.post('/login', loginLimiter, login);
 authRouter.post('/refresh', refreshLimiter, refresh);
 authRouter.post('/logout', authenticate, logout);
 authRouter.post('/register', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), register);
+authRouter.post('/signup', signup);

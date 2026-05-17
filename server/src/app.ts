@@ -14,6 +14,7 @@ import { financeRouter } from './features/finance/finance.routes';
 import { usersRouter } from './features/users/users.routes';
 import { organizationsRouter } from './features/organizations/organizations.routes';
 import { clausesRouter } from './features/clauses/clauses.routes';
+import { billingRouter } from './features/billing/billing.routes';
 import { errorHandler } from './middlewares/errorHandler';
 import { requireActiveSubscription } from './middlewares/requireActiveSubscription';
 import { authenticate } from './middlewares/authenticate';
@@ -44,6 +45,7 @@ app.use('/finance', authenticate, activeSubCheck, financeRouter);
 app.use('/users', authenticate, activeSubCheck, usersRouter);
 app.use('/organizations', authenticate, activeSubCheck, organizationsRouter);
 app.use('/clauses', authenticate, activeSubCheck, clausesRouter);
+app.use('/billing', billingRouter);
 
 // Centralized error handler — must be last
 app.use(errorHandler);

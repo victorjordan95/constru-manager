@@ -1,0 +1,15 @@
+import { Router, raw } from 'express';
+import { authenticate } from '../../middlewares/authenticate';
+import { handleWebhook, billingPortal } from './billing.controller';
+
+export const billingRouter = Router();
+
+// Stripe webhook — must use raw body, NOT json-parsed
+billingRouter.post(
+  '/webhook',
+  raw({ type: 'application/json' }),
+  handleWebhook,
+);
+
+// Authenticated — create customer portal session
+billingRouter.post('/portal', authenticate, billingPortal);
