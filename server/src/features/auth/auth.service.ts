@@ -39,6 +39,7 @@ function assertJwtPayload(decoded: unknown): asserts decoded is JwtPayload {
   }
   const p = decoded as Record<string, unknown>;
   if (p.organizationId === undefined) p.organizationId = null;
+  if (p.subscriptionStatus === undefined) p.subscriptionStatus = null;
 }
 
 export function verifyAccessToken(token: string): JwtPayload {

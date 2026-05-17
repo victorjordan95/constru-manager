@@ -53,7 +53,22 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
       return;
     }
 
-    const payload = { userId: user.id, role: user.role, organizationId: user.organizationId ?? null };
+    // Fetch org subscription status
+    let subscriptionStatus: string | null = null;
+    if (user.organizationId) {
+      const org = await prisma.organization.findUnique({
+        where: { id: user.organizationId },
+        select: { subscriptionStatus: true },
+      });
+      subscriptionStatus = org?.subscriptionStatus ?? null;
+    }
+
+    const payload = {
+      userId: user.id,
+      role: user.role,
+      organizationId: user.organizationId ?? null,
+      subscriptionStatus,
+    };
     const accessToken = signAccessToken(payload);
     const refreshToken = signRefreshToken(payload);
 
@@ -78,7 +93,22 @@ export async function refresh(req: Request, res: Response, next: NextFunction): 
     }
 
     const payload = verifyRefreshToken(token);
-    const accessToken = signAccessToken({ userId: payload.userId, role: payload.role, organizationId: payload.organizationId ?? null });
+
+    // Re-fetch subscriptionStatus so the new token reflects latest billing state
+    let subscriptionStatus: string | null = payload.subscriptionStatus ?? null;
+    if (payload.organizationId) {
+      const org = await prisma.organization.findUnique({
+        where: { id: payload.organizationId },
+        select: { subscriptionStatus: true },
+      });
+      subscriptionStatus = org?.subscriptionStatus ?? null;
+    }
+    const accessToken = signAccessToken({
+      userId: payload.userId,
+      role: payload.role,
+      organizationId: payload.organizationId ?? null,
+      subscriptionStatus,
+    });
     res.json({ accessToken });
   } catch (err: unknown) {
     if (err instanceof Error && err.name === 'TokenExpiredError') {
@@ -123,8 +153,10 @@ export async function register(
     }
 
     const { email, password, role, organizationId: bodyOrgId } = parsed.data;
-    const { organizationId: userOrgId } = (req as AuthenticatedRequest).user;
-    const organizationId = bodyOrgId ?? userOrgId ?? undefined;
+    const { organizationId: userOrgId, role: callerRole } = (req as AuthenticatedRequest).user;
+    // ADMIN can only create users within their own org; SUPER_ADMIN may specify any org
+    const organizationId =
+      callerRole === 'SUPER_ADMIN' ? (bodyOrgId ?? userOrgId ?? undefined) : (userOrgId ?? undefined);
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
