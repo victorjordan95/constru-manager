@@ -9,6 +9,7 @@ export type QuoteStatus =
 
 export interface QuoteListItem {
   id: string
+  quoteNumber: number
   status: QuoteStatus
   createdAt: string
   updatedAt: string

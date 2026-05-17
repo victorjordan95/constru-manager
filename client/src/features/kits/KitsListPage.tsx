@@ -1,12 +1,30 @@
+import { useState, useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useKits, useDeleteKit } from './hooks'
 import { useAuthStore } from '@/stores/authStore'
 import { formatCurrency } from '@/lib/format'
+import { Pagination } from '@/components/Pagination'
+
+const PAGE_SIZE = 20
 
 export function KitsListPage() {
   const { data: kits, isLoading, error } = useKits()
   const { user } = useAuthStore()
   const deleteKit = useDeleteKit()
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase()
+    return (kits ?? []).filter((k) => k.name.toLowerCase().includes(q))
+  }, [kits, search])
+
+  const paginated = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE
+    return filtered.slice(start, start + PAGE_SIZE)
+  }, [filtered, page])
+
+  function handleSearch(v: string) { setSearch(v); setPage(1) }
 
   function handleDelete(id: string, name: string) {
     if (!confirm(`Deletar o kit "${name}"? Esta ação não pode ser desfeita.`)) return
@@ -45,11 +63,19 @@ export function KitsListPage() {
           </Link>
         )}
       </div>
+      <input
+        placeholder="Buscar por nome..."
+        value={search}
+        onChange={(e) => handleSearch(e.target.value)}
+        style={{ width: '100%', padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', marginBottom: 'var(--space-2)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+      />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-        {kits?.length === 0 && (
-          <p style={{ color: 'var(--color-neutral-600)' }}>Nenhum kit cadastrado.</p>
+        {paginated.length === 0 && (
+          <p style={{ color: 'var(--color-neutral-600)' }}>
+            {search ? 'Nenhum kit encontrado.' : 'Nenhum kit cadastrado.'}
+          </p>
         )}
-        {kits?.map((kit) => (
+        {paginated.map((kit) => (
           <div
             key={kit.id}
             style={{
@@ -114,6 +140,7 @@ export function KitsListPage() {
           </div>
         ))}
       </div>
+      <Pagination total={filtered.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
     </div>
   )
 }

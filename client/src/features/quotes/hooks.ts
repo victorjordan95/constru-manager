@@ -7,6 +7,7 @@ import {
   updateStatus,
   acceptQuote,
   duplicateQuote,
+  deleteQuote,
 } from './api'
 import type {
   CreateQuotePayload,
@@ -77,6 +78,14 @@ export function useDuplicateQuote() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => duplicateQuote(id),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['quotes'] }) },
+  })
+}
+
+export function useDeleteQuote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => deleteQuote(id),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['quotes'] }) },
   })
 }

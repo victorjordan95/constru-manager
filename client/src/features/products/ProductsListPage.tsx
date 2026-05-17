@@ -1,15 +1,32 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useProducts, useDeleteProduct } from './hooks'
 import { useAuthStore } from '@/stores/authStore'
 import { formatCurrency } from '@/lib/format'
 import { Tooltip } from '@/components/Tooltip'
+import { Pagination } from '@/components/Pagination'
+
+const PAGE_SIZE = 20
 
 export function ProductsListPage() {
   const { data: products, isLoading, error } = useProducts()
   const deleteMutation = useDeleteProduct()
   const { user } = useAuthStore()
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase()
+    return (products ?? []).filter((p) => p.name.toLowerCase().includes(q))
+  }, [products, search])
+
+  const paginated = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE
+    return filtered.slice(start, start + PAGE_SIZE)
+  }, [filtered, page])
+
+  function handleSearch(v: string) { setSearch(v); setPage(1) }
 
   if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
   if (error) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar produtos.</p>
@@ -43,6 +60,12 @@ export function ProductsListPage() {
           </Link>
         )}
       </div>
+      <input
+        placeholder="Buscar por nome..."
+        value={search}
+        onChange={(e) => handleSearch(e.target.value)}
+        style={{ width: '100%', padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', marginBottom: 'var(--space-2)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+      />
       <div
         style={{
           background: 'var(--color-surface)',
@@ -67,14 +90,14 @@ export function ProductsListPage() {
             </tr>
           </thead>
           <tbody>
-            {products?.length === 0 && (
+            {paginated.length === 0 && (
               <tr>
                 <td colSpan={user?.role === 'ADMIN' ? 8 : 7} style={{ padding: 'var(--space-3)', textAlign: 'center', color: 'var(--color-neutral-600)' }}>
-                  Nenhum produto cadastrado.
+                  {search ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado.'}
                 </td>
               </tr>
             )}
-            {products?.map((product, i) => (
+            {paginated.map((product, i) => (
               <tr key={product.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
                 <td style={{ padding: 'var(--space-1) var(--space-2)' }}>{product.name}</td>
                 <td style={{ padding: 'var(--space-1) var(--space-2)', color: 'var(--color-neutral-600)' }}>{product.unit ?? '—'}</td>
@@ -146,6 +169,7 @@ export function ProductsListPage() {
           </tbody>
         </table>
       </div>
+      <Pagination total={filtered.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
     </div>
   )
 }

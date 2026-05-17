@@ -43,3 +43,7 @@ export async function duplicateQuote(id: string): Promise<{ id: string }> {
   const { data } = await api.post<{ id: string }>(`/quotes/${id}/duplicate`)
   return data
 }
+
+export async function deleteQuote(id: string): Promise<void> {
+  await api.delete(`/quotes/${id}`)
+}
