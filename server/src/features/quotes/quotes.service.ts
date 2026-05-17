@@ -52,6 +52,10 @@ const quoteDetailInclude = {
       installments: { orderBy: { dueDate: 'asc' as const } },
     },
   },
+  selectedClauses: {
+    include: { clause: { select: { id: true, title: true, body: true, order: true } } },
+    orderBy: { order: 'asc' as const },
+  },
 } as const
 
 const quoteListInclude = {
@@ -207,9 +211,34 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
       })
     }
 
-    return tx.quote.update({
+    const updatedQuote = await tx.quote.update({
       where: { id: newQuote.id },
-      data: { activeVersionId: version.id },
+      data: {
+        activeVersionId: version.id,
+        customClausesText: data.customClausesText ?? null,
+      },
+    })
+
+    if (data.selectedClauseIds.length > 0) {
+      const clauses = await tx.clause.findMany({
+        where: {
+          id: { in: data.selectedClauseIds },
+          organizationId: data.organizationId,
+          isActive: true,
+        },
+        select: { id: true, order: true },
+      })
+      await tx.quoteSelectedClause.createMany({
+        data: clauses.map((c) => ({
+          quoteId: updatedQuote.id,
+          clauseId: c.id,
+          order: c.order,
+        })),
+      })
+    }
+
+    return tx.quote.findUnique({
+      where: { id: updatedQuote.id },
       include: quoteDetailInclude,
     })
   })
@@ -359,6 +388,7 @@ export async function duplicateQuote(id: string, organizationId: string) {
           sections: { include: { items: true }, orderBy: { order: 'asc' } },
         },
       },
+      selectedClauses: true,
     },
   })
   if (!quote) return { error: 'NOT_FOUND' as const }
@@ -423,7 +453,20 @@ export async function duplicateQuote(id: string, organizationId: string) {
         })
       }
 
-      return tx.quote.update({ where: { id: created.id }, data: { activeVersionId: version.id } })
+      const updatedCreated = await tx.quote.update({
+        where: { id: created.id },
+        data: { activeVersionId: version.id, customClausesText: quote.customClausesText ?? null },
+      })
+      if (quote.selectedClauses.length > 0) {
+        await tx.quoteSelectedClause.createMany({
+          data: quote.selectedClauses.map((sc) => ({
+            quoteId: created.id,
+            clauseId: sc.clauseId,
+            order: sc.order,
+          })),
+        })
+      }
+      return updatedCreated
     }
 
     // Legacy
@@ -446,7 +489,20 @@ export async function duplicateQuote(id: string, organizationId: string) {
         },
       },
     })
-    return tx.quote.update({ where: { id: created.id }, data: { activeVersionId: version.id } })
+    const updatedCreated = await tx.quote.update({
+      where: { id: created.id },
+      data: { activeVersionId: version.id, customClausesText: quote.customClausesText ?? null },
+    })
+    if (quote.selectedClauses.length > 0) {
+      await tx.quoteSelectedClause.createMany({
+        data: quote.selectedClauses.map((sc) => ({
+          quoteId: created.id,
+          clauseId: sc.clauseId,
+          order: sc.order,
+        })),
+      })
+    }
+    return updatedCreated
   })
 
   return { id: newQuote.id }

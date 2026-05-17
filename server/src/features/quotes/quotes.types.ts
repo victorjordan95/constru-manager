@@ -24,6 +24,8 @@ export const createQuoteSchema = z.object({
   cashDiscountPercent: z.number().int().min(0).max(100).default(5),
   maxInstallments: z.number().int().min(1).max(60).default(3),
   validUntil: z.coerce.date().optional(),
+  selectedClauseIds: z.array(z.string()).default([]),
+  customClausesText: z.string().optional(),
 })
 
 export const addVersionSchema = z
