@@ -16,6 +16,7 @@ import { organizationsRouter } from './features/organizations/organizations.rout
 import { clausesRouter } from './features/clauses/clauses.routes';
 import { errorHandler } from './middlewares/errorHandler';
 import { requireActiveSubscription } from './middlewares/requireActiveSubscription';
+import { authenticate } from './middlewares/authenticate';
 
 const app = express();
 
@@ -34,15 +35,15 @@ app.use(cookieParser());
 // Routes
 app.use('/health', healthRouter);
 app.use('/auth', authRouter);
-app.use('/clients', activeSubCheck, clientsRouter);
-app.use('/products', activeSubCheck, productsRouter);
-app.use('/kits', activeSubCheck, kitsRouter);
-app.use('/quotes', activeSubCheck, quotesRouter);
-app.use('/fixed-expenses', activeSubCheck, fixedExpensesRouter);
-app.use('/finance', activeSubCheck, financeRouter);
-app.use('/users', activeSubCheck, usersRouter);
-app.use('/organizations', activeSubCheck, organizationsRouter);
-app.use('/clauses', activeSubCheck, clausesRouter);
+app.use('/clients', authenticate, activeSubCheck, clientsRouter);
+app.use('/products', authenticate, activeSubCheck, productsRouter);
+app.use('/kits', authenticate, activeSubCheck, kitsRouter);
+app.use('/quotes', authenticate, activeSubCheck, quotesRouter);
+app.use('/fixed-expenses', authenticate, activeSubCheck, fixedExpensesRouter);
+app.use('/finance', authenticate, activeSubCheck, financeRouter);
+app.use('/users', authenticate, activeSubCheck, usersRouter);
+app.use('/organizations', authenticate, activeSubCheck, organizationsRouter);
+app.use('/clauses', authenticate, activeSubCheck, clausesRouter);
 
 // Centralized error handler — must be last
 app.use(errorHandler);
