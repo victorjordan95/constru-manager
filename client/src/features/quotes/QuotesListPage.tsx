@@ -150,7 +150,10 @@ export function QuotesListPage() {
                         <button
                           disabled={deletingId === q.id}
                           onClick={() => {
-                            if (confirm(`Excluir orçamento #${q.quoteNumber} de "${q.client.name}"?`)) {
+                            const msg = q.status === 'ACCEPTED'
+                              ? `Orçamento #${q.quoteNumber} está APROVADO.\n\nAo excluí-lo, a venda, parcelas, movimentações financeiras e o estoque dos produtos serão revertidos.\n\nConfirma a exclusão?`
+                              : `Excluir orçamento #${q.quoteNumber} de "${q.client.name}"?`
+                            if (confirm(msg)) {
                               setDeletingId(q.id)
                               deleteMutation.mutate(q.id, { onSettled: () => setDeletingId(null) })
                             }

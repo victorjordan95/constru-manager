@@ -1,0 +1,104 @@
+<h2>Como as seções aparecem no formulário?</h2>
+<p class="subtitle">Cada seção tem: nome, itens (produto/kit + qtd) e mão de obra própria</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px;background:#f8fafc;">
+      <div style="font-size:11px;font-weight:700;color:#2C5282;margin-bottom:8px;">NOVO ORÇAMENTO</div>
+
+      <!-- Seção 1 -->
+      <div style="border:1.5px solid #2C5282;border-radius:6px;margin-bottom:8px;overflow:hidden;">
+        <div style="background:#2C5282;color:#fff;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;">
+          <input style="background:transparent;border:none;color:#fff;font-weight:600;font-size:11px;width:160px;" value="Sistema de Pressurização" readonly/>
+          <span style="font-size:10px;opacity:.7;cursor:pointer;">✕ remover</span>
+        </div>
+        <div style="padding:8px 10px;">
+          <div style="display:flex;gap:4px;margin-bottom:4px;">
+            <div class="mock-input" style="flex:1;font-size:9px;padding:3px 6px;">Produto ▾</div>
+            <div class="mock-input" style="width:36px;font-size:9px;padding:3px 6px;">Qtd</div>
+            <div style="width:16px;"></div>
+          </div>
+          <div style="display:flex;gap:4px;margin-bottom:6px;">
+            <div class="mock-input" style="flex:1;font-size:9px;padding:3px 6px;">Produto ▾</div>
+            <div class="mock-input" style="width:36px;font-size:9px;padding:3px 6px;">Qtd</div>
+            <div style="width:16px;color:#c53030;font-size:12px;cursor:pointer;">✕</div>
+          </div>
+          <div style="font-size:9px;color:#4A5568;margin-bottom:2px;">Mão de obra (R$)</div>
+          <div class="mock-input" style="width:80px;font-size:9px;padding:3px 6px;margin-bottom:4px;">640,00</div>
+          <div style="font-size:9px;color:#276749;text-align:right;">Subtotal: R$ 4.500,00</div>
+        </div>
+      </div>
+
+      <!-- Seção 2 -->
+      <div style="border:1.5px solid #2C5282;border-radius:6px;margin-bottom:8px;overflow:hidden;">
+        <div style="background:#2C5282;color:#fff;padding:6px 10px;display:flex;justify-content:space-between;align-items:center;">
+          <input style="background:transparent;border:none;color:#fff;font-weight:600;font-size:11px;width:160px;" value="Controlador Digital Wifi" readonly/>
+          <span style="font-size:10px;opacity:.7;cursor:pointer;">✕ remover</span>
+        </div>
+        <div style="padding:8px 10px;">
+          <div style="display:flex;gap:4px;margin-bottom:6px;">
+            <div class="mock-input" style="flex:1;font-size:9px;padding:3px 6px;">Produto ▾</div>
+            <div class="mock-input" style="width:36px;font-size:9px;padding:3px 6px;">Qtd</div>
+            <div style="width:16px;"></div>
+          </div>
+          <div style="font-size:9px;color:#4A5568;margin-bottom:2px;">Mão de obra (R$)</div>
+          <div class="mock-input" style="width:80px;font-size:9px;padding:3px 6px;margin-bottom:4px;">450,00</div>
+          <div style="font-size:9px;color:#276749;text-align:right;">Subtotal: R$ 1.454,90</div>
+        </div>
+      </div>
+
+      <button class="mock-button" style="width:100%;font-size:9px;padding:5px;border-style:dashed;">+ Adicionar seção</button>
+
+      <!-- Global -->
+      <div style="margin-top:8px;padding:6px 8px;background:#f0faf4;border-radius:4px;font-size:9px;display:flex;justify-content:space-between;">
+        <span style="color:#4A5568;">Desconto global</span>
+        <strong style="color:#276749;">Total: R$ 5.954,90</strong>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — Cards empilhados</h3>
+      <p>Cada seção é um card com borda colorida. Nome editável no cabeçalho. Sempre visível, sem colapso.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px;background:#f8fafc;">
+      <div style="font-size:11px;font-weight:700;color:#2C5282;margin-bottom:8px;">NOVO ORÇAMENTO</div>
+
+      <!-- Tabs -->
+      <div style="display:flex;gap:0;margin-bottom:0;border-bottom:2px solid #2C5282;">
+        <div style="padding:5px 10px;background:#2C5282;color:#fff;font-size:9px;font-weight:600;border-radius:4px 4px 0 0;">Sistema de Pressurização ✕</div>
+        <div style="padding:5px 10px;background:#EBF4FF;color:#2C5282;font-size:9px;border-radius:4px 4px 0 0;">Controlador Wifi ✕</div>
+        <div style="padding:5px 10px;color:#2C5282;font-size:9px;cursor:pointer;">+ seção</div>
+      </div>
+
+      <!-- Conteúdo da aba ativa -->
+      <div style="border:1.5px solid #2C5282;border-top:none;border-radius:0 0 6px 6px;padding:8px 10px;margin-bottom:8px;">
+        <div style="font-size:9px;color:#4A5568;margin-bottom:2px;">Nome da seção</div>
+        <div class="mock-input" style="font-size:9px;padding:3px 6px;margin-bottom:6px;">Sistema de Pressurização</div>
+        <div style="display:flex;gap:4px;margin-bottom:4px;">
+          <div class="mock-input" style="flex:1;font-size:9px;padding:3px 6px;">Produto ▾</div>
+          <div class="mock-input" style="width:36px;font-size:9px;padding:3px 6px;">Qtd</div>
+        </div>
+        <div style="display:flex;gap:4px;margin-bottom:6px;">
+          <div class="mock-input" style="flex:1;font-size:9px;padding:3px 6px;">Produto ▾</div>
+          <div class="mock-input" style="width:36px;font-size:9px;padding:3px 6px;">Qtd</div>
+        </div>
+        <div style="font-size:9px;color:#4A5568;margin-bottom:2px;">Mão de obra (R$)</div>
+        <div class="mock-input" style="width:80px;font-size:9px;padding:3px 6px;margin-bottom:4px;">640,00</div>
+        <div style="font-size:9px;color:#276749;text-align:right;">Subtotal: R$ 4.500,00</div>
+      </div>
+
+      <div style="margin-top:4px;padding:6px 8px;background:#f0faf4;border-radius:4px;font-size:9px;display:flex;justify-content:space-between;">
+        <span style="color:#4A5568;">Desconto global</span>
+        <strong style="color:#276749;">Total: R$ 5.954,90</strong>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Abas (tabs)</h3>
+      <p>Uma aba por seção. Edita uma seção por vez. Mais compacto, mas esconde as outras seções.</p>
+    </div>
+  </div>
+
+</div>

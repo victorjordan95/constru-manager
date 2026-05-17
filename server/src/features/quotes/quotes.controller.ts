@@ -7,7 +7,7 @@ import {
   updateStatus,
   acceptQuote,
   duplicateQuote,
-  softDeleteQuote,
+  hardDeleteQuote,
 } from './quotes.service'
 import {
   createQuoteSchema,
@@ -100,7 +100,7 @@ export async function handleAcceptQuote(req: Request, res: Response, next: NextF
 export async function handleDeleteQuote(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { organizationId } = (req as AuthenticatedRequest).user
-    const ok = await softDeleteQuote(req.params.id as string, organizationId!)
+    const ok = await hardDeleteQuote(req.params.id as string, organizationId!)
     if (!ok) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
     res.status(204).send()
   } catch (err) { next(err) }

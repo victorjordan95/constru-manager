@@ -12,7 +12,7 @@ function mockRes() {
 describe('authorize middleware', () => {
   it('calls next() when user has the required role', () => {
     const req = {
-      user: { userId: 'u1', role: 'ADMIN' },
+      user: { userId: 'u1', role: 'ADMIN', subscriptionStatus: null },
     } as AuthenticatedRequest;
     const res = mockRes();
     const next = jest.fn() as NextFunction;
@@ -24,7 +24,7 @@ describe('authorize middleware', () => {
 
   it('calls next() when user role is in a multi-role list', () => {
     const req = {
-      user: { userId: 'u1', role: 'SALES' },
+      user: { userId: 'u1', role: 'SALES', subscriptionStatus: null },
     } as AuthenticatedRequest;
     const res = mockRes();
     const next = jest.fn() as NextFunction;
@@ -36,7 +36,7 @@ describe('authorize middleware', () => {
 
   it('returns 403 when user does not have the required role', () => {
     const req = {
-      user: { userId: 'u1', role: 'SALES' },
+      user: { userId: 'u1', role: 'SALES', subscriptionStatus: null },
     } as AuthenticatedRequest;
     const res = mockRes();
     const next = jest.fn() as NextFunction;

@@ -2,7 +2,16 @@ import { prisma } from '../../lib/prisma';
 import { hashPassword } from '../auth/auth.service';
 
 export function listOrganizations() {
-  return prisma.organization.findMany({ orderBy: { createdAt: 'desc' } });
+  return prisma.organization.findMany({
+    orderBy: { createdAt: 'desc' },
+    include: {
+      users: {
+        where: { role: 'ADMIN' },
+        select: { id: true, email: true, isActive: true },
+      },
+      _count: { select: { users: true } },
+    },
+  });
 }
 
 export function createOrganization(name: string) {

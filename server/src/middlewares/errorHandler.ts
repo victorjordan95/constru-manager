@@ -20,8 +20,11 @@ export function errorHandler(
     console.error(`[${code}] ${err.message}`);
   }
 
+  // Only expose the original message for explicit operational errors (4xx);
+  // unexpected 5xx errors must not leak internal details to clients.
+  const isOperational = err.statusCode !== undefined && statusCode < 500;
   res.status(statusCode).json({
-    error: err.message || 'An unexpected error occurred',
+    error: isOperational ? err.message : 'An unexpected error occurred',
     code,
   });
 }

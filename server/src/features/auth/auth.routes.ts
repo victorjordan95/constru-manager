@@ -13,12 +13,24 @@ const loginLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
-  skip: () => process.env.NODE_ENV === 'test', // disable rate limit in tests
+  skip: () => process.env.NODE_ENV === 'test',
+});
+
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: {
+    error: 'Too many token refresh attempts. Try again in 15 minutes.',
+    code: 'RATE_LIMITED',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
 });
 
 export const authRouter = Router();
 
 authRouter.post('/login', loginLimiter, login);
-authRouter.post('/refresh', refresh);
+authRouter.post('/refresh', refreshLimiter, refresh);
 authRouter.post('/logout', authenticate, logout);
 authRouter.post('/register', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), register);

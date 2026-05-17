@@ -34,9 +34,9 @@ beforeAll(async () => {
   });
   const byEmail = Object.fromEntries(users.map((u) => [u.email, u]));
 
-  adminToken = signAccessToken({ userId: byEmail[`${UNIQUE}-admin@test.com`].id, role: 'ADMIN', organizationId: testOrgId });
-  salesToken = signAccessToken({ userId: byEmail[`${UNIQUE}-sales@test.com`].id, role: 'SALES', organizationId: testOrgId });
-  superAdminToken = signAccessToken({ userId: byEmail[`${UNIQUE}-super@test.com`].id, role: 'SUPER_ADMIN', organizationId: null });
+  adminToken = signAccessToken({ userId: byEmail[`${UNIQUE}-admin@test.com`].id, role: 'ADMIN', organizationId: testOrgId, subscriptionStatus: null });
+  salesToken = signAccessToken({ userId: byEmail[`${UNIQUE}-sales@test.com`].id, role: 'SALES', organizationId: testOrgId, subscriptionStatus: null });
+  superAdminToken = signAccessToken({ userId: byEmail[`${UNIQUE}-super@test.com`].id, role: 'SUPER_ADMIN', organizationId: null, subscriptionStatus: null });
 });
 
 afterAll(async () => {

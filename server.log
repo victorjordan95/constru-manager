@@ -1,0 +1,196 @@
+
+> server@1.0.0 dev
+> nodemon --watch src --ext ts --exec ts-node src/server.ts
+
+[33m[nodemon] 3.1.14[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): src\**\*[39m
+[33m[nodemon] watching extensions: ts[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+Server running on port 3001 in development mode
+[Cloudinary] {
+  message: 'Invalid cloud_name constru',
+  name: 'Error',
+  http_code: 401
+}
+Error: Invalid cloud_name constru
+    at C:\freela\constru-manager\server\src\lib\cloudinary.ts:18:18
+    at C:\freela\constru-manager\server\node_modules\cloudinary\lib\utils\index.js:1388:14
+    at IncomingMessage.<anonymous> (C:\freela\constru-manager\server\node_modules\cloudinary\lib\uploader.js:528:9)
+    at IncomingMessage.emit (node:events:531:35)
+    at IncomingMessage.emit (node:domain:489:12)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at processTicksAndRejections (node:internal/process/task_queues:89:21)
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+Server running on port 3001 in development mode
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+Server running on port 3001 in development mode
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+Server running on port 3001 in development mode
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+Server running on port 3001 in development mode
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+Server running on port 3001 in development mode
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:859
+    return new TSError(diagnosticText, diagnosticCodes, diagnostics);
+           ^
+TSError: ⨯ Unable to compile TypeScript:
+src/features/quotes/quotes.service.ts(75,27): error TS2339: Property 'items' does not exist on type '{ clientId: string; sections: { name: string; laborCost: number; items: { quantity: number; productId?: string | undefined; kitId?: string | undefined; }[]; }[]; discount: number; cashDiscountPercent: number; maxInstallments: number; serviceType?: string | undefined; validUntil?: Date | undefined; } & { ...; }'.
+src/features/quotes/quotes.service.ts(75,41): error TS7006: Parameter 'i' implicitly has an 'any' type.
+src/features/quotes/quotes.service.ts(75,65): error TS7006: Parameter 'i' implicitly has an 'any' type.
+src/features/quotes/quotes.service.ts(76,23): error TS2339: Property 'items' does not exist on type '{ clientId: string; sections: { name: string; laborCost: number; items: { quantity: number; productId?: string | undefined; kitId?: string | undefined; }[]; }[]; discount: number; cashDiscountPercent: number; maxInstallments: number; serviceType?: string | undefined; validUntil?: Date | undefined; } & { ...; }'.
+src/features/quotes/quotes.service.ts(76,37): error TS7006: Parameter 'i' implicitly has an 'any' type.
+src/features/quotes/quotes.service.ts(76,57): error TS7006: Parameter 'i' implicitly has an 'any' type.
+src/features/quotes/quotes.service.ts(98,48): error TS7006: Parameter 'id' implicitly has an 'any' type.
+src/features/quotes/quotes.service.ts(99,40): error TS7006: Parameter 'id' implicitly has an 'any' type.
+src/features/quotes/quotes.service.ts(104,32): error TS2339: Property 'items' does not exist on type '{ clientId: string; sections: { name: string; laborCost: number; items: { quantity: number; productId?: string | undefined; kitId?: string | undefined; }[]; }[]; discount: number; cashDiscountPercent: number; maxInstallments: number; serviceType?: string | undefined; validUntil?: Date | undefined; } & { ...; }'.
+src/features/quotes/quotes.service.ts(104,43): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/features/quotes/quotes.service.ts(118,26): error TS7006: Parameter 'i' implicitly has an 'any' type.
+src/features/quotes/quotes.service.ts(119,10): error TS2339: Property 'laborCost' does not exist on type '{ clientId: string; sections: { name: string; laborCost: number; items: { quantity: number; productId?: string | undefined; kitId?: string | undefined; }[]; }[]; discount: number; cashDiscountPercent: number; maxInstallments: number; serviceType?: string | undefined; validUntil?: Date | undefined; } & { ...; }'.
+src/features/quotes/quotes.service.ts(147,25): error TS2339: Property 'laborCost' does not exist on type '{ clientId: string; sections: { name: string; laborCost: number; items: { quantity: number; productId?: string | undefined; kitId?: string | undefined; }[]; }[]; discount: number; cashDiscountPercent: number; maxInstallments: number; serviceType?: string | undefined; validUntil?: Date | undefined; } & { ...; }'.
+src/features/quotes/quotes.service.ts(187,22): error TS18048: 'data.items' is possibly 'undefined'.
+src/features/quotes/quotes.service.ts(188,18): error TS18048: 'data.items' is possibly 'undefined'.
+src/features/quotes/quotes.service.ts(216,27): error TS18048: 'data.items' is possibly 'undefined'.
+
+    at createTSError (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:859:12)
+    at reportTSError (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:863:19)
+    at getOutput (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1077:36)
+    at Object.compile (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1433:41)
+    at Module.m._compile (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1617:30)
+    at node:internal/modules/cjs/loader:1838:10
+    at Object.require.extensions.<computed> [as .ts] (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1621:12)
+    at Module.load (node:internal/modules/cjs/loader:1441:32)
+    at Function._load (node:internal/modules/cjs/loader:1263:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14) {
+  diagnosticCodes: [
+    2339,  7006,  7006,  2339,
+    7006,  7006,  7006,  7006,
+    2339,  7006,  7006,  2339,
+    2339, 18048, 18048, 18048
+  ]
+}
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:859
+    return new TSError(diagnosticText, diagnosticCodes, diagnostics);
+           ^
+TSError: ⨯ Unable to compile TypeScript:
+src/features/quotes/quotes.service.ts(188,11): error TS2322: Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: ResolvedItem[]; }; }[]' is not assignable to type '(Without<QuoteSectionCreateWithoutQuoteVersionInput, QuoteSectionUncheckedCreateWithoutQuoteVersionInput> & QuoteSectionUncheckedCreateWithoutQuoteVersionInput) | (Without<...> & QuoteSectionCreateWithoutQuoteVersionInput) | QuoteSectionCreateWithoutQuoteVersionInput[] | QuoteSectionUncheckedCreateWithoutQuoteVersio...'.
+  Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: ResolvedItem[]; }; }[]' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput[]'.
+    Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: ResolvedItem[]; }; }' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput'.
+      The types of 'items.create' are incompatible between these types.
+        Type 'ResolvedItem[]' is not assignable to type '(Without<QuoteItemCreateWithoutSectionInput, QuoteItemUncheckedCreateWithoutSectionInput> & QuoteItemUncheckedCreateWithoutSectionInput) | (Without<...> & QuoteItemCreateWithoutSectionInput) | QuoteItemCreateWithoutSectionInput[] | QuoteItemUncheckedCreateWithoutSectionInput[] | undefined'.
+          Type 'ResolvedItem[]' is not assignable to type 'QuoteItemCreateWithoutSectionInput[]'.
+            Property 'quoteVersion' is missing in type 'ResolvedItem' but required in type 'QuoteItemCreateWithoutSectionInput'.
+src/features/quotes/quotes.service.ts(276,13): error TS2322: Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: ResolvedItem[]; }; }[]' is not assignable to type '(Without<QuoteSectionCreateWithoutQuoteVersionInput, QuoteSectionUncheckedCreateWithoutQuoteVersionInput> & QuoteSectionUncheckedCreateWithoutQuoteVersionInput) | (Without<...> & QuoteSectionCreateWithoutQuoteVersionInput) | QuoteSectionCreateWithoutQuoteVersionInput[] | QuoteSectionUncheckedCreateWithoutQuoteVersio...'.
+  Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: ResolvedItem[]; }; }[]' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput[]'.
+    Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: ResolvedItem[]; }; }' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput'.
+      The types of 'items.create' are incompatible between these types.
+        Type 'ResolvedItem[]' is not assignable to type '(Without<QuoteItemCreateWithoutSectionInput, QuoteItemUncheckedCreateWithoutSectionInput> & QuoteItemUncheckedCreateWithoutSectionInput) | (Without<...> & QuoteItemCreateWithoutSectionInput) | QuoteItemCreateWithoutSectionInput[] | QuoteItemUncheckedCreateWithoutSectionInput[] | undefined'.
+          Type 'ResolvedItem[]' is not assignable to type 'QuoteItemCreateWithoutSectionInput[]'.
+            Property 'quoteVersion' is missing in type 'ResolvedItem' but required in type 'QuoteItemCreateWithoutSectionInput'.
+src/features/quotes/quotes.service.ts(400,13): error TS2322: Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: { productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]; }; }[]' is not assignable to type '(Without<QuoteSectionCreateWithoutQuoteVersionInput, QuoteSectionUncheckedCreateWithoutQuoteVersionInput> & QuoteSectionUncheckedCreateWithoutQuoteVersionInput) | (Without<...> & QuoteSectionCreateWithoutQuoteVersionInput) | QuoteSectionCreateWithoutQuoteVersionInput[] | QuoteSectionUncheckedCreateWithoutQuoteVersio...'.
+  Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: { productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]; }; }[]' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput[]'.
+    Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: { productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]; }; }' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput'.
+      The types of 'items.create' are incompatible between these types.
+        Type '{ productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]' is not assignable to type '(Without<QuoteItemCreateWithoutSectionInput, QuoteItemUncheckedCreateWithoutSectionInput> & QuoteItemUncheckedCreateWithoutSectionInput) | (Without<...> & QuoteItemCreateWithoutSectionInput) | QuoteItemCreateWithoutSectionInput[] | QuoteItemUncheckedCreateWithoutSectionInput[] | undefined'.
+          Type '{ productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]' is not assignable to type 'QuoteItemCreateWithoutSectionInput[]'.
+            Property 'quoteVersion' is missing in type '{ productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }' but required in type 'QuoteItemCreateWithoutSectionInput'.
+
+    at createTSError (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:859:12)
+    at reportTSError (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:863:19)
+    at getOutput (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1077:36)
+    at Object.compile (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1433:41)
+    at Module.m._compile (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1617:30)
+    at node:internal/modules/cjs/loader:1838:10
+    at Object.require.extensions.<computed> [as .ts] (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1621:12)
+    at Module.load (node:internal/modules/cjs/loader:1441:32)
+    at Function._load (node:internal/modules/cjs/loader:1263:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14) {
+  diagnosticCodes: [ 2322, 2322, 2322 ]
+}
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:859
+    return new TSError(diagnosticText, diagnosticCodes, diagnostics);
+           ^
+TSError: ⨯ Unable to compile TypeScript:
+src/features/quotes/quotes.service.ts(276,13): error TS2322: Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: ResolvedItem[]; }; }[]' is not assignable to type '(Without<QuoteSectionCreateWithoutQuoteVersionInput, QuoteSectionUncheckedCreateWithoutQuoteVersionInput> & QuoteSectionUncheckedCreateWithoutQuoteVersionInput) | (Without<...> & QuoteSectionCreateWithoutQuoteVersionInput) | QuoteSectionCreateWithoutQuoteVersionInput[] | QuoteSectionUncheckedCreateWithoutQuoteVersio...'.
+  Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: ResolvedItem[]; }; }[]' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput[]'.
+    Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: ResolvedItem[]; }; }' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput'.
+      The types of 'items.create' are incompatible between these types.
+        Type 'ResolvedItem[]' is not assignable to type '(Without<QuoteItemCreateWithoutSectionInput, QuoteItemUncheckedCreateWithoutSectionInput> & QuoteItemUncheckedCreateWithoutSectionInput) | (Without<...> & QuoteItemCreateWithoutSectionInput) | QuoteItemCreateWithoutSectionInput[] | QuoteItemUncheckedCreateWithoutSectionInput[] | undefined'.
+          Type 'ResolvedItem[]' is not assignable to type 'QuoteItemCreateWithoutSectionInput[]'.
+            Property 'quoteVersion' is missing in type 'ResolvedItem' but required in type 'QuoteItemCreateWithoutSectionInput'.
+src/features/quotes/quotes.service.ts(400,13): error TS2322: Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: { productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]; }; }[]' is not assignable to type '(Without<QuoteSectionCreateWithoutQuoteVersionInput, QuoteSectionUncheckedCreateWithoutQuoteVersionInput> & QuoteSectionUncheckedCreateWithoutQuoteVersionInput) | (Without<...> & QuoteSectionCreateWithoutQuoteVersionInput) | QuoteSectionCreateWithoutQuoteVersionInput[] | QuoteSectionUncheckedCreateWithoutQuoteVersio...'.
+  Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: { productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]; }; }[]' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput[]'.
+    Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: { productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]; }; }' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput'.
+      The types of 'items.create' are incompatible between these types.
+        Type '{ productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]' is not assignable to type '(Without<QuoteItemCreateWithoutSectionInput, QuoteItemUncheckedCreateWithoutSectionInput> & QuoteItemUncheckedCreateWithoutSectionInput) | (Without<...> & QuoteItemCreateWithoutSectionInput) | QuoteItemCreateWithoutSectionInput[] | QuoteItemUncheckedCreateWithoutSectionInput[] | undefined'.
+          Type '{ productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]' is not assignable to type 'QuoteItemCreateWithoutSectionInput[]'.
+            Property 'quoteVersion' is missing in type '{ productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }' but required in type 'QuoteItemCreateWithoutSectionInput'.
+
+    at createTSError (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:859:12)
+    at reportTSError (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:863:19)
+    at getOutput (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1077:36)
+    at Object.compile (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1433:41)
+    at Module.m._compile (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1617:30)
+    at node:internal/modules/cjs/loader:1838:10
+    at Object.require.extensions.<computed> [as .ts] (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1621:12)
+    at Module.load (node:internal/modules/cjs/loader:1441:32)
+    at Function._load (node:internal/modules/cjs/loader:1263:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14) {
+  diagnosticCodes: [ 2322, 2322 ]
+}
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:859
+    return new TSError(diagnosticText, diagnosticCodes, diagnostics);
+           ^
+TSError: ⨯ Unable to compile TypeScript:
+src/features/quotes/quotes.service.ts(400,13): error TS2322: Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: { productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]; }; }[]' is not assignable to type '(Without<QuoteSectionCreateWithoutQuoteVersionInput, QuoteSectionUncheckedCreateWithoutQuoteVersionInput> & QuoteSectionUncheckedCreateWithoutQuoteVersionInput) | (Without<...> & QuoteSectionCreateWithoutQuoteVersionInput) | QuoteSectionCreateWithoutQuoteVersionInput[] | QuoteSectionUncheckedCreateWithoutQuoteVersio...'.
+  Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: { productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]; }; }[]' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput[]'.
+    Type '{ name: string; laborCost: number; subtotal: number; order: number; items: { create: { productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]; }; }' is not assignable to type 'QuoteSectionCreateWithoutQuoteVersionInput'.
+      The types of 'items.create' are incompatible between these types.
+        Type '{ productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]' is not assignable to type '(Without<QuoteItemCreateWithoutSectionInput, QuoteItemUncheckedCreateWithoutSectionInput> & QuoteItemUncheckedCreateWithoutSectionInput) | (Without<...> & QuoteItemCreateWithoutSectionInput) | QuoteItemCreateWithoutSectionInput[] | QuoteItemUncheckedCreateWithoutSectionInput[] | undefined'.
+          Type '{ productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }[]' is not assignable to type 'QuoteItemCreateWithoutSectionInput[]'.
+            Property 'quoteVersion' is missing in type '{ productId: string | null; kitId: string | null; quantity: number; unitPrice: number; lineTotal: number; }' but required in type 'QuoteItemCreateWithoutSectionInput'.
+
+    at createTSError (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:859:12)
+    at reportTSError (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:863:19)
+    at getOutput (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1077:36)
+    at Object.compile (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1433:41)
+    at Module.m._compile (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1617:30)
+    at node:internal/modules/cjs/loader:1838:10
+    at Object.require.extensions.<computed> [as .ts] (C:\freela\constru-manager\server\node_modules\ts-node\src\index.ts:1621:12)
+    at Module.load (node:internal/modules/cjs/loader:1441:32)
+    at Function._load (node:internal/modules/cjs/loader:1263:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14) {
+  diagnosticCodes: [ 2322 ]
+}
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `ts-node src/server.ts`[39m
+Server running on port 3001 in development mode

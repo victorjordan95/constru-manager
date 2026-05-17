@@ -3,6 +3,7 @@ import { z } from 'zod';
 import multer from 'multer';
 import { AuthenticatedRequest } from '../auth/auth.types';
 import { uploadImageBuffer } from '../../lib/cloudinary';
+import { prisma } from '../../lib/prisma';
 import {
   listOrganizations,
   createOrganization,
@@ -131,6 +132,19 @@ export async function handleUpdateOrgSettings(req: Request, res: Response, next:
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' });
       return;
+    }
+    if (parsed.data.nextQuoteNumber !== undefined) {
+      const current = await prisma.organization.findUnique({
+        where: { id: organizationId },
+        select: { nextQuoteNumber: true },
+      });
+      if (current && parsed.data.nextQuoteNumber < current.nextQuoteNumber) {
+        res.status(400).json({
+          error: `nextQuoteNumber cannot be lower than current value (${current.nextQuoteNumber})`,
+          code: 'INVALID_QUOTE_NUMBER',
+        });
+        return;
+      }
     }
     const org = await updateOrgSettings(organizationId, parsed.data);
     res.json(org);

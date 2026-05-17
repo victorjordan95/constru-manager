@@ -508,10 +508,95 @@ export async function duplicateQuote(id: string, organizationId: string) {
   return { id: newQuote.id }
 }
 
-export async function softDeleteQuote(id: string, organizationId: string): Promise<boolean> {
-  const existing = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
-  if (!existing) return false
-  await prisma.quote.update({ where: { id }, data: { isActive: false } })
+export async function hardDeleteQuote(id: string, organizationId: string): Promise<boolean> {
+  const quote = await prisma.quote.findFirst({
+    where: { id, organizationId },
+    include: {
+      activeVersion: {
+        include: {
+          items: {
+            include: {
+              kit: { include: { items: true } },
+            },
+          },
+          sections: {
+            include: {
+              items: {
+                include: {
+                  kit: { include: { items: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      versions: { select: { id: true } },
+      sale: {
+        include: {
+          installments: { select: { id: true } },
+        },
+      },
+    },
+  })
+  if (!quote) return false
+
+  await prisma.$transaction(async (tx) => {
+    // Reverse sale + financial data
+    if (quote.sale) {
+      const installmentIds = quote.sale.installments.map((i) => i.id)
+      await tx.cashTransaction.deleteMany({ where: { installmentId: { in: installmentIds } } })
+      await tx.installment.deleteMany({ where: { saleId: quote.sale.id } })
+      await tx.sale.delete({ where: { id: quote.sale.id } })
+    }
+
+    // Restore stock if quote was accepted
+    if (quote.status === 'ACCEPTED' && quote.activeVersion) {
+      const productQtyMap = new Map<string, number>()
+      const isMultiSection = quote.activeVersion.sections.length > 0
+      const allItems = isMultiSection
+        ? quote.activeVersion.sections.flatMap((s) => s.items)
+        : quote.activeVersion.items
+
+      for (const item of allItems) {
+        if (item.productId) {
+          productQtyMap.set(item.productId, (productQtyMap.get(item.productId) ?? 0) + item.quantity)
+        } else if (item.kitId && item.kit) {
+          for (const kitItem of item.kit.items) {
+            productQtyMap.set(
+              kitItem.productId,
+              (productQtyMap.get(kitItem.productId) ?? 0) + kitItem.quantity * item.quantity,
+            )
+          }
+        }
+      }
+
+      for (const [productId, qty] of productQtyMap) {
+        await tx.product.updateMany({
+          where: { id: productId, organizationId },
+          data: { stockQty: { increment: qty } },
+        })
+        await tx.stockMovement.create({
+          data: {
+            productId,
+            type: 'INFLOW',
+            quantity: qty,
+            reason: `Exclusão do orçamento #${quote.quoteNumber}`,
+          },
+        })
+      }
+    }
+
+    // Break circular FK before deleting versions
+    await tx.quote.update({ where: { id }, data: { activeVersionId: null } })
+
+    const versionIds = quote.versions.map((v) => v.id)
+    await tx.quoteItem.deleteMany({ where: { quoteVersionId: { in: versionIds } } })
+    await tx.quoteSection.deleteMany({ where: { quoteVersionId: { in: versionIds } } })
+    await tx.quoteVersion.deleteMany({ where: { quoteId: id } })
+    await tx.quoteSelectedClause.deleteMany({ where: { quoteId: id } })
+    await tx.quote.delete({ where: { id } })
+  })
+
   return true
 }
 

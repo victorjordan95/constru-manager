@@ -1,0 +1,112 @@
+<h2>Seções colapsáveis</h2>
+<p class="subtitle">Clique no cabeçalho para expandir/colapsar. Subtotal sempre visível mesmo colapsado.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Novo Orçamento — formulário</div>
+  <div class="mockup-body" style="display:flex;flex-direction:column;gap:12px;padding:16px;background:#f7fafc;">
+
+    <!-- Campos globais -->
+    <div style="display:flex;gap:12px;">
+      <div style="flex:1;">
+        <div style="font-size:10px;color:#4A5568;margin-bottom:3px;font-weight:500;">Cliente *</div>
+        <div class="mock-input" style="font-size:10px;padding:5px 8px;">George ▾</div>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:10px;color:#4A5568;margin-bottom:3px;font-weight:500;">Válido até</div>
+        <div class="mock-input" style="font-size:10px;padding:5px 8px;">30/05/2026</div>
+      </div>
+    </div>
+
+    <!-- Seção 1 — EXPANDIDA -->
+    <div style="border:1.5px solid #2C5282;border-radius:8px;overflow:hidden;">
+      <div style="background:#2C5282;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;">
+          <span style="font-size:12px;">▼</span>
+          <span style="font-size:10px;opacity:.6;white-space:nowrap;">Seção 1 —</span>
+          <span style="font-weight:600;font-size:11px;">Sistema de Pressurização Pós Boiler</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:10px;color:#90cdf4;">Subtotal: R$ 4.500,00</span>
+          <span style="font-size:10px;opacity:.6;cursor:pointer;">✕ remover</span>
+        </div>
+      </div>
+      <!-- corpo expandido -->
+      <div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:9px;color:#4A5568;margin-bottom:2px;font-weight:500;">Nome da seção</div>
+        <div class="mock-input" style="font-size:10px;padding:4px 8px;margin-bottom:4px;">Sistema de Pressurização Pós Boiler</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <div class="mock-input" style="width:90px;font-size:9px;padding:3px 6px;">Produto ▾</div>
+          <div class="mock-input" style="flex:1;font-size:9px;padding:3px 6px;">Motobomba Texius 1/2 CV AQ — R$ 1.900,00</div>
+          <div class="mock-input" style="width:44px;font-size:9px;padding:3px 6px;text-align:center;">1</div>
+          <div style="width:16px;"></div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <div class="mock-input" style="width:90px;font-size:9px;padding:3px 6px;">Produto ▾</div>
+          <div class="mock-input" style="flex:1;font-size:9px;padding:3px 6px;">Motobomba Texius 1/2 CV AF — R$ 1.850,00</div>
+          <div class="mock-input" style="width:44px;font-size:9px;padding:3px 6px;text-align:center;">1</div>
+          <div style="width:16px;color:#c53030;font-size:13px;cursor:pointer;text-align:center;">✕</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <div class="mock-input" style="width:90px;font-size:9px;padding:3px 6px;">Produto ▾</div>
+          <div class="mock-input" style="flex:1;font-size:9px;padding:3px 6px;">Kit Instalação PPR/Metal — R$ 110,00</div>
+          <div class="mock-input" style="width:44px;font-size:9px;padding:3px 6px;text-align:center;">1</div>
+          <div style="width:16px;color:#c53030;font-size:13px;cursor:pointer;text-align:center;">✕</div>
+        </div>
+        <button class="mock-button" style="font-size:9px;padding:4px 8px;border-style:dashed;align-self:flex-start;">+ item</button>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+          <span style="font-size:10px;color:#4A5568;font-weight:500;">Mão de obra (R$)</span>
+          <div class="mock-input" style="width:90px;font-size:9px;padding:3px 6px;">640,00</div>
+          <span style="flex:1;"></span>
+          <span style="font-size:10px;color:#276749;font-weight:600;">Subtotal: R$ 4.500,00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Seção 2 — COLAPSADA -->
+    <div style="border:1.5px solid #CBD5E0;border-radius:8px;overflow:hidden;">
+      <div style="background:#4A5568;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;">
+          <span style="font-size:12px;">▶</span>
+          <span style="font-size:10px;opacity:.6;white-space:nowrap;">Seção 2 —</span>
+          <span style="font-weight:600;font-size:11px;">Controlador Digital Wifi (Smart)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:10px;color:#90cdf4;">Subtotal: R$ 1.454,90</span>
+          <span style="font-size:10px;opacity:.6;cursor:pointer;">✕ remover</span>
+        </div>
+      </div>
+      <!-- corpo colapsado — nada aparece -->
+    </div>
+
+    <!-- Botão adicionar seção -->
+    <button class="mock-button" style="font-size:10px;padding:8px;border-style:dashed;border-color:#2C5282;color:#2C5282;">+ Adicionar seção</button>
+
+    <!-- Desconto e total global -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+      <div>
+        <div style="font-size:10px;color:#4A5568;margin-bottom:3px;font-weight:500;">Desconto global</div>
+        <div class="mock-input" style="font-size:10px;padding:5px 8px;">0,00</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:#4A5568;margin-bottom:3px;font-weight:500;">Desconto à vista (%)</div>
+        <div class="mock-input" style="font-size:10px;padding:5px 8px;">5%</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:#4A5568;margin-bottom:3px;font-weight:500;">Máx. parcelas</div>
+        <div class="mock-input" style="font-size:10px;padding:5px 8px;">3x</div>
+      </div>
+    </div>
+
+    <!-- Preview total -->
+    <div style="background:#f0faf4;border:1px solid #276749;border-radius:4px;padding:8px 12px;display:flex;justify-content:space-between;font-size:10px;">
+      <span style="color:#4A5568;">Seção 1: R$ 4.500,00 · Seção 2: R$ 1.454,90 · Desconto: R$ 0,00</span>
+      <strong style="color:#276749;">Total: R$ 5.954,90</strong>
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <button class="mock-button" style="background:#2C5282;color:#fff;font-size:10px;padding:7px 16px;border:none;">Criar Orçamento</button>
+      <button class="mock-button" style="font-size:10px;padding:7px 16px;">Cancelar</button>
+    </div>
+
+  </div>
+</div>

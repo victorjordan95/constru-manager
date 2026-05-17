@@ -32,11 +32,13 @@ beforeAll(async () => {
     userId: byEmail[`${UNIQUE}-admin@test.com`].id,
     role: byEmail[`${UNIQUE}-admin@test.com`].role,
     organizationId: testOrgId,
+    subscriptionStatus: null,
   })
   salesToken = signAccessToken({
     userId: byEmail[`${UNIQUE}-sales@test.com`].id,
     role: byEmail[`${UNIQUE}-sales@test.com`].role,
     organizationId: testOrgId,
+    subscriptionStatus: null,
   })
 
   const client = await prisma.client.create({
