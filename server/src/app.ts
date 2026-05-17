@@ -13,6 +13,7 @@ import { fixedExpensesRouter } from './features/fixed-expenses/fixed-expenses.ro
 import { financeRouter } from './features/finance/finance.routes';
 import { usersRouter } from './features/users/users.routes';
 import { organizationsRouter } from './features/organizations/organizations.routes';
+import { clausesRouter } from './features/clauses/clauses.routes';
 import { errorHandler } from './middlewares/errorHandler';
 
 const app = express();
@@ -34,6 +35,7 @@ app.use('/fixed-expenses', fixedExpensesRouter);
 app.use('/finance', financeRouter);
 app.use('/users', usersRouter);
 app.use('/organizations', organizationsRouter);
+app.use('/clauses', clausesRouter);
 
 // Centralized error handler — must be last
 app.use(errorHandler);
