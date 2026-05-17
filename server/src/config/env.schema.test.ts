@@ -11,6 +11,10 @@ const validEnv = {
   CLOUDINARY_CLOUD_NAME: 'my-cloud',
   CLOUDINARY_API_KEY: 'my-api-key',
   CLOUDINARY_API_SECRET: 'my-api-secret',
+  STRIPE_SECRET_KEY: 'sk_test_fake',
+  STRIPE_PRICE_ID: 'price_fake',
+  STRIPE_WEBHOOK_SECRET: 'whsec_fake',
+  FRONTEND_URL: 'http://localhost:5173',
 };
 
 describe('envSchema', () => {

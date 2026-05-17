@@ -60,8 +60,11 @@ model Organization {
   address         String?
   email           String?
   phone           String?
-  nextQuoteNumber Int              @default(400)
-  createdAt       DateTime         @default(now())
+  nextQuoteNumber      Int              @default(400)
+  stripeCustomerId     String?          @unique
+  stripeSubscriptionId String?          @unique
+  subscriptionStatus   String?
+  createdAt            DateTime         @default(now())
   users           User[]
   clients         Client[]
   products        Product[]
