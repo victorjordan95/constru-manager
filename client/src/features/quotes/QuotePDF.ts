@@ -358,6 +358,95 @@ export async function generateQuotePDF(
     y += 3;
   }
 
+  // ── Cláusulas e Condições ──────────────────────────────────────────────────────
+  const allClauses = quote.selectedClauses ?? []
+  const hasCustomText = Boolean(quote.customClausesText?.trim())
+
+  if (allClauses.length > 0 || hasCustomText) {
+    const clauseEstimate = allClauses.reduce((h, sc) => {
+      const lines = doc.splitTextToSize(sc.clause.body, contentW)
+      return h + 10 + lines.length * 4.5 + 5
+    }, 0) + (hasCustomText ? 30 : 0) + 15
+
+    if (y + clauseEstimate > pageH - 30) {
+      doc.addPage()
+      y = margin
+    }
+
+    doc.setFillColor(30, 58, 95)
+    doc.rect(margin, y - 4, contentW, 8, 'F')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9)
+    doc.setTextColor(255)
+    doc.text('CLÁUSULAS E CONDIÇÕES', pageW / 2, y + 0.5, { align: 'center' })
+    y += 12
+
+    for (const sc of allClauses) {
+      if (y > pageH - 30) { doc.addPage(); y = margin }
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.5)
+      doc.setTextColor(30, 58, 95)
+      doc.text(`${sc.clause.order}. ${sc.clause.title.toUpperCase()}`, margin, y)
+      y += 5.5
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(40)
+      const bodyLines = doc.splitTextToSize(sc.clause.body, contentW) as string[]
+      for (const line of bodyLines) {
+        if (y > pageH - 30) { doc.addPage(); y = margin }
+        doc.text(line, margin, y)
+        y += 4.5
+      }
+      y += 4
+    }
+
+    if (hasCustomText && quote.customClausesText) {
+      if (y > pageH - 30) { doc.addPage(); y = margin }
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8.5)
+      doc.setTextColor(30, 58, 95)
+      doc.text('DISPOSIÇÕES ADICIONAIS', margin, y)
+      y += 5.5
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(40)
+      const customLines = doc.splitTextToSize(quote.customClausesText, contentW) as string[]
+      for (const line of customLines) {
+        if (y > pageH - 30) { doc.addPage(); y = margin }
+        doc.text(line, margin, y)
+        y += 4.5
+      }
+      y += 4
+    }
+    y += 4
+  }
+
+  // ── Assinaturas ────────────────────────────────────────────────────────────────
+  const sigNeeded = 30
+  if (y + sigNeeded > pageH - 20) { doc.addPage(); y = margin }
+  y += 8
+
+  const sigLineLen = (contentW - 20) / 2
+  const sig1X = margin
+  const sig2X = margin + sigLineLen + 20
+
+  doc.setDrawColor(80)
+  doc.setLineWidth(0.5)
+  doc.line(sig1X, y, sig1X + sigLineLen, y)
+  doc.line(sig2X, y, sig2X + sigLineLen, y)
+  y += 5
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8)
+  doc.setTextColor(60)
+  doc.text(`Cliente: ${quote.client.name}`, sig1X, y)
+  doc.text(`Empresa: ${org?.name ?? 'Cantrus'}`, sig2X, y)
+  y += 4.5
+
+  doc.setFontSize(7.5)
+  doc.setTextColor(120)
+  doc.text('Data: ____/____/________', sig1X, y)
+  doc.text('Data: ____/____/________', sig2X, y)
+  y += 6
+
   // ── Rodapé ───────────────────────────────────────────────────────────────────
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
