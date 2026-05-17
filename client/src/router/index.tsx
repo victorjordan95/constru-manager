@@ -23,6 +23,7 @@ import { UsersListPage } from '@/features/users/UsersListPage'
 import { UserFormPage } from '@/features/users/UserFormPage'
 import { OrganizationsPage } from '@/features/organizations/OrganizationsPage'
 import { OrganizationSettingsPage } from '@/features/organizations/OrganizationSettingsPage'
+import { ClausesManagementPage } from '@/features/clauses/ClausesManagementPage'
 import { LandingPage } from '@/pages/LandingPage'
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> })
@@ -227,6 +228,16 @@ const settingsRoute = createRoute({
   },
 })
 
+const clausesRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/clauses',
+  component: ClausesManagementPage,
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState()
+    if (user?.role !== 'ADMIN') throw redirect({ to: '/home' })
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   landingRoute,
@@ -254,6 +265,7 @@ const routeTree = rootRoute.addChildren([
     userCreateRoute,
     organizationsRoute,
     settingsRoute,
+    clausesRoute,
   ]),
 ])
 

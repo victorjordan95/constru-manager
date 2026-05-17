@@ -97,6 +97,9 @@ export function AppLayout() {
                   <li><Link to="/kits" style={linkStyle} onClick={close}>Kits</Link></li>
                 )}
                 {user?.role === 'ADMIN' && (
+                  <li><Link to="/clauses" style={linkStyle} onClick={close}>Cláusulas</Link></li>
+                )}
+                {user?.role === 'ADMIN' && (
                   <li><Link to="/users" style={linkStyle} onClick={close}>Usuários</Link></li>
                 )}
                 {(user?.role === 'SALES' || user?.role === 'ADMIN') && (
