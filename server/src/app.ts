@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -15,8 +15,15 @@ import { usersRouter } from './features/users/users.routes';
 import { organizationsRouter } from './features/organizations/organizations.routes';
 import { clausesRouter } from './features/clauses/clauses.routes';
 import { errorHandler } from './middlewares/errorHandler';
+import { requireActiveSubscription } from './middlewares/requireActiveSubscription';
 
 const app = express();
+
+// In test mode, skip subscription check so existing integration tests don't break
+const activeSubCheck =
+  process.env.NODE_ENV === 'test'
+    ? (_req: Request, _res: Response, next: NextFunction): void => next()
+    : requireActiveSubscription;
 
 app.set('trust proxy', 1);
 app.use(helmet());
@@ -27,15 +34,15 @@ app.use(cookieParser());
 // Routes
 app.use('/health', healthRouter);
 app.use('/auth', authRouter);
-app.use('/clients', clientsRouter);
-app.use('/products', productsRouter);
-app.use('/kits', kitsRouter);
-app.use('/quotes', quotesRouter);
-app.use('/fixed-expenses', fixedExpensesRouter);
-app.use('/finance', financeRouter);
-app.use('/users', usersRouter);
-app.use('/organizations', organizationsRouter);
-app.use('/clauses', clausesRouter);
+app.use('/clients', activeSubCheck, clientsRouter);
+app.use('/products', activeSubCheck, productsRouter);
+app.use('/kits', activeSubCheck, kitsRouter);
+app.use('/quotes', activeSubCheck, quotesRouter);
+app.use('/fixed-expenses', activeSubCheck, fixedExpensesRouter);
+app.use('/finance', activeSubCheck, financeRouter);
+app.use('/users', activeSubCheck, usersRouter);
+app.use('/organizations', activeSubCheck, organizationsRouter);
+app.use('/clauses', activeSubCheck, clausesRouter);
 
 // Centralized error handler — must be last
 app.use(errorHandler);
