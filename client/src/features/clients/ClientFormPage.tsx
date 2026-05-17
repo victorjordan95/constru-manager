@@ -41,7 +41,7 @@ export function ClientFormPage() {
     if (existing) {
       setForm({
         name: existing.name,
-        taxId: existing.taxId,
+        taxId: existing.taxId ?? '',
         nationalId: existing.nationalId ?? '',
         address: existing.address ?? '',
         zipCode: existing.zipCode ?? '',
@@ -61,7 +61,7 @@ export function ClientFormPage() {
     // Strip empty optional strings to undefined
     const payload: CreateClientPayload = {
       name: form.name,
-      taxId: form.taxId,
+      ...(form.taxId && { taxId: form.taxId }),
       ...(form.nationalId && { nationalId: form.nationalId }),
       ...(form.address && { address: form.address }),
       ...(form.zipCode && { zipCode: form.zipCode }),
@@ -151,7 +151,7 @@ export function ClientFormPage() {
         </label>
         <label style={labelStyle}>
           <span style={labelTextStyle}>
-            {detectTaxIdType(form.taxId.replace(/\D/g, ''))} *
+            {form.taxId ? detectTaxIdType(form.taxId.replace(/\D/g, '')) : 'CPF / CNPJ'}
           </span>
           <input
             style={inputStyle}
@@ -160,7 +160,6 @@ export function ClientFormPage() {
               const digits = e.target.value.replace(/\D/g, '')
               setForm({ ...form, taxId: formatTaxId(digits) })
             }}
-            required
           />
         </label>
         <label style={labelStyle}>

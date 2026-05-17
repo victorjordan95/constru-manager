@@ -71,7 +71,7 @@ export function ClientsListPage() {
                 style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}
               >
                 <td style={{ padding: 'var(--space-1) var(--space-2)' }}>{client.name}</td>
-                <td style={{ padding: 'var(--space-1) var(--space-2)', fontFamily: 'monospace' }}>{client.taxId}</td>
+                <td style={{ padding: 'var(--space-1) var(--space-2)', fontFamily: 'monospace', color: client.taxId ? 'inherit' : 'var(--color-neutral-600)' }}>{client.taxId ?? '—'}</td>
                 <td style={{ padding: 'var(--space-1) var(--space-2)', color: client.email ? 'inherit' : 'var(--color-neutral-600)' }}>{client.email ?? '—'}</td>
                 <td style={{ padding: 'var(--space-1) var(--space-2)', color: client.phone ? 'inherit' : 'var(--color-neutral-600)' }}>{client.phone ?? '—'}</td>
                 <td style={{ padding: 'var(--space-1) var(--space-2)' }}>
