@@ -219,7 +219,7 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
 
 export async function listQuotes(organizationId: string) {
   return prisma.quote.findMany({
-    where: { organizationId },
+    where: { organizationId, isActive: true },
     include: quoteListInclude,
     orderBy: { createdAt: 'desc' },
   })
@@ -227,7 +227,7 @@ export async function listQuotes(organizationId: string) {
 
 export async function getQuote(id: string, organizationId: string) {
   const quote = await prisma.quote.findFirst({
-    where: { id, organizationId },
+    where: { id, organizationId, isActive: true },
     include: quoteDetailInclude,
   })
   if (!quote) return { error: 'NOT_FOUND' as const }
@@ -452,6 +452,13 @@ export async function duplicateQuote(id: string, organizationId: string) {
   return { id: newQuote.id }
 }
 
+export async function softDeleteQuote(id: string, organizationId: string): Promise<boolean> {
+  const existing = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
+  if (!existing) return false
+  await prisma.quote.update({ where: { id }, data: { isActive: false } })
+  return true
+}
+
 export async function acceptQuote(id: string, organizationId: string, data: AcceptQuoteInput) {
   const quote = await prisma.quote.findFirst({
     where: { id, organizationId },
@@ -533,10 +540,13 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
     await tx.quote.update({ where: { id }, data: { status: 'ACCEPTED' } })
 
     for (const [productId, { qty }] of productQtyMap) {
-      await tx.product.update({
-        where: { id: productId },
+      const updated = await tx.product.updateMany({
+        where: { id: productId, organizationId },
         data: { stockQty: { decrement: qty } },
       })
+      if (updated.count === 0) {
+        throw new Error(`Product ${productId} does not belong to organization ${organizationId}`)
+      }
       await tx.stockMovement.create({
         data: {
           productId,
