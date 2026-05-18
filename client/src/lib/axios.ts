@@ -18,6 +18,12 @@ export function setNavigateToLogin(fn: () => void) {
   _navigateToLogin = fn
 }
 
+// Callback set by App.tsx to redirect to the subscription-required page.
+let navigateToSubscriptionRequired: (() => void) | null = null
+export function setNavigateToSubscriptionRequired(fn: () => void): void {
+  navigateToSubscriptionRequired = fn
+}
+
 export const api = axios.create({
   baseURL: config.apiBaseUrl,
   withCredentials: true,
@@ -38,6 +44,22 @@ function processQueue(err: unknown, token: string | null) {
   queue.forEach((p) => (err ? p.reject(err) : p.resolve(token!)))
   queue = []
 }
+
+// 402 → subscription required → navigate to subscription-required page
+api.interceptors.response.use(
+  (r) => r,
+  async (error: unknown) => {
+    const axiosError = error as AxiosError<{ code?: string }>
+    if (
+      axiosError.response?.status === 402 &&
+      axiosError.response?.data?.code === 'SUBSCRIPTION_REQUIRED'
+    ) {
+      navigateToSubscriptionRequired?.()
+      return Promise.reject(error)
+    }
+    return Promise.reject(error)
+  },
+)
 
 api.interceptors.response.use(
   (r) => r,

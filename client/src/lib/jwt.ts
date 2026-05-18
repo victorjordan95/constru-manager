@@ -2,6 +2,7 @@ export interface AuthUser {
   userId: string
   role: 'SUPER_ADMIN' | 'ADMIN' | 'SALES' | 'FINANCE'
   organizationId: string | null
+  subscriptionStatus: string | null
 }
 
 export function isTokenExpired(token: string): boolean {
@@ -24,6 +25,7 @@ export function decodeToken(token: string): AuthUser {
       userId: string
       role: string
       organizationId?: string | null
+      subscriptionStatus?: string | null
     }
     if (!payload.userId || !payload.role) {
       throw new Error('Token payload missing required fields')
@@ -32,6 +34,7 @@ export function decodeToken(token: string): AuthUser {
       userId: payload.userId,
       role: payload.role as AuthUser['role'],
       organizationId: payload.organizationId ?? null,
+      subscriptionStatus: payload.subscriptionStatus ?? null,
     }
   } catch {
     throw new Error('Invalid token')
