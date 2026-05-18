@@ -13,6 +13,10 @@ export function requireActiveSubscription(
     res.status(401).json({ error: 'Unauthenticated', code: 'UNAUTHORIZED' });
     return;
   }
+  if (user.role === 'SUPER_ADMIN') {
+    next();
+    return;
+  }
   const status = user.subscriptionStatus;
   if (ALLOWED_STATUSES.has(status ?? '')) {
     next();
