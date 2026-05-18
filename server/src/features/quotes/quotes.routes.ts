@@ -10,6 +10,7 @@ import {
   handleAcceptQuote,
   handleDuplicateQuote,
   handleDeleteQuote,
+  handleUpdateQuoteName,
 } from './quotes.controller'
 
 export const quotesRouter = Router()
@@ -25,5 +26,6 @@ quotesRouter.post('/:id/duplicate', authorize('ADMIN', 'SALES'), handleDuplicate
 
 // ADMIN only
 quotesRouter.patch('/:id/status', authorize('ADMIN'), handleUpdateStatus)
+quotesRouter.patch('/:id/name', authorize('ADMIN', 'SALES'), handleUpdateQuoteName)
 quotesRouter.post('/:id/accept', authorize('ADMIN'), handleAcceptQuote)
 quotesRouter.delete('/:id', authorize('ADMIN'), handleDeleteQuote)

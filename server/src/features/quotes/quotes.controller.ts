@@ -8,12 +8,14 @@ import {
   acceptQuote,
   duplicateQuote,
   hardDeleteQuote,
+  updateQuoteName,
 } from './quotes.service'
 import {
   createQuoteSchema,
   addVersionSchema,
   updateStatusSchema,
   acceptQuoteSchema,
+  updateQuoteNameSchema,
 } from './quotes.types'
 import { AuthenticatedRequest } from '../auth/auth.types'
 
@@ -103,5 +105,16 @@ export async function handleDeleteQuote(req: Request, res: Response, next: NextF
     const ok = await hardDeleteQuote(req.params.id as string, organizationId!)
     if (!ok) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
     res.status(204).send()
+  } catch (err) { next(err) }
+}
+
+export async function handleUpdateQuoteName(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { organizationId } = (req as AuthenticatedRequest).user
+    const parsed = updateQuoteNameSchema.safeParse(req.body)
+    if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
+    const result = await updateQuoteName(req.params.id as string, organizationId!, parsed.data)
+    if ('error' in result) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
+    res.json(result.quote)
   } catch (err) { next(err) }
 }

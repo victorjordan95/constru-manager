@@ -16,7 +16,12 @@ export const sectionInputSchema = z.object({
   items: z.array(quoteItemInputSchema).min(1, 'Section must have at least one item'),
 })
 
+export const updateQuoteNameSchema = z.object({
+  name: z.string().max(120).nullable(),
+})
+
 export const createQuoteSchema = z.object({
+  name: z.string().max(120).optional(),
   clientId: z.string().min(1, 'clientId is required'),
   sections: z.array(sectionInputSchema).min(1, 'Quote must have at least one section'),
   discount: z.number().int().min(0).default(0),
@@ -58,6 +63,7 @@ export const acceptQuoteSchema = z.object({
 export type QuoteItemInput = z.infer<typeof quoteItemInputSchema>
 export type SectionInput = z.infer<typeof sectionInputSchema>
 export type CreateQuoteInput = z.infer<typeof createQuoteSchema>
+export type UpdateQuoteNameInput = z.infer<typeof updateQuoteNameSchema>
 export type AddVersionInput = z.infer<typeof addVersionSchema>
 export type UpdateStatusInput = z.infer<typeof updateStatusSchema>
 export type InstallmentInput = z.infer<typeof installmentInputSchema>

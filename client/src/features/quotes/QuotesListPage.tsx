@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useQuotes, useUpdateStatus, useDuplicateQuote, useDeleteQuote } from './hooks'
+import { useQuotes, useUpdateStatus, useDuplicateQuote, useDeleteQuote, useUpdateQuoteName } from './hooks'
 import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
 import { formatCurrency } from '@/lib/format'
 import { useAuthStore } from '@/stores/authStore'
@@ -15,13 +15,18 @@ export function QuotesListPage() {
   const { user } = useAuthStore()
   const updateStatusMutation = useUpdateStatus()
   const deleteMutation = useDeleteQuote()
+  const updateNameMutation = useUpdateQuoteName()
   const [acceptModal, setAcceptModal] = useState<{ quoteId: string; total: number } | null>(null)
   const [stockWarnings, setStockWarnings] = useState<StockWarning[]>([])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<QuoteStatus | ''>('')
   const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const isAdmin = user?.role === 'ADMIN'
+  const [editingNameId, setEditingNameId] = useState<string | null>(null)
+  const [editingNameValue, setEditingNameValue] = useState('')
+  const nameInputRef = useRef<HTMLInputElement>(null)
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
+  const canEditName = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' || user?.role === 'SALES'
   const navigate = useNavigate()
   const duplicateMutation = useDuplicateQuote()
 
@@ -29,6 +34,25 @@ export function QuotesListPage() {
     const result = await duplicateMutation.mutateAsync(id)
     void navigate({ to: '/quotes/$id', params: { id: result.id } })
   }
+
+  function startEditingName(id: string, currentName: string | null) {
+    setEditingNameId(id)
+    setEditingNameValue(currentName ?? '')
+  }
+
+  async function saveEditingName(id: string) {
+    const trimmed = editingNameValue.trim()
+    await updateNameMutation.mutateAsync({ id, name: trimmed || null })
+    setEditingNameId(null)
+  }
+
+  function cancelEditingName() {
+    setEditingNameId(null)
+  }
+
+  useEffect(() => {
+    if (editingNameId) nameInputRef.current?.focus()
+  }, [editingNameId])
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
@@ -114,7 +138,35 @@ export function QuotesListPage() {
               return (
                 <tr key={q.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
                   <td style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.8rem' }}>#{q.quoteNumber}</td>
-                  <td style={tdStyle}>{q.client.name}</td>
+                  <td style={tdStyle}>
+                    {editingNameId === q.id ? (
+                      <input
+                        ref={nameInputRef}
+                        value={editingNameValue}
+                        onChange={(e) => setEditingNameValue(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void saveEditingName(q.id)
+                          if (e.key === 'Escape') cancelEditingName()
+                        }}
+                        onBlur={() => void saveEditingName(q.id)}
+                        placeholder={q.client.name}
+                        style={{ ...inputInlineStyle, opacity: updateNameMutation.isPending ? 0.5 : 1 }}
+                      />
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <Link to="/quotes/$id" params={{ id: q.id }} style={{ color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>
+                          {q.name ?? q.client.name}
+                        </Link>
+                        {canEditName && (
+                          <button
+                            onClick={() => startEditingName(q.id, q.name)}
+                            title="Editar nome"
+                            style={btnEditName}
+                          >✎</button>
+                        )}
+                      </div>
+                    )}
+                  </td>
                   <td style={tdStyle}>
                     <span style={{ background: colors.bg, color: colors.text, padding: '2px 8px', borderRadius: 12, fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
                       {STATUS_LABEL[q.status] ?? q.status}
@@ -221,3 +273,5 @@ const btnSuccess: React.CSSProperties = { background: 'var(--color-success)', co
 const btnDanger: React.CSSProperties = { background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 500 }
 const btnNeutral: React.CSSProperties = { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-300)', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 500 }
 const btnDeleteSm: React.CSSProperties = { background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: 'none', padding: '4px 10px', borderRadius: 4, fontSize: '0.8rem', fontWeight: 500 }
+const btnEditName: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-neutral-400)', fontSize: '0.85rem', padding: '0 2px', lineHeight: 1, opacity: 0.7 }
+const inputInlineStyle: React.CSSProperties = { border: '1px solid var(--color-primary)', borderRadius: 4, padding: '2px 6px', fontSize: '0.875rem', width: '100%', outline: 'none' }

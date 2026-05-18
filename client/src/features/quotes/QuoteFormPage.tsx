@@ -29,6 +29,7 @@ const sectionSchema = z.object({
 })
 
 const formSchema = z.object({
+  name: z.string().max(120).optional(),
   clientId: z.string().min(1, 'Selecione um cliente'),
   validUntil: z.string().optional(),
   sections: z.array(sectionSchema).min(1),
@@ -60,6 +61,7 @@ export function QuoteFormPage() {
   const { register, control, handleSubmit, setValue, setError, watch, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(formSchema) as unknown as Resolver<FormValues>,
     defaultValues: {
+      name: '',
       clientId: '',
       validUntil: '',
       sections: [defaultSection()],
@@ -142,6 +144,7 @@ export function QuoteFormPage() {
 
     try {
       const quote = await createMutation.mutateAsync({
+        ...(data.name?.trim() && { name: data.name.trim() }),
         clientId: data.clientId,
         sections,
         discount: discountCents,
@@ -200,6 +203,16 @@ export function QuoteFormPage() {
           border: '1px solid var(--color-neutral-300)',
         }}
       >
+        {/* Nome do orçamento (opcional) */}
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={labelTextStyle}>Nome do orçamento <span style={{ color: 'var(--color-neutral-500)', fontWeight: 400 }}>(opcional)</span></span>
+          <input
+            {...register('name')}
+            placeholder="ex: Reforma Cozinha, Projeto Comercial..."
+            style={inputStyle}
+          />
+        </label>
+
         {/* Cliente + Válido até */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 'var(--space-2)', alignItems: 'end' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

@@ -10,6 +10,7 @@ export type QuoteStatus =
 export interface QuoteListItem {
   id: string
   quoteNumber: number
+  name: string | null
   status: QuoteStatus
   createdAt: string
   updatedAt: string
@@ -78,6 +79,7 @@ export interface Sale {
 export interface Quote {
   id: string
   quoteNumber: number
+  name: string | null
   serviceType: string | null
   cashDiscountPercent: number
   maxInstallments: number
@@ -112,6 +114,7 @@ export interface SectionPayload {
 }
 
 export interface CreateQuotePayload {
+  name?: string
   clientId: string
   sections: SectionPayload[]
   discount: number

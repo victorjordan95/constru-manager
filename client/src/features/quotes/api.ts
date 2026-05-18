@@ -47,3 +47,8 @@ export async function duplicateQuote(id: string): Promise<{ id: string }> {
 export async function deleteQuote(id: string): Promise<void> {
   await api.delete(`/quotes/${id}`)
 }
+
+export async function updateQuoteName(id: string, name: string | null): Promise<{ id: string; name: string | null }> {
+  const { data } = await api.patch<{ id: string; name: string | null }>(`/quotes/${id}/name`, { name })
+  return data
+}

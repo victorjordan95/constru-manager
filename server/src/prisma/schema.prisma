@@ -146,6 +146,7 @@ model KitItem {
 model Quote {
   id                  String         @id @default(cuid())
   quoteNumber         Int
+  name                String?
   serviceType         String?
   cashDiscountPercent Int            @default(5)
   maxInstallments     Int            @default(3)

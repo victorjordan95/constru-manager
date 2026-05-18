@@ -5,6 +5,7 @@ import {
   UpdateStatusInput,
   AcceptQuoteInput,
   QuoteItemInput,
+  UpdateQuoteNameInput,
 } from './quotes.types'
 
 export type StockWarning = {
@@ -60,6 +61,7 @@ const quoteDetailInclude = {
 
 const quoteListInclude = {
   client: { select: { id: true, name: true } },
+  // name is a scalar on Quote — selected automatically via findMany
   activeVersion: {
     select: {
       id: true,
@@ -173,6 +175,7 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
         clientId: data.clientId,
         organizationId: data.organizationId,
         quoteNumber,
+        name: data.name ?? null,
         serviceType: data.serviceType ?? null,
         cashDiscountPercent: data.cashDiscountPercent ?? 5,
         maxInstallments: data.maxInstallments ?? 3,
@@ -252,6 +255,17 @@ export async function listQuotes(organizationId: string) {
     include: quoteListInclude,
     orderBy: { createdAt: 'desc' },
   })
+}
+
+export async function updateQuoteName(id: string, organizationId: string, data: UpdateQuoteNameInput) {
+  const quote = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
+  if (!quote) return { error: 'NOT_FOUND' as const }
+  const updated = await prisma.quote.update({
+    where: { id },
+    data: { name: data.name },
+    select: { id: true, name: true },
+  })
+  return { quote: updated }
 }
 
 export async function getQuote(id: string, organizationId: string) {
