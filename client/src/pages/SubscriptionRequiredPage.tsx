@@ -16,7 +16,8 @@ export function SubscriptionRequiredPage() {
       const { portalUrl } = await getBillingPortalUrl()
       window.location.href = portalUrl
     } catch {
-      setError('Erro ao acessar o portal de assinatura. Tente novamente.')
+      setError('Erro ao acessar o portal de pagamento. Tente novamente.')
+    } finally {
       setLoading(false)
     }
   }

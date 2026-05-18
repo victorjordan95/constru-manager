@@ -47,7 +47,7 @@ const signupRoute = createRoute({
   path: '/signup',
   component: SignupPage,
   validateSearch: (search: Record<string, unknown>) => ({
-    canceled: search.canceled as string | undefined,
+    canceled: search.canceled === 'true',
   }),
 })
 
@@ -55,6 +55,10 @@ const subscriptionRequiredRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/subscription-required',
   component: SubscriptionRequiredPage,
+  beforeLoad: () => {
+    const { accessToken } = useAuthStore.getState()
+    if (!accessToken) throw redirect({ to: '/login' })
+  },
 })
 
 const authenticatedRoute = createRoute({

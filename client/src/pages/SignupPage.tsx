@@ -3,8 +3,6 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { signup } from '@/features/billing/api'
 import type { AxiosError } from 'axios'
 
-type SignupSearch = { canceled?: string }
-
 const inputStyle: React.CSSProperties = {
   display: 'block',
   width: '100%',
@@ -28,7 +26,7 @@ function validateEmail(email: string): boolean {
 
 export function SignupPage() {
   const navigate = useNavigate()
-  const search = useSearch({ from: '/signup' }) as SignupSearch
+  const search = useSearch({ from: '/signup' })
 
   const [companyName, setCompanyName] = useState('')
   const [email, setEmail] = useState('')
@@ -64,6 +62,7 @@ export function SignupPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setGlobalError(null)
+    setFieldErrors({})
     if (!validate()) return
     setLoading(true)
     try {
@@ -122,7 +121,7 @@ export function SignupPage() {
           Crie sua conta e comece seu período de teste.
         </p>
 
-        {search?.canceled === 'true' && (
+        {search?.canceled && (
           <div
             style={{
               background: 'var(--color-warning-bg, #fff8e1)',
