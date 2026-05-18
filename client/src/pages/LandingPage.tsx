@@ -45,13 +45,8 @@ export function LandingPage() {
           Orçamentos, financeiro e estoque num sistema feito para quem vive na obra.
         </p>
         <div className="lp-hero__actions">
-          <a
-            href={`https://wa.me/${WA_NUMBER}`}
-            className="lp-btn lp-btn--primary"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Falar pelo WhatsApp
+          <a href="/signup" className="lp-btn lp-btn--primary">
+            Começar grátis →
           </a>
           <a href="#features" className="lp-btn lp-btn--ghost">Ver funcionalidades ↓</a>
         </div>
@@ -142,12 +137,7 @@ export function LandingPage() {
             <li>✓ Suporte via WhatsApp</li>
             <li className="lp-pricing__list-extra">+ R$ 30 por usuário adicional</li>
           </ul>
-          <a
-            href={`https://wa.me/${WA_NUMBER}`}
-            className="lp-btn lp-btn--primary lp-pricing__cta"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a href="/signup" className="lp-btn lp-btn--primary lp-pricing__cta">
             Começar 7 dias grátis →
           </a>
           <p className="lp-pricing__fine">Sem fidelidade. Cancele quando quiser.</p>
@@ -158,14 +148,19 @@ export function LandingPage() {
       <section className="lp-cta" aria-label="Contato">
         <h2 className="lp-cta__headline">Pronto para parar de perder dinheiro?</h2>
         <p className="lp-cta__sub">Fale com a gente e veja o Cantrus em ação.</p>
-        <a
-          href={`https://wa.me/${WA_NUMBER}`}
-          className="lp-btn lp-btn--primary"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Entrar em contato →
-        </a>
+        <div className="lp-hero__actions">
+          <a href="/signup" className="lp-btn lp-btn--primary">
+            Criar conta grátis →
+          </a>
+          <a
+            href={`https://wa.me/${WA_NUMBER}`}
+            className="lp-btn lp-btn--ghost"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Falar com a gente
+          </a>
+        </div>
       </section>
 
       {/* Footer */}

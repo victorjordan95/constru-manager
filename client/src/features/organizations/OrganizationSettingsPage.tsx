@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuthStore } from '@/stores/authStore'
 import { useCurrentOrganization, useUploadOrgLogo, useUpdateOrgSettings } from './hooks'
+import { getBillingPortalUrl } from '@/features/billing/api'
 
 export function OrganizationSettingsPage() {
   const { user } = useAuthStore()
@@ -20,6 +21,9 @@ export function OrganizationSettingsPage() {
   const [nextQuoteNumber, setNextQuoteNumber] = useState('')
   const [settingsError, setSettingsError] = useState<string | null>(null)
   const [settingsSuccess, setSettingsSuccess] = useState(false)
+
+  const [billingLoading, setBillingLoading] = useState(false)
+  const [billingError, setBillingError] = useState<string | null>(null)
 
   useEffect(() => {
     if (org) {
@@ -80,6 +84,26 @@ export function OrganizationSettingsPage() {
     } catch {
       setSettingsError('Erro ao salvar configurações. Tente novamente.')
     }
+  }
+
+  async function handleManageBilling() {
+    setBillingError(null)
+    setBillingLoading(true)
+    try {
+      const { portalUrl } = await getBillingPortalUrl()
+      window.location.href = portalUrl
+    } catch {
+      setBillingError('Erro ao acessar o portal de assinatura. Tente novamente.')
+    } finally {
+      setBillingLoading(false)
+    }
+  }
+
+  const subscriptionStatusLabel: Record<string, string> = {
+    trialing: 'Em teste',
+    active: 'Ativo',
+    past_due: 'Pagamento pendente',
+    canceled: 'Cancelado',
   }
 
   if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
@@ -263,6 +287,51 @@ export function OrganizationSettingsPage() {
             {uploadMutation.isPending ? 'Enviando...' : 'Salvar logo'}
           </button>
         </form>
+      </div>
+
+      {/* ── Assinatura ── */}
+      <div
+        style={{
+          background: 'var(--color-surface)',
+          borderRadius: 8,
+          border: '1px solid var(--color-neutral-300)',
+          padding: 'var(--space-3)',
+        }}
+      >
+        <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 'var(--space-2)' }}>Assinatura</h2>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <div>
+            <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', fontWeight: 500 }}>
+              Status atual:{' '}
+            </span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-neutral-900)' }}>
+              {subscriptionStatusLabel[user?.subscriptionStatus ?? ''] ?? '—'}
+            </span>
+          </div>
+
+          {billingError && (
+            <p style={{ color: 'var(--color-danger)', fontSize: '0.875rem', margin: 0 }}>{billingError}</p>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void handleManageBilling()}
+            disabled={billingLoading}
+            style={{
+              background: 'var(--color-primary)',
+              color: 'var(--color-surface)',
+              border: 'none',
+              padding: 'var(--space-1) var(--space-2)',
+              borderRadius: 4,
+              cursor: billingLoading ? 'not-allowed' : 'pointer',
+              fontWeight: 600,
+              opacity: billingLoading ? 0.6 : 1,
+              alignSelf: 'flex-start',
+            }}
+          >
+            {billingLoading ? 'Aguarde...' : 'Gerenciar assinatura'}
+          </button>
+        </div>
       </div>
 
       </div>

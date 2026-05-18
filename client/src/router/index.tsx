@@ -34,6 +34,9 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
   component: LoginPage,
+  validateSearch: (search: Record<string, unknown>) => ({
+    registered: search.registered === 'true',
+  }),
 })
 
 const landingRoute = createRoute({

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/authStore'
 import { decodeToken } from '@/lib/jwt'
 import { login } from './api'
@@ -12,6 +12,7 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false)
   const { setAuth } = useAuthStore()
   const navigate = useNavigate()
+  const search = useSearch({ from: '/login' })
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -72,6 +73,20 @@ export function LoginPage() {
         >
           Cantrus
         </h1>
+        {search?.registered && (
+          <p
+            style={{
+              color: '#fff',
+              background: 'var(--color-success, #2e7d32)',
+              padding: 'var(--space-1)',
+              borderRadius: 4,
+              margin: 0,
+              fontSize: '0.875rem',
+            }}
+          >
+            Cadastro realizado com sucesso! Faça login para começar.
+          </p>
+        )}
         {error && (
           <p
             style={{
