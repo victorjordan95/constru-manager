@@ -2,7 +2,6 @@ import request from 'supertest';
 import app from '../../app';
 import { prisma } from '../../lib/prisma';
 import { hashPassword } from '../auth/auth.service';
-import { signAccessToken } from '../auth/auth.service';
 
 // ─── Tests that require NO database ───────────────────────────────────────────
 

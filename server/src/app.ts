@@ -30,8 +30,12 @@ const activeSubCheck =
 app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
-app.use(express.json());
 app.use(cookieParser());
+
+// /billing MUST come before express.json() — webhook needs raw body for Stripe sig verification
+app.use('/billing', billingRouter);
+
+app.use(express.json());
 
 // Routes
 app.use('/health', healthRouter);
@@ -45,7 +49,6 @@ app.use('/finance', authenticate, activeSubCheck, financeRouter);
 app.use('/users', authenticate, activeSubCheck, usersRouter);
 app.use('/organizations', authenticate, activeSubCheck, organizationsRouter);
 app.use('/clauses', authenticate, activeSubCheck, clausesRouter);
-app.use('/billing', billingRouter);
 
 // Centralized error handler — must be last
 app.use(errorHandler);

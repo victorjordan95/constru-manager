@@ -77,6 +77,15 @@ export async function signup(req: Request, res: Response, next: NextFunction): P
       throw err;
     }
 
+    if (!session.url) {
+      // Clean up if Stripe didn't return a URL (shouldn't happen in hosted mode)
+      await prisma.user.delete({ where: { id: user.id } });
+      await prisma.organization.delete({ where: { id: org.id } });
+      await stripe.customers.del(customer.id);
+      res.status(500).json({ error: 'Failed to create checkout session', code: 'CHECKOUT_ERROR' });
+      return;
+    }
+
     res.status(201).json({ checkoutUrl: session.url });
   } catch (err) {
     next(err);
@@ -100,23 +109,43 @@ export async function handleWebhook(req: Request, res: Response, next: NextFunct
 
   try {
     if (event.type === 'checkout.session.completed') {
-      const session = event.data.object as { customer: string; subscription: string };
-      const customerId = session.customer;
-      const subscriptionId = session.subscription;
+      const session = event.data.object as {
+        customer: string | { id: string } | null;
+        subscription: string | { id: string } | null;
+      };
+      const customerId = typeof session.customer === 'string'
+        ? session.customer
+        : session.customer?.id ?? null;
+      const subscriptionId = typeof session.subscription === 'string'
+        ? session.subscription
+        : session.subscription?.id ?? null;
+      if (customerId && subscriptionId) {
+        await prisma.organization.updateMany({
+          where: { stripeCustomerId: customerId },
+          data: { stripeSubscriptionId: subscriptionId, subscriptionStatus: 'trialing' },
+        });
+      }
+    } else if (event.type === 'customer.subscription.updated') {
+      const sub = event.data.object as {
+        customer: string | { id: string };
+        status: string;
+      };
+      const customerId = typeof sub.customer === 'string'
+        ? sub.customer
+        : sub.customer.id;
       await prisma.organization.updateMany({
         where: { stripeCustomerId: customerId },
-        data: { stripeSubscriptionId: subscriptionId, subscriptionStatus: 'trialing' },
-      });
-    } else if (event.type === 'customer.subscription.updated') {
-      const sub = event.data.object as { customer: string; status: string };
-      await prisma.organization.updateMany({
-        where: { stripeCustomerId: sub.customer },
         data: { subscriptionStatus: sub.status },
       });
     } else if (event.type === 'customer.subscription.deleted') {
-      const sub = event.data.object as { customer: string };
+      const sub = event.data.object as {
+        customer: string | { id: string };
+      };
+      const customerId = typeof sub.customer === 'string'
+        ? sub.customer
+        : sub.customer.id;
       await prisma.organization.updateMany({
-        where: { stripeCustomerId: sub.customer },
+        where: { stripeCustomerId: customerId },
         data: { subscriptionStatus: 'canceled' },
       });
     }
