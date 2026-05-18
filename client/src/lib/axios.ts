@@ -46,6 +46,8 @@ function processQueue(err: unknown, token: string | null) {
 }
 
 // 402 → subscription required → navigate to subscription-required page
+// Registered first so it runs last on errors (Axios reverses error interceptor order).
+// The 401 refresh interceptor must run first to attempt token refresh before we redirect.
 api.interceptors.response.use(
   (r) => r,
   async (error: unknown) => {
