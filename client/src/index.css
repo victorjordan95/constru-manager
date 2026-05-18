@@ -72,6 +72,12 @@ a {
   flex-shrink: 0;
 }
 
+/* ── Table row hover ───────────────────────────────────────────────────────── */
+.tr-hover:hover td {
+  background: #eef2ff !important;
+  cursor: default;
+}
+
 @media (max-width: 767px) {
   .app-topbar {
     display: flex;

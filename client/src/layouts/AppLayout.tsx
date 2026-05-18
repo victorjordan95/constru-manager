@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { queryClient } from '@/lib/queryClient'
 import { logout as apiLogout } from '@/features/auth/api'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
+import { Toaster } from '@/components/Toaster'
 
 // ── Inline SVG icons ─────────────────────────────────────────────────────────
 function Icon({ d, size = 16 }: { d: string; size?: number }) {
@@ -197,6 +198,7 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <Toaster />
     </div>
   )
 }

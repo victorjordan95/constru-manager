@@ -27,6 +27,7 @@ import { ClausesManagementPage } from '@/features/clauses/ClausesManagementPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { SignupPage } from '@/pages/SignupPage'
 import { SubscriptionRequiredPage } from '@/pages/SubscriptionRequiredPage'
+import { DashboardPage } from '@/pages/DashboardPage'
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> })
 
@@ -88,14 +89,7 @@ const authenticatedRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/home',
-  component: () => (
-    <div>
-      <h1 style={{ fontSize: '1.5rem', color: 'var(--color-neutral-900)' }}>
-        Bem-vindo ao Cantrus
-      </h1>
-      <p style={{ color: 'var(--color-neutral-600)' }}>Selecione um item no menu lateral.</p>
-    </div>
-  ),
+  component: DashboardPage,
 })
 
 const clientsRoute = createRoute({

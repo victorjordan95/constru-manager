@@ -467,9 +467,9 @@ export async function generateQuotePDF(
   const orgName = org?.name ?? 'Constru Manager';
   doc.text(`${orgName} · Documento gerado em ${today}`, pageW / 2, pageH - 11, { align: 'center' });
 
-  // ── Salvar ───────────────────────────────────────────────────────────────────
-  const clientSlug = quote.client.name.replace(/\s+/g, '-').toLowerCase();
-  doc.save(`orcamento-${quote.quoteNumber}-${clientSlug}-v${version.version}.pdf`);
+  // ── Abrir em nova aba (o usuário decide se salva) ──────────────────────────
+  const blobUrl = doc.output('bloburl') as unknown as string;
+  window.open(blobUrl, '_blank');
 }
 
 function orgNameFallback(

@@ -8,11 +8,14 @@ import { useAuthStore } from '@/stores/authStore'
 import type { QuoteVersion, StockWarning } from './types'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
+import { Breadcrumb } from '@/components/Breadcrumb'
+import { usePageTitle } from '@/hooks/usePageTitle'
 
 export function QuoteDetailPage() {
   const params = useParams({ strict: false }) as { id: string }
   const { data: quote, isLoading, error } = useQuote(params.id)
   const { user } = useAuthStore()
+  usePageTitle(quote ? `Orçamento #${quote.quoteNumber}` : 'Orçamento')
   const { data: currentOrg } = useCurrentOrganization()
   const [showAcceptModal, setShowAcceptModal] = useState(false)
   const [stockWarnings, setStockWarnings] = useState<StockWarning[]>([])
@@ -42,6 +45,7 @@ export function QuoteDetailPage() {
 
   return (
     <div style={{ maxWidth: 800 }}>
+      <Breadcrumb items={[{ label: 'Orçamentos', to: '/quotes' }, { label: `#${quote.quoteNumber} — ${quote.name ?? quote.client.name}` }]} />
       {stockWarnings.length > 0 && (
         <div
           style={{

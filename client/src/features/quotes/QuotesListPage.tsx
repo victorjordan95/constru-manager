@@ -6,20 +6,34 @@ import { formatCurrency } from '@/lib/format'
 import { useAuthStore } from '@/stores/authStore'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
 import { Pagination } from '@/components/Pagination'
+import { EmptyState } from '@/components/EmptyState'
+import { useConfirm } from '@/components/ConfirmModal'
+import { useToast } from '@/stores/toastStore'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import type { QuoteStatus, StockWarning } from './types'
+
+type SortKey = 'date' | 'total' | 'status' | 'client'
+type SortDir = 'asc' | 'desc'
+
+const ICON_QUOTES = 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2'
 
 const PAGE_SIZE = 15
 
 export function QuotesListPage() {
+  usePageTitle('Orçamentos')
   const { data: quotes, isLoading, error } = useQuotes()
   const { user } = useAuthStore()
   const updateStatusMutation = useUpdateStatus()
   const deleteMutation = useDeleteQuote()
   const updateNameMutation = useUpdateQuoteName()
+  const toast = useToast()
+  const { confirm, modal: confirmModal } = useConfirm()
   const [acceptModal, setAcceptModal] = useState<{ quoteId: string; total: number } | null>(null)
   const [stockWarnings, setStockWarnings] = useState<StockWarning[]>([])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<QuoteStatus | ''>('')
+  const [sortKey, setSortKey] = useState<SortKey>('date')
+  const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [editingNameId, setEditingNameId] = useState<string | null>(null)
@@ -70,7 +84,7 @@ export function QuotesListPage() {
     const q = search.toLowerCase()
     const from = dateFrom ? new Date(dateFrom + 'T00:00:00') : null
     const to = dateTo ? new Date(dateTo + 'T23:59:59') : null
-    return (quotes ?? []).filter((qt) => {
+    const list = (quotes ?? []).filter((qt) => {
       const matchSearch = qt.client.name.toLowerCase().includes(q) || (qt.name ?? '').toLowerCase().includes(q)
       const matchStatus = statusFilter === '' || qt.status === statusFilter
       const created = new Date(qt.createdAt)
@@ -78,7 +92,17 @@ export function QuotesListPage() {
       const matchTo = !to || created <= to
       return matchSearch && matchStatus && matchFrom && matchTo
     })
-  }, [quotes, search, statusFilter, dateFrom, dateTo])
+
+    list.sort((a, b) => {
+      let diff = 0
+      if (sortKey === 'date')   diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      if (sortKey === 'total')  diff = (a.activeVersion?.total ?? 0) - (b.activeVersion?.total ?? 0)
+      if (sortKey === 'status') diff = a.status.localeCompare(b.status)
+      if (sortKey === 'client') diff = (a.name ?? a.client.name).localeCompare(b.name ?? b.client.name)
+      return sortDir === 'asc' ? diff : -diff
+    })
+    return list
+  }, [quotes, search, statusFilter, dateFrom, dateTo, sortKey, sortDir])
 
   const paginated = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE
@@ -91,6 +115,31 @@ export function QuotesListPage() {
   function handleDateTo(v: string) { setDateTo(v); setPage(1) }
   function clearDates() { setDateFrom(''); setDateTo(''); setPage(1) }
 
+  function toggleSort(key: SortKey) {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    else { setSortKey(key); setSortDir('asc') }
+    setPage(1)
+  }
+
+  async function handleDelete(id: string, quoteNumber: number, clientName: string, status: QuoteStatus) {
+    const isAccepted = status === 'ACCEPTED'
+    const ok = await confirm({
+      title: isAccepted ? 'Excluir orçamento aprovado' : `Excluir orçamento #${quoteNumber}`,
+      message: isAccepted
+        ? `Orçamento #${quoteNumber} está APROVADO. Ao excluí-lo, a venda, parcelas, movimentações financeiras e o estoque dos produtos serão revertidos.`
+        : `Excluir orçamento #${quoteNumber} de "${clientName}"?`,
+      confirmLabel: 'Excluir',
+      danger: true,
+    })
+    if (!ok) return
+    setDeletingId(id)
+    deleteMutation.mutate(id, {
+      onSuccess: () => toast.success(`Orçamento #${quoteNumber} excluído.`),
+      onError: () => toast.error('Erro ao excluir orçamento.'),
+      onSettled: () => setDeletingId(null),
+    })
+  }
+
   if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
   if (error) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar orçamentos.</p>
 
@@ -98,8 +147,18 @@ export function QuotesListPage() {
     return isAdmin && status !== 'ACCEPTED' && status !== 'DRAFT'
   }
 
+  function SortTh({ label, sk }: { label: string; sk: SortKey }) {
+    const active = sortKey === sk
+    return (
+      <th style={{ ...thStyle, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }} onClick={() => toggleSort(sk)}>
+        {label} <span style={{ opacity: active ? 1 : 0.3, fontSize: '0.75rem' }}>{active ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}</span>
+      </th>
+    )
+  }
+
   return (
     <div>
+      {confirmModal}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Orçamentos</h1>
         {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
@@ -154,21 +213,23 @@ export function QuotesListPage() {
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)' }}>
               <th style={thStyle}>N°</th>
-              <th style={thStyle}>Cliente</th>
-              <th style={thStyle}>Status</th>
+              <SortTh label="Cliente" sk="client" />
+              <SortTh label="Status" sk="status" />
               <th style={thStyle}>Versão</th>
-              <th style={thStyle}>Total</th>
-              <th style={thStyle}>Data</th>
+              <SortTh label="Total" sk="total" />
+              <SortTh label="Data" sk="date" />
               <th style={{ ...thStyle, width: 120 }}>Ações</th>
             </tr>
           </thead>
           <tbody>
-            {paginated.length === 0 && (
-              <tr>
-                <td colSpan={7} style={{ padding: 'var(--space-3)', textAlign: 'center', color: 'var(--color-neutral-600)' }}>
-                  {search || statusFilter ? 'Nenhum orçamento encontrado.' : 'Nenhum orçamento cadastrado.'}
-                </td>
-              </tr>
+            {paginated.length === 0 && !search && !statusFilter && !dateFrom && !dateTo && (
+              <tr><td colSpan={7}>
+                <EmptyState iconPath={ICON_QUOTES} title="Nenhum orçamento cadastrado" description="Crie seu primeiro orçamento para começar."
+                  action={(user?.role === 'ADMIN' || user?.role === 'SALES') ? <Link to="/quotes/new"><button style={btnPrimarySmall}>+ Novo Orçamento</button></Link> : undefined} />
+              </td></tr>
+            )}
+            {paginated.length === 0 && (search || statusFilter || dateFrom || dateTo) && (
+              <tr><td colSpan={7} style={{ padding: 'var(--space-3)', textAlign: 'center', color: 'var(--color-neutral-600)' }}>Nenhum orçamento encontrado.</td></tr>
             )}
             {paginated.map((q, i) => {
               const colors = STATUS_COLOR[q.status] ?? { bg: 'var(--color-neutral-100)', text: 'var(--color-neutral-600)' }
@@ -180,7 +241,7 @@ export function QuotesListPage() {
               const showDuplicate = user?.role === 'ADMIN' || user?.role === 'SALES'
 
               return (
-                <tr key={q.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
+                <tr key={q.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
                   <td style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.8rem' }}>#{q.quoteNumber}</td>
                   <td style={tdStyle}>
                     {editingNameId === q.id ? (
@@ -259,7 +320,13 @@ export function QuotesListPage() {
                             {showReject && (
                               <button
                                 disabled={isMutating}
-                                onClick={() => { setOpenMenuId(null); updateStatusMutation.mutate({ id: q.id, payload: { status: 'REJECTED' } }) }}
+                                onClick={() => {
+                                  setOpenMenuId(null)
+                                  updateStatusMutation.mutate(
+                                    { id: q.id, payload: { status: 'REJECTED' } },
+                                    { onSuccess: () => toast.info('Orçamento recusado.'), onError: () => toast.error('Erro ao atualizar status.') },
+                                  )
+                                }}
                                 style={{ ...menuItem, ...menuItemDanger, opacity: isMutating ? 0.6 : 1 }}
                               >
                                 Recusar
@@ -269,7 +336,13 @@ export function QuotesListPage() {
                             {showNoResponse && (
                               <button
                                 disabled={isMutating}
-                                onClick={() => { setOpenMenuId(null); updateStatusMutation.mutate({ id: q.id, payload: { status: 'NO_RESPONSE' } }) }}
+                                onClick={() => {
+                                  setOpenMenuId(null)
+                                  updateStatusMutation.mutate(
+                                    { id: q.id, payload: { status: 'NO_RESPONSE' } },
+                                    { onSuccess: () => toast.info('Marcado como sem retorno.'), onError: () => toast.error('Erro ao atualizar status.') },
+                                  )
+                                }}
                                 style={{ ...menuItem, opacity: isMutating ? 0.6 : 1 }}
                               >
                                 Sem Retorno
@@ -281,16 +354,7 @@ export function QuotesListPage() {
                             {isAdmin && (
                               <button
                                 disabled={deletingId === q.id}
-                                onClick={() => {
-                                  setOpenMenuId(null)
-                                  const msg = q.status === 'ACCEPTED'
-                                    ? `Orçamento #${q.quoteNumber} está APROVADO.\n\nAo excluí-lo, a venda, parcelas, movimentações financeiras e o estoque dos produtos serão revertidos.\n\nConfirma a exclusão?`
-                                    : `Excluir orçamento #${q.quoteNumber} de "${q.client.name}"?`
-                                  if (confirm(msg)) {
-                                    setDeletingId(q.id)
-                                    deleteMutation.mutate(q.id, { onSettled: () => setDeletingId(null) })
-                                  }
-                                }}
+                                onClick={() => { setOpenMenuId(null); void handleDelete(q.id, q.quoteNumber, q.client.name, q.status) }}
                                 style={{ ...menuItem, ...menuItemDanger, opacity: deletingId === q.id ? 0.6 : 1, cursor: deletingId === q.id ? 'not-allowed' : 'pointer' }}
                               >
                                 Excluir
@@ -360,3 +424,4 @@ const menuItemDanger: React.CSSProperties = { color: 'var(--color-danger)' }
 const menuDivider: React.CSSProperties = { height: 1, background: 'var(--color-neutral-200)', margin: '2px 0' }
 const btnEditName: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-neutral-400)', fontSize: '0.85rem', padding: '0 2px', lineHeight: 1, opacity: 0.7 }
 const inputInlineStyle: React.CSSProperties = { border: '1px solid var(--color-primary)', borderRadius: 4, padding: '2px 6px', fontSize: '0.875rem', width: '100%', outline: 'none' }
+const btnPrimarySmall: React.CSSProperties = { background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: '7px 16px', borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }
