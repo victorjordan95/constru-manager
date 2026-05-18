@@ -25,6 +25,8 @@ export function QuotesListPage() {
   const [editingNameId, setEditingNameId] = useState<string | null>(null)
   const [editingNameValue, setEditingNameValue] = useState('')
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
   const nameInputRef = useRef<HTMLInputElement>(null)
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
   const canEditName = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' || user?.role === 'SALES'
@@ -66,12 +68,17 @@ export function QuotesListPage() {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
+    const from = dateFrom ? new Date(dateFrom + 'T00:00:00') : null
+    const to = dateTo ? new Date(dateTo + 'T23:59:59') : null
     return (quotes ?? []).filter((qt) => {
-      const matchSearch = qt.client.name.toLowerCase().includes(q)
+      const matchSearch = qt.client.name.toLowerCase().includes(q) || (qt.name ?? '').toLowerCase().includes(q)
       const matchStatus = statusFilter === '' || qt.status === statusFilter
-      return matchSearch && matchStatus
+      const created = new Date(qt.createdAt)
+      const matchFrom = !from || created >= from
+      const matchTo = !to || created <= to
+      return matchSearch && matchStatus && matchFrom && matchTo
     })
-  }, [quotes, search, statusFilter])
+  }, [quotes, search, statusFilter, dateFrom, dateTo])
 
   const paginated = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE
@@ -80,6 +87,9 @@ export function QuotesListPage() {
 
   function handleSearch(v: string) { setSearch(v); setPage(1) }
   function handleStatusFilter(v: QuoteStatus | '') { setStatusFilter(v); setPage(1) }
+  function handleDateFrom(v: string) { setDateFrom(v); setPage(1) }
+  function handleDateTo(v: string) { setDateTo(v); setPage(1) }
+  function clearDates() { setDateFrom(''); setDateTo(''); setPage(1) }
 
   if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
   if (error) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar orçamentos.</p>
@@ -100,9 +110,9 @@ export function QuotesListPage() {
           </Link>
         )}
       </div>
-      <div style={{ display: 'flex', gap: 'var(--space-1)', marginBottom: 'var(--space-2)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-1)', marginBottom: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
         <input
-          placeholder="Buscar por cliente..."
+          placeholder="Buscar por cliente ou nome..."
           value={search}
           onChange={(e) => handleSearch(e.target.value)}
           style={{ flex: 1, minWidth: 180, padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.9rem' }}
@@ -118,6 +128,26 @@ export function QuotesListPage() {
           <option value="REJECTED">Recusado</option>
           <option value="NO_RESPONSE">Sem retorno</option>
         </select>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ fontSize: '0.85rem', color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>De</span>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => handleDateFrom(e.target.value)}
+            style={{ padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.85rem' }}
+          />
+          <span style={{ fontSize: '0.85rem', color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>até</span>
+          <input
+            type="date"
+            value={dateTo}
+            min={dateFrom || undefined}
+            onChange={(e) => handleDateTo(e.target.value)}
+            style={{ padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.85rem' }}
+          />
+          {(dateFrom || dateTo) && (
+            <button onClick={clearDates} title="Limpar datas" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-neutral-400)', fontSize: '1rem', lineHeight: 1, padding: '0 2px' }}>✕</button>
+          )}
+        </div>
       </div>
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-neutral-300)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
