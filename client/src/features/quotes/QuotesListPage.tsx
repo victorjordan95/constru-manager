@@ -24,6 +24,7 @@ export function QuotesListPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [editingNameId, setEditingNameId] = useState<string | null>(null)
   const [editingNameValue, setEditingNameValue] = useState('')
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
   const canEditName = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' || user?.role === 'SALES'
@@ -54,6 +55,15 @@ export function QuotesListPage() {
     if (editingNameId) nameInputRef.current?.focus()
   }, [editingNameId])
 
+  useEffect(() => {
+    if (!openMenuId) return
+    function handleOutside(e: MouseEvent) {
+      if (!(e.target as Element).closest('[data-kebab-menu]')) setOpenMenuId(null)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [openMenuId])
+
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
     return (quotes ?? []).filter((qt) => {
@@ -74,7 +84,7 @@ export function QuotesListPage() {
   if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
   if (error) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar orçamentos.</p>
 
-  function canShowActions(status: QuoteStatus): boolean {
+  function canShowStatusActions(status: QuoteStatus): boolean {
     return isAdmin && status !== 'ACCEPTED' && status !== 'DRAFT'
   }
 
@@ -119,7 +129,7 @@ export function QuotesListPage() {
               <th style={thStyle}>Versão</th>
               <th style={thStyle}>Total</th>
               <th style={thStyle}>Data</th>
-              <th style={thStyle}>Ações</th>
+              <th style={{ ...thStyle, width: 120 }}>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -132,8 +142,12 @@ export function QuotesListPage() {
             )}
             {paginated.map((q, i) => {
               const colors = STATUS_COLOR[q.status] ?? { bg: 'var(--color-neutral-100)', text: 'var(--color-neutral-600)' }
-              const showActions = canShowActions(q.status)
+              const showStatusActions = canShowStatusActions(q.status)
               const isMutating = updateStatusMutation.isPending
+              const showAccept = showStatusActions && Boolean(q.activeVersion)
+              const showReject = showStatusActions && q.status !== 'REJECTED'
+              const showNoResponse = showStatusActions && q.status !== 'NO_RESPONSE'
+              const showDuplicate = user?.role === 'ADMIN' || user?.role === 'SALES'
 
               return (
                 <tr key={q.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
@@ -158,11 +172,7 @@ export function QuotesListPage() {
                           {q.name ?? q.client.name}
                         </Link>
                         {canEditName && (
-                          <button
-                            onClick={() => startEditingName(q.id, q.name)}
-                            title="Editar nome"
-                            style={btnEditName}
-                          >✎</button>
+                          <button onClick={() => startEditingName(q.id, q.name)} title="Editar nome" style={btnEditName}>✎</button>
                         )}
                       </div>
                     )}
@@ -175,46 +185,90 @@ export function QuotesListPage() {
                   <td style={{ ...tdStyle, color: 'var(--color-neutral-600)' }}>{q.activeVersion ? `v${q.activeVersion.version}` : '—'}</td>
                   <td style={{ ...tdStyle, fontWeight: 600 }}>{q.activeVersion ? formatCurrency(q.activeVersion.total) : '—'}</td>
                   <td style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>{new Date(q.createdAt).toLocaleDateString('pt-BR')}</td>
+
+                  {/* ── Ações ───────────────────────────────────────────────── */}
                   <td style={tdStyle}>
-                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
-                      <Link to="/quotes/$id" params={{ id: q.id }}>
-                        <button style={btnSecondary}>Ver</button>
-                      </Link>
-                      {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
-                        <button onClick={() => void handleDuplicate(q.id)} disabled={duplicateMutation.isPending} style={{ ...btnSecondary, opacity: duplicateMutation.isPending ? 0.6 : 1 }}>
-                          Duplicar
-                        </button>
-                      )}
-                      {showActions && (
-                        <>
-                          {q.activeVersion && (
-                            <button disabled={isMutating} onClick={() => setAcceptModal({ quoteId: q.id, total: q.activeVersion!.total })} style={{ ...btnSuccess, opacity: isMutating ? 0.6 : 1 }}>Aceitar</button>
-                          )}
-                          {q.status !== 'REJECTED' && (
-                            <button disabled={isMutating} onClick={() => updateStatusMutation.mutate({ id: q.id, payload: { status: 'REJECTED' } })} style={{ ...btnDanger, opacity: isMutating ? 0.6 : 1 }}>Recusar</button>
-                          )}
-                          {q.status !== 'NO_RESPONSE' && (
-                            <button disabled={isMutating} onClick={() => updateStatusMutation.mutate({ id: q.id, payload: { status: 'NO_RESPONSE' } })} style={{ ...btnNeutral, opacity: isMutating ? 0.6 : 1 }}>Sem Retorno</button>
-                          )}
-                        </>
-                      )}
-                      {isAdmin && (
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      {showAccept && (
                         <button
-                          disabled={deletingId === q.id}
-                          onClick={() => {
-                            const msg = q.status === 'ACCEPTED'
-                              ? `Orçamento #${q.quoteNumber} está APROVADO.\n\nAo excluí-lo, a venda, parcelas, movimentações financeiras e o estoque dos produtos serão revertidos.\n\nConfirma a exclusão?`
-                              : `Excluir orçamento #${q.quoteNumber} de "${q.client.name}"?`
-                            if (confirm(msg)) {
-                              setDeletingId(q.id)
-                              deleteMutation.mutate(q.id, { onSettled: () => setDeletingId(null) })
-                            }
-                          }}
-                          style={{ ...btnDeleteSm, opacity: deletingId === q.id ? 0.6 : 1, cursor: deletingId === q.id ? 'not-allowed' : 'pointer' }}
+                          disabled={isMutating}
+                          onClick={() => setAcceptModal({ quoteId: q.id, total: q.activeVersion!.total })}
+                          style={{ ...btnSuccess, opacity: isMutating ? 0.6 : 1 }}
                         >
-                          Excluir
+                          Aceitar
                         </button>
                       )}
+
+                      <div style={{ position: 'relative' }} data-kebab-menu>
+                        <button
+                          onClick={() => setOpenMenuId(openMenuId === q.id ? null : q.id)}
+                          style={btnKebab}
+                          title="Mais ações"
+                        >
+                          ⋯
+                        </button>
+
+                        {openMenuId === q.id && (
+                          <div style={dropdownStyle}>
+                            <Link to="/quotes/$id" params={{ id: q.id }} onClick={() => setOpenMenuId(null)} style={{ textDecoration: 'none' }}>
+                              <button style={menuItem}>Ver orçamento</button>
+                            </Link>
+
+                            {showDuplicate && (
+                              <button
+                                onClick={() => { setOpenMenuId(null); void handleDuplicate(q.id) }}
+                                disabled={duplicateMutation.isPending}
+                                style={{ ...menuItem, opacity: duplicateMutation.isPending ? 0.6 : 1 }}
+                              >
+                                Duplicar
+                              </button>
+                            )}
+
+                            {(showReject || showNoResponse) && <div style={menuDivider} />}
+
+                            {showReject && (
+                              <button
+                                disabled={isMutating}
+                                onClick={() => { setOpenMenuId(null); updateStatusMutation.mutate({ id: q.id, payload: { status: 'REJECTED' } }) }}
+                                style={{ ...menuItem, ...menuItemDanger, opacity: isMutating ? 0.6 : 1 }}
+                              >
+                                Recusar
+                              </button>
+                            )}
+
+                            {showNoResponse && (
+                              <button
+                                disabled={isMutating}
+                                onClick={() => { setOpenMenuId(null); updateStatusMutation.mutate({ id: q.id, payload: { status: 'NO_RESPONSE' } }) }}
+                                style={{ ...menuItem, opacity: isMutating ? 0.6 : 1 }}
+                              >
+                                Sem Retorno
+                              </button>
+                            )}
+
+                            {isAdmin && <div style={menuDivider} />}
+
+                            {isAdmin && (
+                              <button
+                                disabled={deletingId === q.id}
+                                onClick={() => {
+                                  setOpenMenuId(null)
+                                  const msg = q.status === 'ACCEPTED'
+                                    ? `Orçamento #${q.quoteNumber} está APROVADO.\n\nAo excluí-lo, a venda, parcelas, movimentações financeiras e o estoque dos produtos serão revertidos.\n\nConfirma a exclusão?`
+                                    : `Excluir orçamento #${q.quoteNumber} de "${q.client.name}"?`
+                                  if (confirm(msg)) {
+                                    setDeletingId(q.id)
+                                    deleteMutation.mutate(q.id, { onSettled: () => setDeletingId(null) })
+                                  }
+                                }}
+                                style={{ ...menuItem, ...menuItemDanger, opacity: deletingId === q.id ? 0.6 : 1, cursor: deletingId === q.id ? 'not-allowed' : 'pointer' }}
+                              >
+                                Excluir
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </td>
                 </tr>
@@ -268,10 +322,11 @@ export function QuotesListPage() {
 
 const thStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }
 const tdStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)' }
-const btnSecondary: React.CSSProperties = { background: 'var(--color-primary-bg)', color: 'var(--color-primary)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 500 }
-const btnSuccess: React.CSSProperties = { background: 'var(--color-success)', color: 'var(--color-surface)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }
-const btnDanger: React.CSSProperties = { background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 500 }
-const btnNeutral: React.CSSProperties = { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-300)', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 500 }
-const btnDeleteSm: React.CSSProperties = { background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: 'none', padding: '4px 10px', borderRadius: 4, fontSize: '0.8rem', fontWeight: 500 }
+const btnSuccess: React.CSSProperties = { background: 'var(--color-success)', color: 'var(--color-surface)', border: 'none', padding: '4px 12px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }
+const btnKebab: React.CSSProperties = { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-300)', padding: '3px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '1rem', fontWeight: 700, lineHeight: 1, letterSpacing: 1 }
+const dropdownStyle: React.CSSProperties = { position: 'absolute', right: 0, top: 'calc(100% + 4px)', background: 'var(--color-surface)', border: '1px solid var(--color-neutral-300)', borderRadius: 6, boxShadow: '0 4px 16px rgba(0,0,0,0.12)', zIndex: 100, minWidth: 160, overflow: 'hidden' }
+const menuItem: React.CSSProperties = { display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '8px 14px', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--color-neutral-800)' }
+const menuItemDanger: React.CSSProperties = { color: 'var(--color-danger)' }
+const menuDivider: React.CSSProperties = { height: 1, background: 'var(--color-neutral-200)', margin: '2px 0' }
 const btnEditName: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-neutral-400)', fontSize: '0.85rem', padding: '0 2px', lineHeight: 1, opacity: 0.7 }
 const inputInlineStyle: React.CSSProperties = { border: '1px solid var(--color-primary)', borderRadius: 4, padding: '2px 6px', fontSize: '0.875rem', width: '100%', outline: 'none' }
