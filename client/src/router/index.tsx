@@ -25,6 +25,8 @@ import { OrganizationsPage } from '@/features/organizations/OrganizationsPage'
 import { OrganizationSettingsPage } from '@/features/organizations/OrganizationSettingsPage'
 import { ClausesManagementPage } from '@/features/clauses/ClausesManagementPage'
 import { LandingPage } from '@/pages/LandingPage'
+import { SignupPage } from '@/pages/SignupPage'
+import { SubscriptionRequiredPage } from '@/pages/SubscriptionRequiredPage'
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> })
 
@@ -38,6 +40,21 @@ const landingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   component: LandingPage,
+})
+
+const signupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/signup',
+  component: SignupPage,
+  validateSearch: (search: Record<string, unknown>) => ({
+    canceled: search.canceled as string | undefined,
+  }),
+})
+
+const subscriptionRequiredRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/subscription-required',
+  component: SubscriptionRequiredPage,
 })
 
 const authenticatedRoute = createRoute({
@@ -241,6 +258,8 @@ const clausesRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   landingRoute,
+  signupRoute,
+  subscriptionRequiredRoute,
   authenticatedRoute.addChildren([
     homeRoute,
     clientsRoute,
