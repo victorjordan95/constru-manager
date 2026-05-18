@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/authStore'
 import { decodeToken } from '@/lib/jwt'
@@ -13,6 +13,12 @@ export function LoginPage() {
   const { setAuth } = useAuthStore()
   const navigate = useNavigate()
   const search = useSearch({ from: '/login' })
+
+  useEffect(() => {
+    if (search?.registered) {
+      void navigate({ to: '/login', search: {}, replace: true })
+    }
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -76,10 +82,10 @@ export function LoginPage() {
         {search?.registered && (
           <p
             style={{
-              color: '#fff',
-              background: 'var(--color-success, #2e7d32)',
+              color: 'var(--color-success)',
+              background: 'var(--color-success-bg)',
               padding: 'var(--space-1)',
-              borderRadius: 4,
+              borderRadius: 6,
               margin: 0,
               fontSize: '0.875rem',
             }}
