@@ -420,31 +420,41 @@ export async function generateQuotePDF(
   }
 
   // ── Assinaturas ────────────────────────────────────────────────────────────────
-  const sigNeeded = 30
+  const sigNeeded = 55
   if (y + sigNeeded > pageH - 20) { doc.addPage(); y = margin }
-  y += 8
+  y += 10
 
-  const sigLineLen = (contentW - 20) / 2
-  const sig1X = margin
-  const sig2X = margin + sigLineLen + 20
+  const sigLineLen = contentW * 0.6
+  const sigX = margin + (contentW - sigLineLen) / 2
 
+  // Contratante
   doc.setDrawColor(80)
   doc.setLineWidth(0.5)
-  doc.line(sig1X, y, sig1X + sigLineLen, y)
-  doc.line(sig2X, y, sig2X + sigLineLen, y)
+  doc.line(sigX, y, sigX + sigLineLen, y)
   y += 5
-
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8)
   doc.setTextColor(60)
-  doc.text(`Cliente: ${quote.client.name}`, sig1X, y)
-  doc.text(`Empresa: ${org?.name ?? 'Cantrus'}`, sig2X, y)
+  doc.text('Contratante:', sigX + sigLineLen / 2, y, { align: 'center' })
   y += 4.5
-
   doc.setFontSize(7.5)
   doc.setTextColor(120)
-  doc.text('Data: ____/____/________', sig1X, y)
-  doc.text('Data: ____/____/________', sig2X, y)
+  doc.text('Data: ____/____/________', sigX + sigLineLen / 2, y, { align: 'center' })
+  y += 14
+
+  // Contratada
+  doc.setDrawColor(80)
+  doc.setLineWidth(0.5)
+  doc.line(sigX, y, sigX + sigLineLen, y)
+  y += 5
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8)
+  doc.setTextColor(60)
+  doc.text(`Empresa: ${org?.name ?? 'Cantrus'}`, sigX + sigLineLen / 2, y, { align: 'center' })
+  y += 4.5
+  doc.setFontSize(7.5)
+  doc.setTextColor(120)
+  doc.text('Data: ____/____/________', sigX + sigLineLen / 2, y, { align: 'center' })
   y += 6
 
   // ── Rodapé ───────────────────────────────────────────────────────────────────
