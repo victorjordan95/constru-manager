@@ -30,6 +30,15 @@ export function QuoteDetailPage() {
     if (quote?.activeVersion) await generateQuotePDF(quote, currentOrg)
   }
 
+  function handleShareWhatsApp() {
+    const title = quote.name ?? quote.client.name
+    const message =
+      `Olá ${quote.client.name}, segue o orçamento ` +
+      `"${title}" (nº ${quote.quoteNumber}). ` +
+      `Em breve você receberá o PDF por aqui.`
+    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank')
+  }
+
   async function handleDuplicate() {
     const result = await duplicateMutation.mutateAsync(quote!.id)
     void navigate({ to: '/quotes/$id', params: { id: result.id } })
@@ -280,6 +289,23 @@ export function QuoteDetailPage() {
               }}
             >
               Baixar PDF
+            </button>
+          )}
+          {quote.activeVersion && (
+            <button
+              onClick={handleShareWhatsApp}
+              style={{
+                padding: '6px var(--space-2)',
+                background: '#25D366',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 4,
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontSize: '0.875rem',
+              }}
+            >
+              Enviar pelo WhatsApp
             </button>
           )}
           {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
