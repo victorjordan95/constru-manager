@@ -1,5 +1,5 @@
 import { api } from '@/lib/axios';
-import type { FinanceSummary, CashflowMonth, OverdueInstallment, DREResponse } from './types';
+import type { FinanceSummary, CashflowMonth, OverdueInstallment, UpcomingInstallment, DREResponse } from './types';
 
 export async function getFinanceSummary(month: number, year: number): Promise<FinanceSummary> {
   const { data } = await api.get<FinanceSummary>(`/finance/summary?month=${month}&year=${year}`);
@@ -31,6 +31,11 @@ export async function getCashflow(months = 6): Promise<CashflowMonth[]> {
 
 export async function getOverdueInstallments(): Promise<OverdueInstallment[]> {
   const { data } = await api.get<OverdueInstallment[]>('/finance/overdue');
+  return data;
+}
+
+export async function getUpcomingInstallments(): Promise<UpcomingInstallment[]> {
+  const { data } = await api.get<UpcomingInstallment[]>('/finance/upcoming');
   return data;
 }
 

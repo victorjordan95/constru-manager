@@ -6,6 +6,7 @@ import {
   payExpenseLog,
   getCashflow,
   getOverdueInstallments,
+  getUpcomingInstallments,
   getDRE,
 } from './api';
 
@@ -27,6 +28,13 @@ export function useOverdueInstallments() {
   return useQuery({
     queryKey: ['finance', 'overdue'],
     queryFn: getOverdueInstallments,
+  });
+}
+
+export function useUpcomingInstallments() {
+  return useQuery({
+    queryKey: ['finance', 'upcoming'],
+    queryFn: getUpcomingInstallments,
   });
 }
 

@@ -31,6 +31,14 @@ export interface OverdueInstallment {
   daysOverdue: number;
 }
 
+export interface UpcomingInstallment {
+  id: string;
+  clientName: string;
+  amount: number;
+  dueDate: string;
+  daysUntilDue: number;
+}
+
 export interface FinanceSummary {
   balance: number;
   openingBalance: number;

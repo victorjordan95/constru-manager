@@ -1,13 +1,20 @@
 import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuotes } from '@/features/quotes/hooks'
+import { useOverdueInstallments, useUpcomingInstallments } from '@/features/finance/hooks'
 import { STATUS_LABEL, STATUS_COLOR } from '@/features/quotes/statusLabels'
 import { formatCurrency } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { useAuthStore } from '@/stores/authStore'
 
 export function DashboardPage() {
   usePageTitle('Painel')
+  const { user } = useAuthStore()
+  const canSeeFinance = user?.role === 'ADMIN' || user?.role === 'FINANCE'
+
   const { data: quotes, isLoading } = useQuotes()
+  const { data: overdue } = useOverdueInstallments()
+  const { data: upcoming } = useUpcomingInstallments()
 
   const stats = useMemo(() => {
     if (!quotes) return null
@@ -39,6 +46,15 @@ export function DashboardPage() {
     return { pending, acceptedThisMonth, revenueThisMonth, totalRevenue, byStatus, recent }
   }, [quotes])
 
+  const overdueTotal = useMemo(
+    () => (overdue ?? []).reduce((s, i) => s + i.amount, 0),
+    [overdue],
+  )
+  const upcomingTotal = useMemo(
+    () => (upcoming ?? []).reduce((s, i) => s + i.amount, 0),
+    [upcoming],
+  )
+
   if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
   if (!stats) return null
 
@@ -52,6 +68,22 @@ export function DashboardPage() {
         <KpiCard label="Aprovados este mês" value={String(stats.acceptedThisMonth.length)} sub="orçamentos aceitos" color="var(--color-success)" />
         <KpiCard label="Receita este mês" value={formatCurrency(stats.revenueThisMonth)} sub="de orçamentos aceitos" color="var(--color-primary)" />
         <KpiCard label="Receita total" value={formatCurrency(stats.totalRevenue)} sub="todos os tempos" color="var(--color-neutral-600)" />
+        {canSeeFinance && (
+          <KpiCard
+            label="Inadimplência"
+            value={formatCurrency(overdueTotal)}
+            sub={`${overdue?.length ?? 0} parcela(s) vencida(s)`}
+            color={overdueTotal > 0 ? 'var(--color-danger)' : 'var(--color-success)'}
+          />
+        )}
+        {canSeeFinance && (
+          <KpiCard
+            label="Próximos 15 dias"
+            value={formatCurrency(upcomingTotal)}
+            sub={`${upcoming?.length ?? 0} parcela(s) a vencer`}
+            color="var(--color-primary)"
+          />
+        )}
       </div>
 
       {/* Status breakdown + Recent */}
@@ -110,6 +142,36 @@ export function DashboardPage() {
           </table>
         </div>
       </div>
+
+      {/* Upcoming installments — ADMIN/FINANCE only */}
+      {canSeeFinance && upcoming && upcoming.length > 0 && (
+        <div style={{ background: 'var(--color-surface)', borderRadius: 10, border: '1px solid var(--color-neutral-300)', overflow: 'hidden', marginTop: 20 }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--color-neutral-200)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Próximos Vencimentos (15 dias)</h2>
+            <Link to="/finance" style={{ fontSize: '0.8rem', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>Ver financeiro →</Link>
+          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <tbody>
+              {upcoming.map((inst) => (
+                <tr key={inst.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-100)' }}>
+                  <td style={{ padding: '10px 20px', fontWeight: 500, fontSize: '0.875rem' }}>{inst.clientName}</td>
+                  <td style={{ padding: '10px 20px', color: 'var(--color-neutral-500)', fontSize: '0.8rem' }}>
+                    {new Date(inst.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                    {inst.daysUntilDue <= 3 && (
+                      <span style={{ marginLeft: 6, background: 'var(--color-warning-bg)', color: 'var(--color-warning)', padding: '1px 6px', borderRadius: 8, fontSize: '0.7rem', fontWeight: 600 }}>
+                        {inst.daysUntilDue === 0 ? 'hoje' : `${inst.daysUntilDue}d`}
+                      </span>
+                    )}
+                  </td>
+                  <td style={{ padding: '10px 20px', textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }}>
+                    {formatCurrency(inst.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }
