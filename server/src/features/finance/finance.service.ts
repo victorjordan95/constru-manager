@@ -203,6 +203,33 @@ export async function getOverdueInstallments(organizationId: string) {
   }));
 }
 
+// ─── Upcoming installments ────────────────────────────────────────────────────
+
+export async function getUpcomingInstallments(organizationId: string) {
+  const now = new Date();
+  const in15Days = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000);
+
+  const installments = await prisma.installment.findMany({
+    where: {
+      status: 'PENDING',
+      dueDate: { gte: now, lte: in15Days },
+      sale: { quote: { organizationId } },
+    },
+    include: {
+      sale: { include: { quote: { include: { client: { select: { name: true } } } } } },
+    },
+    orderBy: { dueDate: 'asc' },
+  });
+
+  return installments.map((inst) => ({
+    id: inst.id,
+    clientName: inst.sale.quote.client.name,
+    amount: inst.amount,
+    dueDate: inst.dueDate.toISOString().slice(0, 10),
+    daysUntilDue: Math.ceil((inst.dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)),
+  }));
+}
+
 // ─── Pay expense log ──────────────────────────────────────────────────────────
 
 export async function payExpenseLog(id: string, organizationId: string) {

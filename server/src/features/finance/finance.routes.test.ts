@@ -260,3 +260,30 @@ describe('PATCH /finance/expense-logs/:id/pay', () => {
     expect(res.status).toBe(404);
   });
 });
+
+// ─── GET /finance/upcoming ────────────────────────────────────────────────────
+
+describe('GET /finance/upcoming', () => {
+  it('returns 200 with array for ADMIN', async () => {
+    const res = await request(app)
+      .get('/finance/upcoming')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+
+  it('returns 200 with array for FINANCE', async () => {
+    const res = await request(app)
+      .get('/finance/upcoming')
+      .set('Authorization', `Bearer ${financeToken}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+
+  it('returns 403 for SALES', async () => {
+    const res = await request(app)
+      .get('/finance/upcoming')
+      .set('Authorization', `Bearer ${salesToken}`);
+    expect(res.status).toBe(403);
+  });
+});

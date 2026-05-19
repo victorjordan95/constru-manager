@@ -7,6 +7,7 @@ import {
   payExpenseLog,
   getCashflow,
   getOverdueInstallments,
+  getUpcomingInstallments,
   getDRE,
 } from './finance.service';
 import { summaryQuerySchema, updateBalanceSchema, cashflowQuerySchema, dreQuerySchema } from './finance.types';
@@ -87,6 +88,14 @@ export async function handlePayExpenseLog(req: Request, res: Response, next: Nex
       return;
     }
     res.json(result.log);
+  } catch (err) { next(err); }
+}
+
+export async function handleGetUpcoming(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { organizationId } = (req as AuthenticatedRequest).user;
+    const data = await getUpcomingInstallments(organizationId!);
+    res.json(data);
   } catch (err) { next(err); }
 }
 

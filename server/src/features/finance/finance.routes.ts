@@ -9,6 +9,7 @@ import {
   handlePayExpenseLog,
   handleGetCashflow,
   handleGetOverdue,
+  handleGetUpcoming,
   handleGetDRE,
 } from './finance.controller';
 
@@ -21,6 +22,7 @@ financeRouter.put('/balance', handleUpdateBalance);
 financeRouter.get('/summary', handleGetSummary);
 financeRouter.get('/cashflow', handleGetCashflow);
 financeRouter.get('/overdue', handleGetOverdue);
+financeRouter.get('/upcoming', handleGetUpcoming);
 financeRouter.get('/dre', handleGetDRE);
 financeRouter.patch('/installments/:id/pay', handlePayInstallment);
 financeRouter.patch('/expense-logs/:id/pay', handlePayExpenseLog);
