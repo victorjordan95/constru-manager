@@ -66,7 +66,7 @@ export async function getFinanceSummary(month: number, year: number, organizatio
   });
 
   const expenseLogs = await prisma.fixedExpenseLog.findMany({
-    where: { month, year, fixedExpense: { organizationId } },
+    where: { month, year, fixedExpense: { organizationId, isActive: true } },
     include: { fixedExpense: { select: { name: true, category: true, dueDay: true, amount: true } } },
     orderBy: { fixedExpense: { dueDay: 'asc' } },
   });
@@ -280,7 +280,7 @@ export async function getDRE(month: number, year: number, organizationId: string
       select: { amount: true },
     }),
     prisma.fixedExpenseLog.findMany({
-      where: { month, year, status: 'PENDING', fixedExpense: { organizationId } },
+      where: { month, year, status: 'PENDING', fixedExpense: { organizationId, isActive: true } },
       include: { fixedExpense: { select: { amount: true, category: true } } },
     }),
     prisma.cashTransaction.findMany({
