@@ -1,0 +1,35 @@
+name: Daily DB Backup
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # 03:00 BRT (06:00 UTC) todo dia
+  workflow_dispatch:       # permite rodar manualmente pelo GitHub
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install PostgreSQL client
+        run: sudo apt-get install -y postgresql-client
+
+      - name: Dump database
+        env:
+          PGPASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          pg_dump \
+            --host=shuttle.proxy.rlwy.net \
+            --port=44323 \
+            --username=postgres \
+            --dbname=railway \
+            --no-owner \
+            --no-acl \
+            --format=plain \
+            | gzip > backup-$(date +%Y-%m-%d).sql.gz
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: backup-*.sql.gz
+          retention-days: 90
