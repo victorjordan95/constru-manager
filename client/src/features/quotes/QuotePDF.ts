@@ -467,23 +467,7 @@ export async function generateQuotePDF(
   const orgName = org?.name ?? 'Constru Manager';
   doc.text(`${orgName} · Documento gerado em ${today}`, pageW / 2, pageH - 11, { align: 'center' });
 
-  const filename = `orcamento-${quote.quoteNumber}.pdf`
-
-  // Primary: force download (works on all browsers/OS without popup blocker issues)
-  doc.save(filename)
-
-  // Secondary: also try to open in a new tab — log the result for debugging
-  try {
-    const blobUrl = doc.output('bloburl') as unknown as string
-    console.log('[PDF] blobUrl gerado:', blobUrl)
-    const tab = window.open(blobUrl, '_blank')
-    console.log('[PDF] window.open retornou:', tab)
-    if (!tab) {
-      console.warn('[PDF] window.open retornou null — popup blocker ativo')
-    }
-  } catch (err) {
-    console.error('[PDF] erro ao abrir nova aba:', err)
-  }
+  doc.save(`orcamento-${quote.quoteNumber}.pdf`)
 }
 
 function orgNameFallback(
