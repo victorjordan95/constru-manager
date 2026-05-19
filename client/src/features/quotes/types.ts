@@ -4,6 +4,7 @@ export type QuoteStatus =
   | 'ACCEPTED'
   | 'REJECTED'
   | 'NO_RESPONSE'
+  | 'EXPIRED'
 
 // ─── List shape ───────────────────────────────────────────────────────────────
 
@@ -136,6 +137,8 @@ export interface AddVersionPayload {
 export interface UpdateStatusPayload {
   status: Exclude<QuoteStatus, 'DRAFT' | 'ACCEPTED'>
 }
+
+
 
 export interface InstallmentPayload {
   dueDate: string

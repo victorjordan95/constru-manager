@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuotes, useUpdateStatus, useDuplicateQuote, useDeleteQuote, useUpdateQuoteName } from './hooks'
 import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
@@ -39,6 +40,7 @@ export function QuotesListPage() {
   const [editingNameId, setEditingNameId] = useState<string | null>(null)
   const [editingNameValue, setEditingNameValue] = useState('')
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const nameInputRef = useRef<HTMLInputElement>(null)
@@ -74,10 +76,15 @@ export function QuotesListPage() {
   useEffect(() => {
     if (!openMenuId) return
     function handleOutside(e: MouseEvent) {
-      if (!(e.target as Element).closest('[data-kebab-menu]')) setOpenMenuId(null)
+      if (!(e.target as Element).closest('[data-kebab-menu]')) { setOpenMenuId(null); setMenuPos(null) }
     }
+    function handleScroll() { setOpenMenuId(null); setMenuPos(null) }
     document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
+    document.addEventListener('scroll', handleScroll, true)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('scroll', handleScroll, true)
+    }
   }, [openMenuId])
 
   const filtered = useMemo(() => {
@@ -186,6 +193,7 @@ export function QuotesListPage() {
           <option value="ACCEPTED">Aceito</option>
           <option value="REJECTED">Recusado</option>
           <option value="NO_RESPONSE">Sem retorno</option>
+          <option value="EXPIRED">Vencido</option>
         </select>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <span style={{ fontSize: '0.85rem', color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>De</span>
@@ -238,6 +246,7 @@ export function QuotesListPage() {
               const showAccept = showStatusActions && Boolean(q.activeVersion)
               const showReject = showStatusActions && q.status !== 'REJECTED'
               const showNoResponse = showStatusActions && q.status !== 'NO_RESPONSE'
+              const showExpired = showStatusActions && q.status !== 'EXPIRED'
               const showDuplicate = user?.role === 'ADMIN' || user?.role === 'SALES'
 
               return (
@@ -290,78 +299,21 @@ export function QuotesListPage() {
                         </button>
                       )}
 
-                      <div style={{ position: 'relative' }} data-kebab-menu>
+                      <div data-kebab-menu>
                         <button
-                          onClick={() => setOpenMenuId(openMenuId === q.id ? null : q.id)}
+                          onClick={(e) => {
+                            if (openMenuId === q.id) { setOpenMenuId(null); setMenuPos(null) }
+                            else {
+                              const rect = (e.currentTarget as HTMLButtonElement).getBoundingClientRect()
+                              setMenuPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right })
+                              setOpenMenuId(q.id)
+                            }
+                          }}
                           style={btnKebab}
                           title="Mais ações"
                         >
                           ⋯
                         </button>
-
-                        {openMenuId === q.id && (
-                          <div style={dropdownStyle}>
-                            <Link to="/quotes/$id" params={{ id: q.id }} onClick={() => setOpenMenuId(null)} style={{ textDecoration: 'none' }}>
-                              <button style={menuItem}>Ver orçamento</button>
-                            </Link>
-
-                            {showDuplicate && (
-                              <button
-                                onClick={() => { setOpenMenuId(null); void handleDuplicate(q.id) }}
-                                disabled={duplicateMutation.isPending}
-                                style={{ ...menuItem, opacity: duplicateMutation.isPending ? 0.6 : 1 }}
-                              >
-                                Duplicar
-                              </button>
-                            )}
-
-                            {(showReject || showNoResponse) && <div style={menuDivider} />}
-
-                            {showReject && (
-                              <button
-                                disabled={isMutating}
-                                onClick={() => {
-                                  setOpenMenuId(null)
-                                  updateStatusMutation.mutate(
-                                    { id: q.id, payload: { status: 'REJECTED' } },
-                                    { onSuccess: () => toast.info('Orçamento recusado.'), onError: () => toast.error('Erro ao atualizar status.') },
-                                  )
-                                }}
-                                style={{ ...menuItem, ...menuItemDanger, opacity: isMutating ? 0.6 : 1 }}
-                              >
-                                Recusar
-                              </button>
-                            )}
-
-                            {showNoResponse && (
-                              <button
-                                disabled={isMutating}
-                                onClick={() => {
-                                  setOpenMenuId(null)
-                                  updateStatusMutation.mutate(
-                                    { id: q.id, payload: { status: 'NO_RESPONSE' } },
-                                    { onSuccess: () => toast.info('Marcado como sem retorno.'), onError: () => toast.error('Erro ao atualizar status.') },
-                                  )
-                                }}
-                                style={{ ...menuItem, opacity: isMutating ? 0.6 : 1 }}
-                              >
-                                Sem Retorno
-                              </button>
-                            )}
-
-                            {isAdmin && <div style={menuDivider} />}
-
-                            {isAdmin && (
-                              <button
-                                disabled={deletingId === q.id}
-                                onClick={() => { setOpenMenuId(null); void handleDelete(q.id, q.quoteNumber, q.client.name, q.status) }}
-                                style={{ ...menuItem, ...menuItemDanger, opacity: deletingId === q.id ? 0.6 : 1, cursor: deletingId === q.id ? 'not-allowed' : 'pointer' }}
-                              >
-                                Excluir
-                              </button>
-                            )}
-                          </div>
-                        )}
                       </div>
                     </div>
                   </td>
@@ -401,6 +353,53 @@ export function QuotesListPage() {
           </div>
         </div>
       )}
+
+      {openMenuId && menuPos && (() => {
+        const mq = paginated.find((q) => q.id === openMenuId)
+        if (!mq) return null
+        const mqShowStatus = canShowStatusActions(mq.status)
+        const mqMutating = updateStatusMutation.isPending
+        const mqShowDuplicate = user?.role === 'ADMIN' || user?.role === 'SALES'
+        const mqShowReject = mqShowStatus && mq.status !== 'REJECTED'
+        const mqShowNoResponse = mqShowStatus && mq.status !== 'NO_RESPONSE'
+        const mqShowExpired = mqShowStatus && mq.status !== 'EXPIRED'
+        const closeMenu = () => { setOpenMenuId(null); setMenuPos(null) }
+        return createPortal(
+          <div data-kebab-menu style={{ ...dropdownStyle, position: 'fixed', top: menuPos.top, right: menuPos.right, left: 'unset' }}>
+            <Link to="/quotes/$id" params={{ id: mq.id }} onClick={closeMenu} style={{ textDecoration: 'none' }}>
+              <button style={menuItem}>Ver orçamento</button>
+            </Link>
+            {mqShowDuplicate && (
+              <button onClick={() => { closeMenu(); void handleDuplicate(mq.id) }} disabled={duplicateMutation.isPending} style={{ ...menuItem, opacity: duplicateMutation.isPending ? 0.6 : 1 }}>
+                Duplicar
+              </button>
+            )}
+            {(mqShowReject || mqShowNoResponse || mqShowExpired) && <div style={menuDivider} />}
+            {mqShowReject && (
+              <button disabled={mqMutating} onClick={() => { closeMenu(); updateStatusMutation.mutate({ id: mq.id, payload: { status: 'REJECTED' } }, { onSuccess: () => toast.info('Orçamento recusado.'), onError: () => toast.error('Erro ao atualizar status.') }) }} style={{ ...menuItem, ...menuItemDanger, opacity: mqMutating ? 0.6 : 1 }}>
+                Recusar
+              </button>
+            )}
+            {mqShowNoResponse && (
+              <button disabled={mqMutating} onClick={() => { closeMenu(); updateStatusMutation.mutate({ id: mq.id, payload: { status: 'NO_RESPONSE' } }, { onSuccess: () => toast.info('Marcado como sem retorno.'), onError: () => toast.error('Erro ao atualizar status.') }) }} style={{ ...menuItem, opacity: mqMutating ? 0.6 : 1 }}>
+                Sem Retorno
+              </button>
+            )}
+            {mqShowExpired && (
+              <button disabled={mqMutating} onClick={() => { closeMenu(); updateStatusMutation.mutate({ id: mq.id, payload: { status: 'EXPIRED' } }, { onSuccess: () => toast.info('Orçamento marcado como vencido.'), onError: () => toast.error('Erro ao atualizar status.') }) }} style={{ ...menuItem, opacity: mqMutating ? 0.6 : 1 }}>
+                Marcar como Vencido
+              </button>
+            )}
+            {isAdmin && <div style={menuDivider} />}
+            {isAdmin && (
+              <button disabled={deletingId === mq.id} onClick={() => { closeMenu(); void handleDelete(mq.id, mq.quoteNumber, mq.client.name, mq.status) }} style={{ ...menuItem, ...menuItemDanger, opacity: deletingId === mq.id ? 0.6 : 1, cursor: deletingId === mq.id ? 'not-allowed' : 'pointer' }}>
+                Excluir
+              </button>
+            )}
+          </div>,
+          document.body,
+        )
+      })()}
 
       {acceptModal && (
         <AcceptQuoteModal

@@ -21,6 +21,7 @@ enum QuoteStatus {
   ACCEPTED
   REJECTED
   NO_RESPONSE
+  EXPIRED
 }
 
 enum PaymentType {

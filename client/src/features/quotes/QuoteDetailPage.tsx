@@ -204,6 +204,29 @@ export function QuoteDetailPage() {
                   Sem Retorno
                 </button>
               )}
+              {quote.status !== 'EXPIRED' && (
+                <button
+                  disabled={updateStatusMutation.isPending}
+                  onClick={() =>
+                    updateStatusMutation.mutate({
+                      id: quote.id,
+                      payload: { status: 'EXPIRED' },
+                    })
+                  }
+                  style={{
+                    background: '#FFF3E0',
+                    color: '#E65100',
+                    border: '1px solid #FFCC80',
+                    padding: '6px var(--space-2)',
+                    borderRadius: 4,
+                    cursor: updateStatusMutation.isPending ? 'not-allowed' : 'pointer',
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  Vencido
+                </button>
+              )}
             </>
           )}
           {canAccept && (

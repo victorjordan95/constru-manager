@@ -46,7 +46,7 @@ export const addVersionSchema = z
   )
 
 export const updateStatusSchema = z.object({
-  status: z.enum(['PENDING_REVIEW', 'REJECTED', 'NO_RESPONSE']),
+  status: z.enum(['PENDING_REVIEW', 'REJECTED', 'NO_RESPONSE', 'EXPIRED']),
 })
 
 export const installmentInputSchema = z.object({

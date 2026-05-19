@@ -6,6 +6,7 @@ export const STATUS_LABEL: Record<QuoteStatus, string> = {
   ACCEPTED: 'Aceito',
   REJECTED: 'Rejeitado',
   NO_RESPONSE: 'Sem Retorno',
+  EXPIRED: 'Vencido',
 }
 
 export const STATUS_COLOR: Record<QuoteStatus, { bg: string; text: string }> = {
@@ -14,4 +15,5 @@ export const STATUS_COLOR: Record<QuoteStatus, { bg: string; text: string }> = {
   ACCEPTED: { bg: 'var(--color-success-bg)', text: 'var(--color-success)' },
   REJECTED: { bg: 'var(--color-danger-bg)', text: 'var(--color-danger)' },
   NO_RESPONSE: { bg: 'var(--color-neutral-300)', text: 'var(--color-neutral-600)' },
+  EXPIRED: { bg: '#FFF3E0', text: '#E65100' },
 }
