@@ -44,10 +44,6 @@ export async function generateQuotePDF(
   quote: Quote,
   org?: CurrentOrganization | null,
 ): Promise<void> {
-  // Open the tab immediately (synchronous, inside the click gesture) so popup
-  // blockers don't intercept it. We write the blob URL into it after generation.
-  const tab = window.open('', '_blank');
-
   const version = quote.activeVersion!;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
@@ -471,12 +467,22 @@ export async function generateQuotePDF(
   const orgName = org?.name ?? 'Constru Manager';
   doc.text(`${orgName} · Documento gerado em ${today}`, pageW / 2, pageH - 11, { align: 'center' });
 
-  // Write the blob URL into the tab opened before the async work started.
-  const blobUrl = doc.output('bloburl') as unknown as string;
-  if (tab) {
-    tab.location.href = blobUrl;
-  } else {
-    window.open(blobUrl, '_blank');
+  const filename = `orcamento-${quote.quoteNumber}.pdf`
+
+  // Primary: force download (works on all browsers/OS without popup blocker issues)
+  doc.save(filename)
+
+  // Secondary: also try to open in a new tab — log the result for debugging
+  try {
+    const blobUrl = doc.output('bloburl') as unknown as string
+    console.log('[PDF] blobUrl gerado:', blobUrl)
+    const tab = window.open(blobUrl, '_blank')
+    console.log('[PDF] window.open retornou:', tab)
+    if (!tab) {
+      console.warn('[PDF] window.open retornou null — popup blocker ativo')
+    }
+  } catch (err) {
+    console.error('[PDF] erro ao abrir nova aba:', err)
   }
 }
 
