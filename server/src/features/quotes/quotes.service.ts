@@ -30,7 +30,7 @@ export function computeVersionTotals(
 // ─── Shared Prisma includes ────────────────────────────────────────────────────
 
 const quoteItemInclude = {
-  product: { select: { id: true, name: true, unit: true } },
+  product: { select: { id: true, name: true, unit: true, basePrice: true } },
   kit: { select: { id: true, name: true } },
 } as const
 

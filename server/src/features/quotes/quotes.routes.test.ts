@@ -239,6 +239,18 @@ describe('GET /quotes/:id', () => {
     expect(res.body.sale).toBeNull()
   })
 
+  it('includes basePrice on product items in active version', async () => {
+    const res = await request(app)
+      .get(`/quotes/${quoteId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(res.status).toBe(200)
+    const items = res.body.activeVersion?.items ?? []
+    const productItem = items.find((i: { product: unknown }) => i.product !== null)
+    if (productItem) {
+      expect(typeof productItem.product.basePrice).toBe('number')
+    }
+  })
+
   it('returns full quote for SALES', async () => {
     const res = await request(app)
       .get(`/quotes/${quoteId}`)
