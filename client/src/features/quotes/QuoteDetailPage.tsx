@@ -382,6 +382,9 @@ export function QuoteDetailPage() {
         )}
       </div>
 
+      {/* Margin card */}
+      {quote.activeVersion && <MarginCard version={quote.activeVersion} />}
+
       {/* Sale info */}
       {quote.sale && (
         <div
@@ -541,6 +544,95 @@ function renderVersionItems(version: QuoteVersion) {
         ))}
       </tbody>
     </table>
+  )
+}
+
+function computeMargin(version: QuoteVersion) {
+  const allItems =
+    version.sections.length > 0
+      ? version.sections.flatMap((s) => s.items)
+      : version.items
+  const totalLaborCost =
+    version.sections.length > 0
+      ? version.sections.reduce((s, sec) => s + sec.laborCost, 0)
+      : version.laborCost
+  const hasKitItems = allItems.some((item) => item.kitId !== null)
+  const productItems = allItems.filter((item) => item.product !== null)
+  const materialCost = productItems.reduce(
+    (s, item) => s + item.product!.basePrice * item.quantity,
+    0,
+  )
+  const grossMargin = version.total - materialCost - totalLaborCost
+  const marginPercent = version.total > 0 ? (grossMargin / version.total) * 100 : 0
+  return { materialCost, totalLaborCost, grossMargin, marginPercent, hasKitItems }
+}
+
+function MarginCard({ version }: { version: QuoteVersion }) {
+  const { materialCost, totalLaborCost, grossMargin, marginPercent, hasKitItems } =
+    computeMargin(version)
+  const color =
+    marginPercent >= 20
+      ? 'var(--color-success)'
+      : marginPercent >= 10
+        ? 'var(--color-warning)'
+        : 'var(--color-danger)'
+  return (
+    <div
+      style={{
+        background: 'var(--color-surface)',
+        border: '1px solid var(--color-neutral-300)',
+        borderRadius: 10,
+        padding: '20px 24px',
+        marginTop: 'var(--space-3)',
+      }}
+    >
+      <h2
+        style={{
+          fontSize: '0.875rem',
+          fontWeight: 700,
+          color: 'var(--color-neutral-500)',
+          textTransform: 'uppercase',
+          letterSpacing: '0.05em',
+          marginBottom: 16,
+        }}
+      >
+        Margem do Orçamento
+      </h2>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.9rem' }}>
+        <MarginRow label="Valor total" value={version.total} />
+        <MarginRow label="(-) Custo dos materiais" value={-materialCost} />
+        <MarginRow label="(-) Mão de obra" value={-totalLaborCost} />
+        <div
+          style={{
+            borderTop: '1px solid var(--color-neutral-300)',
+            paddingTop: 8,
+            marginTop: 4,
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontWeight: 700,
+          }}
+        >
+          <span>(=) Margem bruta</span>
+          <span style={{ color }}>
+            {formatCurrency(grossMargin)} ({marginPercent.toFixed(1)}%)
+          </span>
+        </div>
+      </div>
+      {hasKitItems && (
+        <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)', marginTop: 8 }}>
+          * Kits não incluídos no custo de materiais.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function MarginRow({ label, value }: { label: string; value: number }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <span style={{ color: 'var(--color-neutral-600)' }}>{label}</span>
+      <span>{formatCurrency(value)}</span>
+    </div>
   )
 }
 

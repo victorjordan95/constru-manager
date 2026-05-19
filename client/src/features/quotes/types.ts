@@ -36,7 +36,7 @@ export interface QuoteItem {
   lineTotal: number
   productId: string | null
   kitId: string | null
-  product: { id: string; name: string; unit: string | null } | null
+  product: { id: string; name: string; unit: string | null; basePrice: number } | null
   kit: { id: string; name: string } | null
 }
 
