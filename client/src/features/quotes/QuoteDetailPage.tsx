@@ -383,26 +383,35 @@ export function QuoteDetailPage() {
                 Nenhuma cláusula selecionada.
               </p>
             )}
-            {[...quote.selectedClauses]
-              .sort((a, b) => a.clause.order - b.clause.order)
-              .map((sc) => (
-                <div key={sc.id}>
-                  <p style={{ margin: '0 0 2px', fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-800)' }}>
-                    {sc.clause.order}. {sc.clause.title}
-                  </p>
-                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
-                    {sc.clause.body}
-                  </p>
-                </div>
-              ))}
+            {quote.selectedClauses.length > 0 && (
+              <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {[...quote.selectedClauses]
+                  .sort((a, b) => a.clause.order - b.clause.order)
+                  .map((sc) => (
+                    <li key={sc.id} style={{ fontSize: '0.875rem', color: 'var(--color-neutral-800)' }}>
+                      <span style={{ fontWeight: 700 }}>{sc.clause.title}</span>
+                      <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
+                        {sc.clause.body}
+                      </p>
+                    </li>
+                  ))}
+              </ol>
+            )}
             {quote.customClausesText && (
-              <div style={{ borderTop: '1px solid var(--color-neutral-200)', paddingTop: 10 }}>
-                <p style={{ margin: '0 0 4px', fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-800)' }}>
+              <div style={{ borderTop: quote.selectedClauses.length > 0 ? '1px solid var(--color-neutral-200)' : undefined, paddingTop: quote.selectedClauses.length > 0 ? 10 : 0 }}>
+                <p style={{ margin: '0 0 6px', fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-800)' }}>
                   Disposições adicionais
                 </p>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
-                  {quote.customClausesText}
-                </p>
+                <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {quote.customClausesText
+                    .split('\n')
+                    .filter((line) => line.trim() !== '')
+                    .map((line, i) => (
+                      <li key={i} style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
+                        {line.trim()}
+                      </li>
+                    ))}
+                </ol>
               </div>
             )}
           </div>
