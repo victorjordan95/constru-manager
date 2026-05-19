@@ -5,6 +5,7 @@ export interface FixedExpense {
   dueDay: number;
   category: string | null;
   isActive: boolean;
+  endsAt: string | null;
 }
 
 export interface CreateFixedExpensePayload {
@@ -12,6 +13,7 @@ export interface CreateFixedExpensePayload {
   amount: number;
   dueDay: number;
   category?: string;
+  endsAt?: string | null;
 }
 
 export type UpdateFixedExpensePayload = Partial<CreateFixedExpensePayload>;
