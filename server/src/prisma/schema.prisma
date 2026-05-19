@@ -253,6 +253,7 @@ model FixedExpense {
   dueDay         Int
   category       String?
   isActive       Boolean           @default(true)
+  endsAt         DateTime?
   organizationId String
   organization   Organization      @relation(fields: [organizationId], references: [id])
   logs           FixedExpenseLog[]
