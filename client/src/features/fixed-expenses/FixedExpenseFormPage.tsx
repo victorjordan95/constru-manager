@@ -2,15 +2,25 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { useFixedExpense, useCreateFixedExpense, useUpdateFixedExpense } from './hooks';
 import { maskCurrency, parseCurrencyInput, centsToMasked } from '@/lib/currencyInput';
+import { FIXED_EXPENSE_CATEGORIES, isOtherCategory } from './categories';
 
 type FormState = {
   name: string;
   amountBrl: string;
   dueDay: string;
-  category: string;
+  categorySelect: string;
+  categoryOther: string;
+  endsAt: string;
 };
 
-const empty: FormState = { name: '', amountBrl: '', dueDay: '1', category: '' };
+const empty: FormState = {
+  name: '',
+  amountBrl: '',
+  dueDay: '1',
+  categorySelect: '',
+  categoryOther: '',
+  endsAt: '',
+};
 
 export function FixedExpenseFormPage() {
   const navigate = useNavigate();
@@ -28,11 +38,15 @@ export function FixedExpenseFormPage() {
 
   useEffect(() => {
     if (existing) {
+      const cat = existing.category ?? '';
+      const other = isOtherCategory(cat);
       setForm({
         name: existing.name,
         amountBrl: centsToMasked(existing.amount),
         dueDay: String(existing.dueDay),
-        category: existing.category ?? '',
+        categorySelect: cat === '' ? '' : other ? 'Outros' : cat,
+        categoryOther: other ? cat : '',
+        endsAt: existing.endsAt ? existing.endsAt.slice(0, 10) : '',
       });
     } else if (!isEdit) {
       setForm(empty);
@@ -57,11 +71,16 @@ export function FixedExpenseFormPage() {
       setServerError('Dia de vencimento deve ser entre 1 e 28.');
       return;
     }
+    const categoryValue =
+      form.categorySelect === 'Outros'
+        ? form.categoryOther.trim() || undefined
+        : form.categorySelect || undefined;
     const payload = {
       name: form.name.trim(),
       amount,
       dueDay,
-      ...(form.category && { category: form.category }),
+      ...(categoryValue !== undefined && { category: categoryValue }),
+      endsAt: form.endsAt ? new Date(form.endsAt + 'T12:00:00').toISOString() : null,
     };
     try {
       if (isEdit && id) {
@@ -121,13 +140,13 @@ export function FixedExpenseFormPage() {
           />
         </div>
         <div style={fieldStyle}>
-          <label htmlFor="fe-dueDay" style={labelStyle}>Dia de Vencimento (1–31) *</label>
+          <label htmlFor="fe-dueDay" style={labelStyle}>Dia de Vencimento (1–28) *</label>
           <input
             id="fe-dueDay"
             style={inputStyle}
             type="number"
             min="1"
-            max="31"
+            max="28"
             value={form.dueDay}
             onChange={(e) => set('dueDay', e.target.value)}
             required
@@ -135,12 +154,39 @@ export function FixedExpenseFormPage() {
         </div>
         <div style={fieldStyle}>
           <label htmlFor="fe-category" style={labelStyle}>Categoria</label>
-          <input
+          <select
             id="fe-category"
             style={inputStyle}
-            value={form.category}
-            onChange={(e) => set('category', e.target.value)}
+            value={form.categorySelect}
+            onChange={(e) => set('categorySelect', e.target.value)}
+          >
+            <option value="">Sem categoria</option>
+            {FIXED_EXPENSE_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+            <option value="Outros">Outros (digitar)</option>
+          </select>
+          {form.categorySelect === 'Outros' && (
+            <input
+              style={{ ...inputStyle, marginTop: 6 }}
+              placeholder="Digite a categoria..."
+              value={form.categoryOther}
+              onChange={(e) => set('categoryOther', e.target.value)}
+            />
+          )}
+        </div>
+        <div style={fieldStyle}>
+          <label htmlFor="fe-endsAt" style={labelStyle}>Válida até (opcional)</label>
+          <input
+            id="fe-endsAt"
+            style={inputStyle}
+            type="date"
+            value={form.endsAt}
+            onChange={(e) => set('endsAt', e.target.value)}
           />
+          <p style={{ fontSize: '0.78rem', color: 'var(--color-neutral-500)', marginTop: 4 }}>
+            Deixe em branco para despesa recorrente sem data limite.
+          </p>
         </div>
         {serverError && (
           <p style={{ color: 'var(--color-danger)', marginBottom: 'var(--space-2)' }}>
