@@ -6,6 +6,7 @@ import {
   AcceptQuoteInput,
   QuoteItemInput,
   UpdateQuoteNameInput,
+  UpdateClausesInput,
 } from './quotes.types'
 
 export type StockWarning = {
@@ -389,6 +390,32 @@ export async function updateStatus(id: string, organizationId: string, data: Upd
     data: { status: data.status },
     include: quoteDetailInclude,
   })
+  return { quote }
+}
+
+export async function updateClauses(id: string, organizationId: string, data: UpdateClausesInput) {
+  const existing = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
+  if (!existing) return { error: 'NOT_FOUND' as const }
+
+  const quote = await prisma.$transaction(async (tx) => {
+    await tx.quoteSelectedClause.deleteMany({ where: { quoteId: id } })
+
+    if (data.clauseIds.length > 0) {
+      const clauses = await tx.clause.findMany({
+        where: { id: { in: data.clauseIds }, organizationId, isActive: true },
+      })
+      await tx.quoteSelectedClause.createMany({
+        data: clauses.map((c) => ({ quoteId: id, clauseId: c.id, order: c.order })),
+      })
+    }
+
+    return tx.quote.update({
+      where: { id },
+      data: { customClausesText: data.customClausesText ?? null },
+      include: quoteDetailInclude,
+    })
+  })
+
   return { quote }
 }
 
