@@ -37,7 +37,9 @@ export function QuoteDetailPage() {
       `Olá ${quote.client.name}, segue o orçamento ` +
       `"${title}" (nº ${quote.quoteNumber}). ` +
       `Em breve você receberá o PDF por aqui.`
-    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank')
+    const url = `https://wa.me/?text=${encodeURIComponent(message)}`
+    const tab = window.open(url, '_blank')
+    if (!tab) window.location.href = url
   }
 
   async function handleDuplicate() {

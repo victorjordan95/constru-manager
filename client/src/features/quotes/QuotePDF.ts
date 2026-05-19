@@ -44,6 +44,10 @@ export async function generateQuotePDF(
   quote: Quote,
   org?: CurrentOrganization | null,
 ): Promise<void> {
+  // Open the tab immediately (synchronous, inside the click gesture) so popup
+  // blockers don't intercept it. We write the blob URL into it after generation.
+  const tab = window.open('', '_blank');
+
   const version = quote.activeVersion!;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
@@ -467,9 +471,13 @@ export async function generateQuotePDF(
   const orgName = org?.name ?? 'Constru Manager';
   doc.text(`${orgName} · Documento gerado em ${today}`, pageW / 2, pageH - 11, { align: 'center' });
 
-  // ── Abrir em nova aba (o usuário decide se salva) ──────────────────────────
+  // Write the blob URL into the tab opened before the async work started.
   const blobUrl = doc.output('bloburl') as unknown as string;
-  window.open(blobUrl, '_blank');
+  if (tab) {
+    tab.location.href = blobUrl;
+  } else {
+    window.open(blobUrl, '_blank');
+  }
 }
 
 function orgNameFallback(
