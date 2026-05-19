@@ -68,3 +68,10 @@ export type AddVersionInput = z.infer<typeof addVersionSchema>
 export type UpdateStatusInput = z.infer<typeof updateStatusSchema>
 export type InstallmentInput = z.infer<typeof installmentInputSchema>
 export type AcceptQuoteInput = z.infer<typeof acceptQuoteSchema>
+
+export const updateClausesSchema = z.object({
+  clauseIds: z.array(z.string()).default([]),
+  customClausesText: z.string().optional(),
+})
+
+export type UpdateClausesInput = z.infer<typeof updateClausesSchema>
