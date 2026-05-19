@@ -9,6 +9,7 @@ import {
   duplicateQuote,
   hardDeleteQuote,
   updateQuoteName,
+  updateClauses,
 } from './quotes.service'
 import {
   createQuoteSchema,
@@ -16,6 +17,7 @@ import {
   updateStatusSchema,
   acceptQuoteSchema,
   updateQuoteNameSchema,
+  updateClausesSchema,
 } from './quotes.types'
 import { AuthenticatedRequest } from '../auth/auth.types'
 
@@ -114,6 +116,17 @@ export async function handleUpdateQuoteName(req: Request, res: Response, next: N
     const parsed = updateQuoteNameSchema.safeParse(req.body)
     if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
     const result = await updateQuoteName(req.params.id as string, organizationId!, parsed.data)
+    if ('error' in result) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
+    res.json(result.quote)
+  } catch (err) { next(err) }
+}
+
+export async function handleUpdateQuoteClauses(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { organizationId } = (req as AuthenticatedRequest).user
+    const parsed = updateClausesSchema.safeParse(req.body)
+    if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
+    const result = await updateClauses(req.params.id as string, organizationId!, parsed.data)
     if ('error' in result) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
     res.json(result.quote)
   } catch (err) { next(err) }
