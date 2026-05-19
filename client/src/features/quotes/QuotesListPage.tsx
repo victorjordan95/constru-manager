@@ -244,10 +244,6 @@ export function QuotesListPage() {
               const showStatusActions = canShowStatusActions(q.status)
               const isMutating = updateStatusMutation.isPending
               const showAccept = showStatusActions && Boolean(q.activeVersion)
-              const showReject = showStatusActions && q.status !== 'REJECTED'
-              const showNoResponse = showStatusActions && q.status !== 'NO_RESPONSE'
-              const showExpired = showStatusActions && q.status !== 'EXPIRED'
-              const showDuplicate = user?.role === 'ADMIN' || user?.role === 'SALES'
 
               return (
                 <tr key={q.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>

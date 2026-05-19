@@ -31,6 +31,7 @@ export function QuoteDetailPage() {
   }
 
   function handleShareWhatsApp() {
+    if (!quote) return
     const title = quote.name ?? quote.client.name
     const message =
       `Olá ${quote.client.name}, segue o orçamento ` +
