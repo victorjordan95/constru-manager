@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { EditClausesModal } from './EditClausesModal'
 import { Link, useParams, useNavigate } from '@tanstack/react-router'
 import { useQuote, useUpdateStatus, useDuplicateQuote } from './hooks'
 import { generateQuotePDF } from './QuotePDF'
@@ -18,6 +19,8 @@ export function QuoteDetailPage() {
   usePageTitle(quote ? `Orçamento #${quote.quoteNumber}` : 'Orçamento')
   const { data: currentOrg } = useCurrentOrganization()
   const [showAcceptModal, setShowAcceptModal] = useState(false)
+  const [showEditClauses, setShowEditClauses] = useState(false)
+  const [clausesExpanded, setClausesExpanded] = useState(false)
   const [stockWarnings, setStockWarnings] = useState<StockWarning[]>([])
   const updateStatusMutation = useUpdateStatus()
   const navigate = useNavigate()
@@ -299,6 +302,63 @@ export function QuoteDetailPage() {
         </div>
       )}
 
+      {/* Clauses */}
+      <div style={{ marginTop: 'var(--space-3)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, overflow: 'visible' }}>
+        <div
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--space-2)', background: 'var(--color-primary-bg)', cursor: 'pointer', borderRadius: clausesExpanded ? '8px 8px 0 0' : 8 }}
+          onClick={() => setClausesExpanded((v) => !v)}
+        >
+          <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--color-primary)' }}>
+            Cláusulas{quote.selectedClauses.length > 0 ? ` (${quote.selectedClauses.length})` : ''}
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
+              <button
+                onClick={(e) => { e.stopPropagation(); setShowEditClauses(true) }}
+                style={{ fontSize: '0.8rem', padding: '3px 10px', borderRadius: 4, border: '1px solid var(--color-primary)', background: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600 }}
+              >
+                Editar
+              </button>
+            )}
+            <span style={{ fontSize: '0.8rem', color: 'var(--color-neutral-500)', userSelect: 'none' }}>
+              {clausesExpanded ? '▲' : '▼'}
+            </span>
+          </div>
+        </div>
+
+        {clausesExpanded && (
+          <div style={{ padding: 'var(--space-2)', display: 'flex', flexDirection: 'column', gap: 12, borderTop: '1px solid var(--color-neutral-300)' }}>
+            {quote.selectedClauses.length === 0 && !quote.customClausesText && (
+              <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-500)', margin: 0 }}>
+                Nenhuma cláusula selecionada.
+              </p>
+            )}
+            {[...quote.selectedClauses]
+              .sort((a, b) => a.clause.order - b.clause.order)
+              .map((sc) => (
+                <div key={sc.id}>
+                  <p style={{ margin: '0 0 2px', fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-800)' }}>
+                    {sc.clause.order}. {sc.clause.title}
+                  </p>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                    {sc.clause.body}
+                  </p>
+                </div>
+              ))}
+            {quote.customClausesText && (
+              <div style={{ borderTop: '1px solid var(--color-neutral-200)', paddingTop: 10 }}>
+                <p style={{ margin: '0 0 4px', fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-800)' }}>
+                  Disposições adicionais
+                </p>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                  {quote.customClausesText}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Sale info */}
       {quote.sale && (
         <div
@@ -360,6 +420,12 @@ export function QuoteDetailPage() {
             setShowAcceptModal(false)
             setStockWarnings(warnings)
           }}
+        />
+      )}
+      {showEditClauses && (
+        <EditClausesModal
+          quote={quote}
+          onClose={() => setShowEditClauses(false)}
         />
       )}
     </div>
