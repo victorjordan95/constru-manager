@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
+import pkg from './package.json'
 
 // NOTE: @prerenderer/rollup-plugin is incompatible with Vite 8/Rolldown
 // (Rolldown does not include HTML in the generateBundle object).
@@ -10,6 +11,9 @@ import { resolve } from 'path'
 
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),

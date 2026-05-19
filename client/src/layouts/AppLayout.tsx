@@ -180,9 +180,12 @@ export function AppLayout() {
             )}
           </ul>
 
-          {/* Footer: role + logout */}
+          {/* Footer: role + version + logout */}
           <div style={{ borderTop: '1px solid rgba(255,255,255,0.15)', paddingTop: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
-            <p style={{ fontSize: '0.72rem', marginBottom: 6, opacity: 0.5, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{user?.role}</p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <p style={{ fontSize: '0.72rem', margin: 0, opacity: 0.5, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{user?.role}</p>
+              <span style={{ fontSize: '0.68rem', opacity: 0.35, letterSpacing: '0.03em' }}>v{__APP_VERSION__}</span>
+            </div>
             <button
               onClick={() => void handleLogout()}
               style={{ background: 'none', border: '1px solid rgba(255,255,255,0.3)', color: 'var(--color-surface)', padding: '6px var(--space-1)', borderRadius: 4, cursor: 'pointer', width: '100%', fontSize: '0.875rem', opacity: 0.8 }}
