@@ -159,3 +159,8 @@ export interface AcceptQuoteResponse {
   quote: Quote
   stockWarnings: StockWarning[]
 }
+
+export interface UpdateClausesPayload {
+  clauseIds: string[]
+  customClausesText?: string
+}

@@ -9,12 +9,14 @@ import {
   duplicateQuote,
   deleteQuote,
   updateQuoteName,
+  updateQuoteClauses,
 } from './api'
 import type {
   CreateQuotePayload,
   AddVersionPayload,
   UpdateStatusPayload,
   AcceptQuotePayload,
+  UpdateClausesPayload,
 } from './types'
 
 
@@ -96,5 +98,16 @@ export function useUpdateQuoteName() {
   return useMutation({
     mutationFn: ({ id, name }: { id: string; name: string | null }) => updateQuoteName(id, name),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['quotes'] }) },
+  })
+}
+
+export function useUpdateQuoteClauses() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateClausesPayload }) =>
+      updateQuoteClauses(id, payload),
+    onSuccess: (_data, { id }) => {
+      void qc.invalidateQueries({ queryKey: ['quotes', id] })
+    },
   })
 }

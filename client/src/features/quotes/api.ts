@@ -7,6 +7,7 @@ import type {
   UpdateStatusPayload,
   AcceptQuotePayload,
   AcceptQuoteResponse,
+  UpdateClausesPayload,
 } from './types'
 
 export async function listQuotes(): Promise<QuoteListItem[]> {
@@ -50,5 +51,10 @@ export async function deleteQuote(id: string): Promise<void> {
 
 export async function updateQuoteName(id: string, name: string | null): Promise<{ id: string; name: string | null }> {
   const { data } = await api.patch<{ id: string; name: string | null }>(`/quotes/${id}/name`, { name })
+  return data
+}
+
+export async function updateQuoteClauses(id: string, payload: UpdateClausesPayload): Promise<Quote> {
+  const { data } = await api.put<Quote>(`/quotes/${id}/clauses`, payload)
   return data
 }
