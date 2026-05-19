@@ -17,6 +17,7 @@ export function createFixedExpense(data: CreateFixedExpenseInput & { organizatio
       amount: data.amount,
       dueDay: data.dueDay,
       category: data.category ?? null,
+      endsAt: data.endsAt ? new Date(data.endsAt) : null,
       organizationId: data.organizationId,
     },
   });
@@ -31,6 +32,7 @@ export async function updateFixedExpense(id: string, organizationId: string, dat
         ...(data.amount !== undefined && { amount: data.amount }),
         ...(data.dueDay !== undefined && { dueDay: data.dueDay }),
         ...(data.category !== undefined && { category: data.category }),
+        ...(data.endsAt !== undefined && { endsAt: data.endsAt ? new Date(data.endsAt) : null }),
       },
     });
   } catch (err) {

@@ -38,6 +38,10 @@ export async function getFinanceSummary(month: number, year: number, organizatio
 
   const activeExpenses = await prisma.fixedExpense.findMany({ where: { isActive: true, organizationId } });
   for (const expense of activeExpenses) {
+    if (expense.endsAt && expense.endsAt < monthStart) {
+      await prisma.fixedExpense.update({ where: { id: expense.id }, data: { isActive: false } });
+      continue;
+    }
     await prisma.fixedExpenseLog.upsert({
       where: { fixedExpenseId_month_year: { fixedExpenseId: expense.id, month, year } },
       create: { fixedExpenseId: expense.id, month, year, status: 'PENDING' },
@@ -267,6 +271,10 @@ export async function getDRE(month: number, year: number, organizationId: string
 
   const activeExpenses = await prisma.fixedExpense.findMany({ where: { isActive: true, organizationId } });
   for (const expense of activeExpenses) {
+    if (expense.endsAt && expense.endsAt < monthStart) {
+      await prisma.fixedExpense.update({ where: { id: expense.id }, data: { isActive: false } });
+      continue;
+    }
     await prisma.fixedExpenseLog.upsert({
       where: { fixedExpenseId_month_year: { fixedExpenseId: expense.id, month, year } },
       create: { fixedExpenseId: expense.id, month, year, status: 'PENDING' },
