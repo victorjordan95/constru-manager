@@ -15,6 +15,7 @@ export const envSchema = z.object({
   STRIPE_PRICE_ID: z.string().min(1),
   STRIPE_WEBHOOK_SECRET: z.string().min(32),
   FRONTEND_URL: z.string().url(),
+  RESEND_API_KEY: z.string().min(1),
 });
 
 export type Env = z.infer<typeof envSchema>;

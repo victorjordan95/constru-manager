@@ -87,6 +87,7 @@ model User {
   createdAt      DateTime      @default(now())
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id])
+  passwordResetTokens PasswordResetToken[]
 }
 
 model Client {
@@ -313,4 +314,14 @@ model QuoteSelectedClause {
 
   @@unique([quoteId, clauseId])
   @@index([clauseId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 }
