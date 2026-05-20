@@ -19,3 +19,15 @@ export async function login(
 export async function logout(): Promise<void> {
   await api.post('/auth/logout')
 }
+
+export async function forgotPassword(email: string): Promise<void> {
+  await axios.post(`${config.apiBaseUrl}/auth/forgot-password`, { email })
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  await axios.post(`${config.apiBaseUrl}/auth/reset-password`, { token, newPassword })
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await api.patch('/auth/change-password', { currentPassword, newPassword })
+}

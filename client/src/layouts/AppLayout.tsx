@@ -27,6 +27,7 @@ const icons = {
   expenses:     'M2 17 12 2l10 15H2zM12 12v4M12 17v.01',
   settings:     'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
   orgs:         'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10',
+  account:      'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
 }
 
 // ── NavItem ──────────────────────────────────────────────────────────────────
@@ -180,8 +181,11 @@ export function AppLayout() {
             )}
           </ul>
 
-          {/* Footer: role + version + logout */}
+          {/* Footer: account + role + version + logout */}
           <div style={{ borderTop: '1px solid rgba(255,255,255,0.15)', paddingTop: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
+            <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 var(--space-1) 0', display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <NavItem to="/account" label="Minha conta" iconPath={icons.account} onClick={close} currentPath={path} />
+            </ul>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <p style={{ fontSize: '0.72rem', margin: 0, opacity: 0.5, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{user?.role}</p>
               <span style={{ fontSize: '0.68rem', opacity: 0.35, letterSpacing: '0.03em' }}>v{__APP_VERSION__}</span>

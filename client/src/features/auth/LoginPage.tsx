@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch, Link } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/authStore'
 import { decodeToken } from '@/lib/jwt'
 import { login } from './api'
@@ -162,6 +162,14 @@ export function LoginPage() {
             </button>
           </div>
         </label>
+        <div style={{ textAlign: 'right' }}>
+          <Link
+            to="/forgot-password"
+            style={{ fontSize: '0.8125rem', color: 'var(--color-primary)' }}
+          >
+            Esqueceu sua senha?
+          </Link>
+        </div>
         <button
           type="submit"
           disabled={loading}

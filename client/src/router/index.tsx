@@ -5,6 +5,9 @@ import { useAuthStore } from '@/stores/authStore'
 import { decodeToken, isTokenExpired } from '@/lib/jwt'
 import { AppLayout } from '@/layouts/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
+import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
 import { ClientsListPage } from '@/features/clients/ClientsListPage'
 import { ClientFormPage } from '@/features/clients/ClientFormPage'
 import { ProductsListPage } from '@/features/products/ProductsListPage'
@@ -38,6 +41,27 @@ const loginRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { registered?: boolean } => ({
     registered: search.registered === 'true' ? true : undefined,
   }),
+})
+
+const forgotPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/forgot-password',
+  component: ForgotPasswordPage,
+})
+
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-password',
+  component: ResetPasswordPage,
+  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
+    token: typeof search.token === 'string' ? search.token : undefined,
+  }),
+})
+
+const accountRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/account',
+  component: ChangePasswordPage,
 })
 
 const landingRoute = createRoute({
@@ -258,6 +282,8 @@ const clausesRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  forgotPasswordRoute,
+  resetPasswordRoute,
   landingRoute,
   signupRoute,
   subscriptionRequiredRoute,
@@ -286,6 +312,7 @@ const routeTree = rootRoute.addChildren([
     organizationsRoute,
     settingsRoute,
     clausesRoute,
+    accountRoute,
   ]),
 ])
 
