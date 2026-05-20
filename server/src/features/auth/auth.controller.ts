@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
@@ -11,6 +12,7 @@ import {
   isRefreshTokenBlacklisted,
 } from './auth.service';
 import { AuthenticatedRequest } from './auth.types';
+import { sendPasswordResetEmail } from '../../lib/email';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -22,6 +24,20 @@ const COOKIE_OPTIONS = {
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+});
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email(),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  newPassword: z.string().min(8),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8),
 });
 
 const registerSchema = z.object({
@@ -171,6 +187,105 @@ export async function register(
     });
 
     res.status(201).json(user);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function forgotPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const parsed = forgotPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' });
+      return;
+    }
+
+    const { email } = parsed.data;
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    // Always return 200 — never reveal whether email exists
+    if (!user || !user.isActive) {
+      res.json({ message: 'If that email is registered, you will receive a reset link.' });
+      return;
+    }
+
+    // Invalidate any pending tokens for this user
+    await prisma.passwordResetToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+
+    const token = crypto.randomBytes(32).toString('hex');
+    await prisma.passwordResetToken.create({
+      data: {
+        token,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+
+    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+    await sendPasswordResetEmail(email, resetLink);
+
+    res.json({ message: 'If that email is registered, you will receive a reset link.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resetPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const parsed = resetPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' });
+      return;
+    }
+
+    const { token, newPassword } = parsed.data;
+    const resetToken = await prisma.passwordResetToken.findUnique({ where: { token } });
+
+    if (!resetToken || resetToken.usedAt !== null || resetToken.expiresAt < new Date()) {
+      res.status(400).json({ error: 'Invalid or expired token', code: 'INVALID_TOKEN' });
+      return;
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await prisma.user.update({ where: { id: resetToken.userId }, data: { passwordHash } });
+    await prisma.passwordResetToken.update({ where: { id: resetToken.id }, data: { usedAt: new Date() } });
+
+    res.json({ message: 'Password reset successfully.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function changePassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const parsed = changePasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' });
+      return;
+    }
+
+    const { currentPassword, newPassword } = parsed.data;
+    const { userId } = (req as AuthenticatedRequest).user;
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      res.status(404).json({ error: 'User not found', code: 'NOT_FOUND' });
+      return;
+    }
+
+    const isValid = await verifyPassword(currentPassword, user.passwordHash);
+    if (!isValid) {
+      res.status(400).json({ error: 'Current password is incorrect', code: 'INVALID_CURRENT_PASSWORD' });
+      return;
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+
+    res.json({ message: 'Password changed successfully.' });
   } catch (err) {
     next(err);
   }
