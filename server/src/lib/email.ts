@@ -5,7 +5,7 @@ const resend = new Resend(env.RESEND_API_KEY);
 
 export async function sendPasswordResetEmail(to: string, resetLink: string): Promise<void> {
   await resend.emails.send({
-    from: 'Cantrus <noreply@cantrus.com.br>',
+    from: env.EMAIL_FROM,
     to,
     subject: 'Redefinição de senha',
     html: `

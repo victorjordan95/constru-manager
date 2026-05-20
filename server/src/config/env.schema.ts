@@ -16,6 +16,7 @@ export const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().min(32),
   FRONTEND_URL: z.string().url(),
   RESEND_API_KEY: z.string().min(1),
+  EMAIL_FROM: z.string().default('Cantrus <onboarding@resend.dev>'),
 });
 
 export type Env = z.infer<typeof envSchema>;
