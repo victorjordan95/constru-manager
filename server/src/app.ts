@@ -15,6 +15,7 @@ import { usersRouter } from './features/users/users.routes';
 import { organizationsRouter } from './features/organizations/organizations.routes';
 import { clausesRouter } from './features/clauses/clauses.routes';
 import { billingRouter } from './features/billing/billing.routes';
+import { publicRouter } from './features/public/public.routes';
 import { errorHandler } from './middlewares/errorHandler';
 import { requireActiveSubscription } from './middlewares/requireActiveSubscription';
 import { authenticate } from './middlewares/authenticate';
@@ -40,6 +41,7 @@ app.use(express.json());
 // Routes
 app.use('/health', healthRouter);
 app.use('/auth', authRouter);
+app.use('/public', publicRouter);
 app.use('/clients', authenticate, activeSubCheck, clientsRouter);
 app.use('/products', authenticate, activeSubCheck, productsRouter);
 app.use('/kits', authenticate, activeSubCheck, kitsRouter);
