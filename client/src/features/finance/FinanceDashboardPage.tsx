@@ -379,9 +379,15 @@ export function FinanceDashboardPage() {
           <tbody>
             {data.expenseLogs.map((log, i) => (
               <tr key={log.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td style={{ padding: '8px 12px' }}>{log.fixedExpenseName}</td>
+                <td style={{ padding: '8px 12px' }}>{log.expenseName}</td>
                 <td style={{ padding: '8px 12px', color: 'var(--color-neutral-600)' }}>{log.category ?? '—'}</td>
-                <td style={{ padding: '8px 12px' }}>Dia {log.dueDay}</td>
+                <td style={{ padding: '8px 12px' }}>
+                  {log.isRecurring
+                    ? `Dia ${log.dueDay ?? '—'}`
+                    : log.dueDate
+                      ? new Date(log.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')
+                      : '—'}
+                </td>
                 <td style={{ padding: '8px 12px' }}>{formatCurrency(log.amount)}</td>
                 <td style={{ padding: '8px 12px' }}>
                   <span style={{ color: STATUS_COLOR[log.status], fontWeight: 600, fontSize: '0.85rem' }}>

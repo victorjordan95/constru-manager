@@ -9,9 +9,11 @@ export interface InstallmentSummaryItem {
 
 export interface ExpenseLogSummaryItem {
   id: string;
-  fixedExpenseName: string;
+  expenseName: string;
   category: string | null;
-  dueDay: number;
+  dueDay: number | null;
+  dueDate: string | null;
+  isRecurring: boolean;
   amount: number;
   status: 'PENDING' | 'PAID';
 }
