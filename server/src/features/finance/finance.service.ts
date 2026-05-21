@@ -36,15 +36,20 @@ export async function getFinanceSummary(month: number, year: number, organizatio
   const monthStart = new Date(year, month - 1, 1);
   const monthEnd = new Date(year, month, 1);
 
-  const activeExpenses = await prisma.fixedExpense.findMany({ where: { isActive: true, organizationId } });
+  const activeExpenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
   for (const expense of activeExpenses) {
     if (expense.endsAt && expense.endsAt < monthStart) {
-      await prisma.fixedExpense.update({ where: { id: expense.id }, data: { isActive: false } });
+      await prisma.expense.update({ where: { id: expense.id }, data: { isActive: false } });
       continue;
     }
-    await prisma.fixedExpenseLog.upsert({
-      where: { fixedExpenseId_month_year: { fixedExpenseId: expense.id, month, year } },
-      create: { fixedExpenseId: expense.id, month, year, status: 'PENDING' },
+    if (!expense.isRecurring) {
+      if (!expense.dueDate) continue;
+      const d = expense.dueDate;
+      if (d.getFullYear() !== year || d.getMonth() + 1 !== month) continue;
+    }
+    await prisma.expenseLog.upsert({
+      where: { expenseId_month_year: { expenseId: expense.id, month, year } },
+      create: { expenseId: expense.id, month, year, status: 'PENDING' },
       update: {},
     });
   }
@@ -54,7 +59,7 @@ export async function getFinanceSummary(month: number, year: number, organizatio
     where: {
       OR: [
         { installment: { sale: { quote: { organizationId } } } },
-        { fixedExpenseLog: { fixedExpense: { organizationId } } },
+        { expenseLog: { expense: { organizationId } } },
       ],
     },
     select: { type: true, amount: true },
@@ -69,21 +74,21 @@ export async function getFinanceSummary(month: number, year: number, organizatio
     orderBy: { dueDate: 'asc' },
   });
 
-  const expenseLogs = await prisma.fixedExpenseLog.findMany({
-    where: { month, year, fixedExpense: { organizationId, isActive: true } },
-    include: { fixedExpense: { select: { name: true, category: true, dueDay: true, amount: true } } },
-    orderBy: { fixedExpense: { dueDay: 'asc' } },
+  const expenseLogs = await prisma.expenseLog.findMany({
+    where: { month, year, expense: { organizationId, isActive: true } },
+    include: { expense: { select: { name: true, category: true, dueDay: true, dueDate: true, isRecurring: true, amount: true } } },
+    orderBy: [{ expense: { dueDay: { sort: 'asc', nulls: 'last' } } }],
   });
 
   const incoming = installments.filter((i) => i.status !== 'PAID').reduce((s, i) => s + i.amount, 0);
-  const outgoing = expenseLogs.filter((l) => l.status === 'PENDING').reduce((s, l) => s + l.fixedExpense.amount, 0);
+  const outgoing = expenseLogs.filter((l) => l.status === 'PENDING').reduce((s, l) => s + l.expense.amount, 0);
 
   const monthTransactions = await prisma.cashTransaction.findMany({
     where: {
       date: { gte: monthStart, lt: monthEnd },
       OR: [
         { installment: { sale: { quote: { organizationId } } } },
-        { fixedExpenseLog: { fixedExpense: { organizationId } } },
+        { expenseLog: { expense: { organizationId } } },
       ],
     },
     select: { type: true, amount: true },
@@ -109,10 +114,12 @@ export async function getFinanceSummary(month: number, year: number, organizatio
     })),
     expenseLogs: expenseLogs.map((l) => ({
       id: l.id,
-      fixedExpenseName: l.fixedExpense.name,
-      category: l.fixedExpense.category,
-      dueDay: l.fixedExpense.dueDay,
-      amount: l.fixedExpense.amount,
+      expenseName: l.expense.name,
+      category: l.expense.category,
+      dueDay: l.expense.dueDay ?? null,
+      dueDate: l.expense.dueDate ? l.expense.dueDate.toISOString().slice(0, 10) : null,
+      isRecurring: l.expense.isRecurring,
+      amount: l.expense.amount,
       status: l.status,
     })),
   };
@@ -167,7 +174,7 @@ export async function getCashflow(months: number, organizationId: string) {
         date: { gte: start, lt: end },
         OR: [
           { installment: { sale: { quote: { organizationId } } } },
-          { fixedExpenseLog: { fixedExpense: { organizationId } } },
+          { expenseLog: { expense: { organizationId } } },
         ],
       },
       select: { type: true, amount: true },
@@ -237,29 +244,29 @@ export async function getUpcomingInstallments(organizationId: string) {
 // ─── Pay expense log ──────────────────────────────────────────────────────────
 
 export async function payExpenseLog(id: string, organizationId: string) {
-  const log = await prisma.fixedExpenseLog.findFirst({
-    where: { id, fixedExpense: { organizationId } },
-    include: { fixedExpense: { select: { name: true, amount: true } } },
+  const log = await prisma.expenseLog.findFirst({
+    where: { id, expense: { organizationId } },
+    include: { expense: { select: { name: true, amount: true } } },
   });
   if (!log) return { error: 'NOT_FOUND' as const };
   if (log.status === 'PAID') return { error: 'ALREADY_PAID' as const };
 
   const now = new Date();
   await prisma.$transaction(async (tx) => {
-    await tx.fixedExpenseLog.update({ where: { id }, data: { status: 'PAID', paidAt: now } });
+    await tx.expenseLog.update({ where: { id }, data: { status: 'PAID', paidAt: now } });
     await tx.cashTransaction.create({
       data: {
         type: 'EXPENSE',
-        amount: log.fixedExpense.amount,
+        amount: log.expense.amount,
         date: now,
         origin: 'FIXED_EXPENSE',
-        description: log.fixedExpense.name,
-        fixedExpenseLogId: id,
+        description: log.expense.name,
+        expenseLogId: id,
       },
     });
   });
 
-  const updated = await prisma.fixedExpenseLog.findUnique({ where: { id } });
+  const updated = await prisma.expenseLog.findUnique({ where: { id } });
   return { log: updated };
 }
 
@@ -269,15 +276,20 @@ export async function getDRE(month: number, year: number, organizationId: string
   const monthStart = new Date(year, month - 1, 1);
   const monthEnd   = new Date(year, month,     1);
 
-  const activeExpenses = await prisma.fixedExpense.findMany({ where: { isActive: true, organizationId } });
+  const activeExpenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
   for (const expense of activeExpenses) {
     if (expense.endsAt && expense.endsAt < monthStart) {
-      await prisma.fixedExpense.update({ where: { id: expense.id }, data: { isActive: false } });
+      await prisma.expense.update({ where: { id: expense.id }, data: { isActive: false } });
       continue;
     }
-    await prisma.fixedExpenseLog.upsert({
-      where: { fixedExpenseId_month_year: { fixedExpenseId: expense.id, month, year } },
-      create: { fixedExpenseId: expense.id, month, year, status: 'PENDING' },
+    if (!expense.isRecurring) {
+      if (!expense.dueDate) continue;
+      const d = expense.dueDate;
+      if (d.getFullYear() !== year || d.getMonth() + 1 !== month) continue;
+    }
+    await prisma.expenseLog.upsert({
+      where: { expenseId_month_year: { expenseId: expense.id, month, year } },
+      create: { expenseId: expense.id, month, year, status: 'PENDING' },
       update: {},
     });
   }
@@ -287,9 +299,9 @@ export async function getDRE(month: number, year: number, organizationId: string
       where: { dueDate: { gte: monthStart, lt: monthEnd }, status: { not: 'PAID' }, sale: { quote: { organizationId } } },
       select: { amount: true },
     }),
-    prisma.fixedExpenseLog.findMany({
-      where: { month, year, status: 'PENDING', fixedExpense: { organizationId, isActive: true } },
-      include: { fixedExpense: { select: { amount: true, category: true } } },
+    prisma.expenseLog.findMany({
+      where: { month, year, status: 'PENDING', expense: { organizationId, isActive: true } },
+      include: { expense: { select: { amount: true, category: true } } },
     }),
     prisma.cashTransaction.findMany({
       where: {
@@ -303,28 +315,28 @@ export async function getDRE(month: number, year: number, organizationId: string
       where: {
         type: 'EXPENSE',
         date: { gte: monthStart, lt: monthEnd },
-        fixedExpenseLog: { fixedExpense: { organizationId } },
+        expenseLog: { expense: { organizationId } },
       },
       include: {
-        fixedExpenseLog: { include: { fixedExpense: { select: { category: true } } } },
+        expenseLog: { include: { expense: { select: { category: true } } } },
       },
     }),
   ]);
 
   const receitaPrevista  = installments.reduce((s, i) => s + i.amount, 0);
-  const despesaPrevista  = expenseLogs.reduce((s, l) => s + l.fixedExpense.amount, 0);
+  const despesaPrevista  = expenseLogs.reduce((s, l) => s + l.expense.amount, 0);
   const receitaRealizada = incomeTransactions.reduce((s, t) => s + t.amount, 0);
   const despesaRealizada = expenseTransactions.reduce((s, t) => s + t.amount, 0);
 
   const prevMap = new Map<string | null, number>();
   for (const log of expenseLogs) {
-    const cat = log.fixedExpense.category ?? null;
-    prevMap.set(cat, (prevMap.get(cat) ?? 0) + log.fixedExpense.amount);
+    const cat = log.expense.category ?? null;
+    prevMap.set(cat, (prevMap.get(cat) ?? 0) + log.expense.amount);
   }
 
   const realMap = new Map<string | null, number>();
   for (const tx of expenseTransactions) {
-    const cat = tx.fixedExpenseLog?.fixedExpense.category ?? null;
+    const cat = tx.expenseLog?.expense.category ?? null;
     realMap.set(cat, (realMap.get(cat) ?? 0) + tx.amount);
   }
 
