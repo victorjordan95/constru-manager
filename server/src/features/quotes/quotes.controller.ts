@@ -10,6 +10,7 @@ import {
   hardDeleteQuote,
   updateQuoteName,
   updateClauses,
+  shareQuote,
 } from './quotes.service'
 import {
   createQuoteSchema,
@@ -129,5 +130,14 @@ export async function handleUpdateQuoteClauses(req: Request, res: Response, next
     const result = await updateClauses(req.params.id as string, organizationId!, parsed.data)
     if ('error' in result) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
     res.json(result.quote)
+  } catch (err) { next(err) }
+}
+
+export async function handleShareQuote(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { organizationId } = (req as AuthenticatedRequest).user
+    const result = await shareQuote(req.params.id as string, organizationId!)
+    if ('error' in result) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
+    res.json(result)
   } catch (err) { next(err) }
 }

@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { prisma } from '../../lib/prisma'
 import {
   CreateQuoteInput,
@@ -43,7 +44,7 @@ const quoteVersionInclude = {
 } as const
 
 const quoteDetailInclude = {
-  client: { select: { id: true, name: true } },
+  client: { select: { id: true, name: true, phone: true } },
   activeVersion: { include: quoteVersionInclude },
   versions: {
     include: quoteVersionInclude,
@@ -764,4 +765,19 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
   }
 
   return { quote: updatedQuote, stockWarnings }
+}
+
+export async function shareQuote(id: string, organizationId: string) {
+  const quote = await prisma.quote.findFirst({
+    where: { id, organizationId, isActive: true },
+    select: { id: true, publicToken: true },
+  })
+  if (!quote) return { error: 'NOT_FOUND' as const }
+
+  const token = quote.publicToken ?? crypto.randomUUID()
+  if (!quote.publicToken) {
+    await prisma.quote.update({ where: { id }, data: { publicToken: token } })
+  }
+
+  return { publicToken: token }
 }
