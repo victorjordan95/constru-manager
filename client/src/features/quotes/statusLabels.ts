@@ -3,6 +3,7 @@ import type { QuoteStatus } from './types'
 export const STATUS_LABEL: Record<QuoteStatus, string> = {
   DRAFT: 'Rascunho',
   PENDING_REVIEW: 'Em Análise',
+  CLIENT_ACCEPTED: 'Aceito pelo Cliente',
   ACCEPTED: 'Aceito',
   REJECTED: 'Rejeitado',
   NO_RESPONSE: 'Sem Retorno',
@@ -12,6 +13,7 @@ export const STATUS_LABEL: Record<QuoteStatus, string> = {
 export const STATUS_COLOR: Record<QuoteStatus, { bg: string; text: string }> = {
   DRAFT: { bg: 'var(--color-neutral-100)', text: 'var(--color-neutral-600)' },
   PENDING_REVIEW: { bg: 'var(--color-warning-bg)', text: 'var(--color-warning)' },
+  CLIENT_ACCEPTED: { bg: '#E8F5E9', text: '#2E7D32' },
   ACCEPTED: { bg: 'var(--color-success-bg)', text: 'var(--color-success)' },
   REJECTED: { bg: 'var(--color-danger-bg)', text: 'var(--color-danger)' },
   NO_RESPONSE: { bg: 'var(--color-neutral-300)', text: 'var(--color-neutral-600)' },

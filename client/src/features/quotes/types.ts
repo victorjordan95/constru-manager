@@ -1,6 +1,7 @@
 export type QuoteStatus =
   | 'DRAFT'
   | 'PENDING_REVIEW'
+  | 'CLIENT_ACCEPTED'
   | 'ACCEPTED'
   | 'REJECTED'
   | 'NO_RESPONSE'
@@ -88,7 +89,8 @@ export interface Quote {
   status: QuoteStatus
   createdAt: string
   updatedAt: string
-  client: { id: string; name: string }
+  publicToken: string | null
+  client: { id: string; name: string; phone: string | null }
   activeVersion: QuoteVersion | null
   versions: QuoteVersion[]
   sale: Sale | null
@@ -135,7 +137,7 @@ export interface AddVersionPayload {
 }
 
 export interface UpdateStatusPayload {
-  status: Exclude<QuoteStatus, 'DRAFT' | 'ACCEPTED'>
+  status: Exclude<QuoteStatus, 'DRAFT' | 'ACCEPTED' | 'CLIENT_ACCEPTED'>
 }
 
 
@@ -166,4 +168,8 @@ export interface AcceptQuoteResponse {
 export interface UpdateClausesPayload {
   clauseIds: string[]
   customClausesText?: string
+}
+
+export interface ShareQuoteResponse {
+  publicToken: string
 }
