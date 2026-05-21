@@ -72,7 +72,7 @@ model Organization {
   products        Product[]
   kits            Kit[]
   quotes          Quote[]
-  fixedExpenses   FixedExpense[]
+  expenses        Expense[]
   financeSettings FinanceSettings?
   clauses         Clause[]
 
@@ -245,34 +245,39 @@ model CashTransaction {
   description       String?
   installmentId     String?          @unique
   installment       Installment?     @relation(fields: [installmentId], references: [id])
-  fixedExpenseLogId String?          @unique
-  fixedExpenseLog   FixedExpenseLog? @relation(fields: [fixedExpenseLogId], references: [id])
+  expenseLogId   String?     @unique @map("fixedExpenseLogId")
+  expenseLog     ExpenseLog? @relation(fields: [expenseLogId], references: [id])
 }
 
-model FixedExpense {
-  id             String            @id @default(cuid())
+model Expense {
+  id             String       @id @default(cuid())
   name           String
   amount         Int
-  dueDay         Int
+  isRecurring    Boolean      @default(true)
+  dueDay         Int?
+  dueDate        DateTime?
   category       String?
-  isActive       Boolean           @default(true)
+  isActive       Boolean      @default(true)
   endsAt         DateTime?
   organizationId String
-  organization   Organization      @relation(fields: [organizationId], references: [id])
-  logs           FixedExpenseLog[]
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  logs           ExpenseLog[]
+
+  @@map("FixedExpense")
 }
 
-model FixedExpenseLog {
-  id             String           @id @default(cuid())
-  fixedExpense   FixedExpense     @relation(fields: [fixedExpenseId], references: [id])
-  fixedExpenseId String
-  month          Int
-  year           Int
-  status         ExpenseLogStatus @default(PENDING)
-  paidAt         DateTime?
-  transaction    CashTransaction?
+model ExpenseLog {
+  id          String           @id @default(cuid())
+  expense     Expense          @relation(fields: [expenseId], references: [id])
+  expenseId   String           @map("fixedExpenseId")
+  month       Int
+  year        Int
+  status      ExpenseLogStatus @default(PENDING)
+  paidAt      DateTime?
+  transaction CashTransaction?
 
-  @@unique([fixedExpenseId, month, year])
+  @@unique([expenseId, month, year], map: "FixedExpenseLog_fixedExpenseId_month_year_key")
+  @@map("FixedExpenseLog")
 }
 
 model StockMovement {
