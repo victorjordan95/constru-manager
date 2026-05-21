@@ -163,7 +163,7 @@ export function AppLayout() {
                   <NavItem to="/dre" label="DRE" iconPath={icons.dre} onClick={close} currentPath={path} />
                 )}
                 {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
-                  <NavItem to="/fixed-expenses" label="Despesas Fixas" iconPath={icons.expenses} onClick={close} currentPath={path} />
+                  <NavItem to="/expenses" label="Despesas" iconPath={icons.expenses} onClick={close} currentPath={path} />
                 )}
 
                 {/* Administração */}

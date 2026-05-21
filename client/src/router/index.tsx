@@ -18,8 +18,8 @@ import { QuotesListPage } from '@/features/quotes/QuotesListPage'
 import { QuoteFormPage } from '@/features/quotes/QuoteFormPage'
 import { QuoteDetailPage } from '@/features/quotes/QuoteDetailPage'
 import { QuoteVersionFormPage } from '@/features/quotes/QuoteVersionFormPage'
-import { FixedExpensesListPage } from '@/features/fixed-expenses/FixedExpensesListPage'
-import { FixedExpenseFormPage } from '@/features/fixed-expenses/FixedExpenseFormPage'
+import { ExpensesListPage } from '@/features/expenses/ExpensesListPage'
+import { ExpenseFormPage } from '@/features/expenses/ExpenseFormPage'
 import { FinanceDashboardPage } from '@/features/finance/FinanceDashboardPage'
 import { DrePage } from '@/features/finance/DrePage'
 import { UsersListPage } from '@/features/users/UsersListPage'
@@ -201,22 +201,22 @@ const quoteAddVersionRoute = createRoute({
   component: QuoteVersionFormPage,
 })
 
-const fixedExpensesRoute = createRoute({
+const expensesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
-  path: '/fixed-expenses',
-  component: FixedExpensesListPage,
+  path: '/expenses',
+  component: ExpensesListPage,
 })
 
-const fixedExpenseCreateRoute = createRoute({
+const expenseCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
-  path: '/fixed-expenses/new',
-  component: FixedExpenseFormPage,
+  path: '/expenses/new',
+  component: ExpenseFormPage,
 })
 
-const fixedExpenseEditRoute = createRoute({
+const expenseEditRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
-  path: '/fixed-expenses/$id/edit',
-  component: FixedExpenseFormPage,
+  path: '/expenses/$id/edit',
+  component: ExpenseFormPage,
 })
 
 const financeDashboardRoute = createRoute({
@@ -310,9 +310,9 @@ const routeTree = rootRoute.addChildren([
     quoteCreateRoute,
     quoteDetailRoute,
     quoteAddVersionRoute,
-    fixedExpensesRoute,
-    fixedExpenseCreateRoute,
-    fixedExpenseEditRoute,
+    expensesRoute,
+    expenseCreateRoute,
+    expenseEditRoute,
     financeDashboardRoute,
     dreRoute,
     usersRoute,
