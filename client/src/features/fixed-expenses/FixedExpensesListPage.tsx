@@ -36,7 +36,7 @@ function SortableHeader({
 
 function EndsAtBadge({ endsAt }: { endsAt: string | null }) {
   if (!endsAt) return <span style={{ color: 'var(--color-neutral-400)' }}>—</span>
-  const date = new Date(endsAt + 'T12:00:00')
+  const date = new Date(endsAt.includes('T') ? endsAt : endsAt + 'T12:00:00')
   const now = new Date()
   const daysLeft = Math.ceil((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
   const label = date.toLocaleDateString('pt-BR')
