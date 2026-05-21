@@ -8,6 +8,7 @@ import type {
   AcceptQuotePayload,
   AcceptQuoteResponse,
   UpdateClausesPayload,
+  ShareQuoteResponse,
 } from './types'
 
 export async function listQuotes(): Promise<QuoteListItem[]> {
@@ -56,5 +57,10 @@ export async function updateQuoteName(id: string, name: string | null): Promise<
 
 export async function updateQuoteClauses(id: string, payload: UpdateClausesPayload): Promise<Quote> {
   const { data } = await api.put<Quote>(`/quotes/${id}/clauses`, payload)
+  return data
+}
+
+export async function shareQuote(id: string): Promise<ShareQuoteResponse> {
+  const { data } = await api.post<ShareQuoteResponse>(`/quotes/${id}/share`)
   return data
 }
