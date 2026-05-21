@@ -31,6 +31,7 @@ import { LandingPage } from '@/pages/LandingPage'
 import { SignupPage } from '@/pages/SignupPage'
 import { SubscriptionRequiredPage } from '@/pages/SubscriptionRequiredPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { PublicQuotePage } from '@/pages/public/PublicQuotePage'
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> })
 
@@ -56,6 +57,12 @@ const resetPasswordRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { token?: string } => ({
     token: typeof search.token === 'string' ? search.token : undefined,
   }),
+})
+
+const publicQuoteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/p/quotes/$token',
+  component: PublicQuotePage,
 })
 
 const accountRoute = createRoute({
@@ -287,6 +294,7 @@ const routeTree = rootRoute.addChildren([
   landingRoute,
   signupRoute,
   subscriptionRequiredRoute,
+  publicQuoteRoute,
   authenticatedRoute.addChildren([
     homeRoute,
     clientsRoute,

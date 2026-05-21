@@ -10,6 +10,7 @@ import {
   deleteQuote,
   updateQuoteName,
   updateQuoteClauses,
+  shareQuote,
 } from './api'
 import type {
   CreateQuotePayload,
@@ -109,5 +110,13 @@ export function useUpdateQuoteClauses() {
     onSuccess: (_data, { id }) => {
       void qc.invalidateQueries({ queryKey: ['quotes', id] })
     },
+  })
+}
+
+export function useShareQuote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => shareQuote(id),
+    onSuccess: (_data, id) => { void qc.invalidateQueries({ queryKey: ['quotes', id] }) },
   })
 }

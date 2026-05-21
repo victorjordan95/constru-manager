@@ -630,3 +630,104 @@ describe('POST /quotes/:id/accept', () => {
     await prisma.product.delete({ where: { id: localProduct.id } })
   })
 })
+
+// ─── POST /quotes/:id/share ───────────────────────────────────────────────────
+
+describe('POST /:id/share', () => {
+  let sharedQuoteId: string
+
+  beforeAll(async () => {
+    const res = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        clientId,
+        sections: [{ name: 'Sec', laborCost: 0, items: [{ productId, quantity: 1 }] }],
+        discount: 0,
+        cashDiscountPercent: 5,
+        maxInstallments: 3,
+        selectedClauseIds: [],
+      })
+    sharedQuoteId = res.body.id
+    createdQuoteIds.push(sharedQuoteId)
+  })
+
+  it('returns 401 without token', async () => {
+    const res = await request(app).post(`/quotes/${sharedQuoteId}/share`)
+    expect(res.status).toBe(401)
+  })
+
+  it('generates publicToken on first call', async () => {
+    const res = await request(app)
+      .post(`/quotes/${sharedQuoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(res.status).toBe(200)
+    expect(typeof res.body.publicToken).toBe('string')
+    expect(res.body.publicToken.length).toBeGreaterThan(0)
+  })
+
+  it('returns the same publicToken on subsequent calls', async () => {
+    const res1 = await request(app)
+      .post(`/quotes/${sharedQuoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    const res2 = await request(app)
+      .post(`/quotes/${sharedQuoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(res1.body.publicToken).toBe(res2.body.publicToken)
+  })
+})
+
+// ─── Public quote routes ──────────────────────────────────────────────────────
+
+describe('Public quote routes', () => {
+  let publicToken: string
+  let publicQuoteId: string
+
+  beforeAll(async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        clientId,
+        sections: [{ name: 'S', laborCost: 0, items: [{ productId, quantity: 1 }] }],
+        discount: 0,
+        cashDiscountPercent: 5,
+        maxInstallments: 3,
+        selectedClauseIds: [],
+      })
+    publicQuoteId = createRes.body.id
+    createdQuoteIds.push(publicQuoteId)
+
+    const shareRes = await request(app)
+      .post(`/quotes/${publicQuoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    publicToken = shareRes.body.publicToken
+  })
+
+  it('GET /public/quotes/:token returns quote without auth', async () => {
+    const res = await request(app).get(`/public/quotes/${publicToken}`)
+    expect(res.status).toBe(200)
+    expect(res.body.id).toBe(publicQuoteId)
+    expect(res.body).not.toHaveProperty('publicToken')
+    expect(res.body).not.toHaveProperty('organizationId')
+  })
+
+  it('GET /public/quotes/:token returns 404 for unknown token', async () => {
+    const res = await request(app).get('/public/quotes/does-not-exist')
+    expect(res.status).toBe(404)
+  })
+
+  it('POST /public/quotes/:token/accept sets status to CLIENT_ACCEPTED', async () => {
+    const res = await request(app).post(`/public/quotes/${publicToken}/accept`)
+    expect(res.status).toBe(200)
+    expect(res.body.ok).toBe(true)
+
+    const quote = await prisma.quote.findUnique({ where: { id: publicQuoteId } })
+    expect(quote?.status).toBe('CLIENT_ACCEPTED')
+  })
+
+  it('POST /public/quotes/:token/accept returns 409 when already accepted', async () => {
+    const res = await request(app).post(`/public/quotes/${publicToken}/accept`)
+    expect(res.status).toBe(409)
+  })
+})

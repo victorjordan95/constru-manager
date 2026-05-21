@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { EditClausesModal } from './EditClausesModal'
 import { Link, useParams, useNavigate } from '@tanstack/react-router'
-import { useQuote, useUpdateStatus, useDuplicateQuote } from './hooks'
+import { useQuote, useUpdateStatus, useDuplicateQuote, useShareQuote } from './hooks'
 import { generateQuotePDF } from './QuotePDF'
 import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
 import { formatCurrency } from '@/lib/format'
 import { useAuthStore } from '@/stores/authStore'
+import { useToast } from '@/stores/toastStore'
 import type { QuoteVersion, StockWarning } from './types'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
@@ -25,21 +26,32 @@ export function QuoteDetailPage() {
   const updateStatusMutation = useUpdateStatus()
   const navigate = useNavigate()
   const duplicateMutation = useDuplicateQuote()
+  const shareMutation = useShareQuote()
+  const toast = useToast()
 
   async function handleDownloadPDF() {
     if (quote?.activeVersion) await generateQuotePDF(quote, currentOrg)
   }
 
-  function handleShareWhatsApp() {
+  async function handleShare() {
     if (!quote) return
-    const title = quote.name ?? quote.client.name
-    const message =
-      `Olá ${quote.client.name}, segue o orçamento ` +
-      `"${title}" (nº ${quote.quoteNumber}). ` +
-      `Em breve você receberá o PDF por aqui.`
-    const url = `https://wa.me/?text=${encodeURIComponent(message)}`
-    const tab = window.open(url, '_blank')
-    if (!tab) window.location.href = url
+    try {
+      const result = await shareMutation.mutateAsync(quote.id)
+      const publicUrl = `${window.location.origin}/p/quotes/${result.publicToken}`
+
+      const phone = quote.client.phone?.replace(/\D/g, '') ?? ''
+      if (phone.length >= 10) {
+        const message = `Olá ${quote.client.name}, seu orçamento nº ${quote.quoteNumber} está disponível: ${publicUrl}`
+        const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+        const tab = window.open(waUrl, '_blank')
+        if (!tab) window.location.href = waUrl
+      } else {
+        await navigator.clipboard.writeText(publicUrl)
+        toast.success('Link copiado! Cole onde quiser.')
+      }
+    } catch {
+      toast.error('Não foi possível gerar o link. Tente novamente.')
+    }
   }
 
   async function handleDuplicate() {
@@ -142,105 +154,65 @@ export function QuoteDetailPage() {
         <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', marginTop: 2 }}>
           Criado em {new Date(quote.createdAt).toLocaleDateString('pt-BR')}
         </p>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
-          {canChangeStatus && (
-            <>
-              {quote.status !== 'PENDING_REVIEW' && (
-                <button
-                  disabled={updateStatusMutation.isPending}
-                  onClick={() =>
-                    updateStatusMutation.mutate({
-                      id: quote.id,
-                      payload: { status: 'PENDING_REVIEW' },
-                    })
+        {/* Zone 1 — Status transitions */}
+        {canChangeStatus && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--color-neutral-500)', fontWeight: 500, flexShrink: 0 }}>
+              Marcar como:
+            </span>
+            {quote.status !== 'PENDING_REVIEW' && (
+              <button
+                disabled={updateStatusMutation.isPending}
+                onClick={() => updateStatusMutation.mutate({ id: quote.id, payload: { status: 'PENDING_REVIEW' } })}
+                style={statusBtnStyle('warning')}
+              >
+                Em Análise
+              </button>
+            )}
+            {quote.status !== 'EXPIRED' && (
+              <button
+                disabled={updateStatusMutation.isPending}
+                onClick={() => updateStatusMutation.mutate({ id: quote.id, payload: { status: 'EXPIRED' } })}
+                style={statusBtnStyle('expired')}
+              >
+                Vencido
+              </button>
+            )}
+            {quote.status !== 'NO_RESPONSE' && (
+              <button
+                disabled={updateStatusMutation.isPending}
+                onClick={() => updateStatusMutation.mutate({ id: quote.id, payload: { status: 'NO_RESPONSE' } })}
+                style={statusBtnStyle('neutral')}
+              >
+                Sem Retorno
+              </button>
+            )}
+            {quote.status !== 'REJECTED' && (
+              <button
+                disabled={updateStatusMutation.isPending}
+                onClick={() => {
+                  if (confirm('Rejeitar este orçamento?')) {
+                    updateStatusMutation.mutate({ id: quote.id, payload: { status: 'REJECTED' } })
                   }
-                  style={{
-                    background: 'var(--color-warning-bg)',
-                    color: 'var(--color-warning)',
-                    border: 'none',
-                    padding: '6px var(--space-2)',
-                    borderRadius: 4,
-                    cursor: updateStatusMutation.isPending ? 'not-allowed' : 'pointer',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  Em Análise
-                </button>
-              )}
-              {quote.status !== 'REJECTED' && (
-                <button
-                  disabled={updateStatusMutation.isPending}
-                  onClick={() => {
-                    if (confirm('Rejeitar este orçamento?')) {
-                      updateStatusMutation.mutate({
-                        id: quote.id,
-                        payload: { status: 'REJECTED' },
-                      })
-                    }
-                  }}
-                  style={{
-                    background: 'var(--color-danger-bg)',
-                    color: 'var(--color-danger)',
-                    border: 'none',
-                    padding: '6px var(--space-2)',
-                    borderRadius: 4,
-                    cursor: updateStatusMutation.isPending ? 'not-allowed' : 'pointer',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  Rejeitar
-                </button>
-              )}
-              {quote.status !== 'NO_RESPONSE' && (
-                <button
-                  disabled={updateStatusMutation.isPending}
-                  onClick={() =>
-                    updateStatusMutation.mutate({
-                      id: quote.id,
-                      payload: { status: 'NO_RESPONSE' },
-                    })
-                  }
-                  style={{
-                    background: 'var(--color-neutral-100)',
-                    color: 'var(--color-neutral-600)',
-                    border: '1px solid var(--color-neutral-300)',
-                    padding: '6px var(--space-2)',
-                    borderRadius: 4,
-                    cursor: updateStatusMutation.isPending ? 'not-allowed' : 'pointer',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  Sem Retorno
-                </button>
-              )}
-              {quote.status !== 'EXPIRED' && (
-                <button
-                  disabled={updateStatusMutation.isPending}
-                  onClick={() =>
-                    updateStatusMutation.mutate({
-                      id: quote.id,
-                      payload: { status: 'EXPIRED' },
-                    })
-                  }
-                  style={{
-                    background: '#FFF3E0',
-                    color: '#E65100',
-                    border: '1px solid #FFCC80',
-                    padding: '6px var(--space-2)',
-                    borderRadius: 4,
-                    cursor: updateStatusMutation.isPending ? 'not-allowed' : 'pointer',
-                    fontSize: '0.875rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  Vencido
-                </button>
-              )}
-            </>
-          )}
+                }}
+                style={statusBtnStyle('danger')}
+              >
+                Rejeitar
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Zone 2 — Document actions */}
+        <div style={{
+          display: 'flex',
+          gap: 8,
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          marginTop: 'var(--space-2)',
+          paddingTop: canChangeStatus ? 'var(--space-2)' : 0,
+          borderTop: canChangeStatus ? '1px solid var(--color-neutral-200)' : 'none',
+        }}>
           {canAccept && (
             <button
               onClick={() => setShowAcceptModal(true)}
@@ -265,67 +237,55 @@ export function QuoteDetailPage() {
               to="/quotes/$id/versions/new"
               params={{ id: quote.id }}
               style={{
-                background: 'var(--color-primary)',
-                color: 'var(--color-surface)',
+                background: 'transparent',
+                color: 'var(--color-primary)',
                 textDecoration: 'none',
                 padding: '6px var(--space-2)',
                 borderRadius: 4,
                 fontSize: '0.875rem',
                 fontWeight: 600,
+                border: '1px solid var(--color-primary)',
               }}
             >
               + Nova Versão
             </Link>
           )}
+          {(canAccept || canAddVersion) && quote.activeVersion && (
+            <div style={{ width: 1, height: 24, background: 'var(--color-neutral-300)', flexShrink: 0 }} />
+          )}
           {quote.activeVersion && (
             <button
               onClick={() => void handleDownloadPDF()}
-              style={{
-                background: 'var(--color-neutral-100)',
-                color: 'var(--color-neutral-900)',
-                border: '1px solid var(--color-neutral-300)',
-                padding: '6px var(--space-2)',
-                borderRadius: 4,
-                cursor: 'pointer',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-              }}
+              style={actionBtnStyle}
             >
               Baixar PDF
             </button>
           )}
           {quote.activeVersion && (
             <button
-              onClick={handleShareWhatsApp}
+              onClick={() => void handleShare()}
+              disabled={shareMutation.isPending}
               style={{
-                padding: '6px var(--space-2)',
+                ...actionBtnStyle,
                 background: '#25D366',
                 color: '#fff',
                 border: 'none',
-                borderRadius: 4,
-                fontWeight: 600,
-                cursor: 'pointer',
-                fontSize: '0.875rem',
+                opacity: shareMutation.isPending ? 0.7 : 1,
+                cursor: shareMutation.isPending ? 'not-allowed' : 'pointer',
               }}
             >
-              Enviar pelo WhatsApp
+              {shareMutation.isPending
+                ? '...'
+                : (quote.client.phone?.replace(/\D/g, '').length ?? 0) >= 10
+                  ? 'Enviar pelo WhatsApp'
+                  : 'Copiar link do orçamento'}
             </button>
           )}
           {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
             <button
               onClick={() => void handleDuplicate()}
               disabled={duplicateMutation.isPending}
-              style={{
-                background: 'var(--color-neutral-100)',
-                color: 'var(--color-neutral-900)',
-                border: '1px solid var(--color-neutral-300)',
-                padding: '6px var(--space-2)',
-                borderRadius: 4,
-                cursor: duplicateMutation.isPending ? 'not-allowed' : 'pointer',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                opacity: duplicateMutation.isPending ? 0.6 : 1,
-              }}
+              style={{ ...actionBtnStyle, opacity: duplicateMutation.isPending ? 0.6 : 1, cursor: duplicateMutation.isPending ? 'not-allowed' : 'pointer' }}
             >
               {duplicateMutation.isPending ? 'Duplicando...' : 'Duplicar'}
             </button>
@@ -494,6 +454,34 @@ export function QuoteDetailPage() {
       )}
     </div>
   )
+}
+
+function statusBtnStyle(variant: 'warning' | 'expired' | 'neutral' | 'danger'): React.CSSProperties {
+  const styles: Record<string, React.CSSProperties> = {
+    warning: { background: 'var(--color-warning-bg)', color: 'var(--color-warning)', border: '1px solid var(--color-warning)' },
+    expired: { background: '#FFF3E0', color: '#E65100', border: '1px solid #FFCC80' },
+    neutral: { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-300)' },
+    danger: { background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: '1px solid var(--color-danger)' },
+  }
+  return {
+    ...styles[variant],
+    padding: '4px 10px',
+    borderRadius: 4,
+    cursor: 'pointer',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+  }
+}
+
+const actionBtnStyle: React.CSSProperties = {
+  background: 'var(--color-neutral-100)',
+  color: 'var(--color-neutral-900)',
+  border: '1px solid var(--color-neutral-300)',
+  padding: '6px var(--space-2)',
+  borderRadius: 4,
+  cursor: 'pointer',
+  fontSize: '0.875rem',
+  fontWeight: 600,
 }
 
 function renderVersionItems(version: QuoteVersion) {

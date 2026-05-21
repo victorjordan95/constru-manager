@@ -12,6 +12,7 @@ import {
   handleDeleteQuote,
   handleUpdateQuoteName,
   handleUpdateQuoteClauses,
+  handleShareQuote,
 } from './quotes.controller'
 
 export const quotesRouter = Router()
@@ -31,3 +32,4 @@ quotesRouter.patch('/:id/name', authorize('ADMIN', 'SALES'), handleUpdateQuoteNa
 quotesRouter.put('/:id/clauses', authorize('ADMIN', 'SALES'), handleUpdateQuoteClauses)
 quotesRouter.post('/:id/accept', authorize('ADMIN'), handleAcceptQuote)
 quotesRouter.delete('/:id', authorize('ADMIN'), handleDeleteQuote)
+quotesRouter.post('/:id/share', authorize('ADMIN', 'SALES'), handleShareQuote)
