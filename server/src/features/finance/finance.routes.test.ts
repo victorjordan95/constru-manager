@@ -3,6 +3,8 @@ import app from '../../app';
 import { prisma } from '../../lib/prisma';
 import { hashPassword, signAccessToken } from '../auth/auth.service';
 
+jest.setTimeout(30000);
+
 const UNIQUE = `p5-finance-${Date.now()}`;
 const ADMIN_EMAIL = `${UNIQUE}-admin@test.com`;
 const FINANCE_EMAIL = `${UNIQUE}-finance@test.com`;
@@ -41,7 +43,7 @@ beforeAll(async () => {
   const product = await prisma.product.create({
     data: { name: `${UNIQUE} Prod`, basePrice: 10000, markupPercent: 20, finalPrice: 12000, stockQty: 0, organizationId: testOrgId },
   });
-  const quote = await prisma.quote.create({ data: { clientId: client.id, organizationId: testOrgId } });
+  const quote = await prisma.quote.create({ data: { clientId: client.id, organizationId: testOrgId, quoteNumber: Math.floor(Math.random() * 900000) + 100000 } });
   const version = await prisma.quoteVersion.create({
     data: {
       quoteId: quote.id, version: 1, subtotal: 12000, laborCost: 0, discount: 0, total: 12000,
@@ -57,14 +59,14 @@ beforeAll(async () => {
   });
   installmentId = installment.id;
 
-  // Create a fixed expense and its log for pay tests
-  const expense = await prisma.fixedExpense.create({
+  // Create a recurring expense and its log for pay tests
+  const expense = await prisma.expense.create({
     data: { name: `${UNIQUE} Conta Luz`, amount: 30000, dueDay: 10, organizationId: testOrgId },
   });
   fixedExpenseId = expense.id;
   const now = new Date();
-  const log = await prisma.fixedExpenseLog.create({
-    data: { fixedExpenseId: expense.id, month: now.getMonth() + 1, year: now.getFullYear() },
+  const log = await prisma.expenseLog.create({
+    data: { expenseId: expense.id, month: now.getMonth() + 1, year: now.getFullYear() },
   });
   expenseLogId = log.id;
 });
@@ -72,7 +74,7 @@ beforeAll(async () => {
 afterAll(async () => {
   // Clean up transactions first
   await prisma.cashTransaction.deleteMany({
-    where: { OR: [{ installmentId }, { fixedExpenseLogId: expenseLogId }] },
+    where: { OR: [{ installmentId }, { expenseLogId }] },
   });
 
   // Clean up installment
@@ -98,9 +100,9 @@ afterAll(async () => {
   // Clean up product
   await prisma.product.deleteMany({ where: { name: { startsWith: UNIQUE } } });
 
-  // Clean up fixed expense (log first due to FK)
-  await prisma.fixedExpenseLog.deleteMany({ where: { fixedExpenseId } });
-  await prisma.fixedExpense.delete({ where: { id: fixedExpenseId } });
+  // Clean up expense (log first due to FK)
+  await prisma.expenseLog.deleteMany({ where: { expenseId: fixedExpenseId } });
+  await prisma.expense.delete({ where: { id: fixedExpenseId } });
 
   // Clean up finance settings
   await prisma.financeSettings.deleteMany({ where: { organizationId: testOrgId } });
@@ -176,8 +178,8 @@ describe('GET /finance/summary', () => {
     const params = `month=${now.getMonth() + 1}&year=${now.getFullYear()}`;
     await request(app).get(`/finance/summary?${params}`).set('Authorization', `Bearer ${adminToken}`);
     await request(app).get(`/finance/summary?${params}`).set('Authorization', `Bearer ${adminToken}`);
-    const logs = await prisma.fixedExpenseLog.findMany({
-      where: { fixedExpenseId, month: now.getMonth() + 1, year: now.getFullYear() },
+    const logs = await prisma.expenseLog.findMany({
+      where: { expenseId: fixedExpenseId, month: now.getMonth() + 1, year: now.getFullYear() },
     });
     expect(logs).toHaveLength(1); // idempotent — no duplicates
   });
@@ -239,7 +241,7 @@ describe('PATCH /finance/expense-logs/:id/pay', () => {
       .set('Authorization', `Bearer ${financeToken}`);
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('PAID');
-    const tx = await prisma.cashTransaction.findFirst({ where: { fixedExpenseLogId: expenseLogId } });
+    const tx = await prisma.cashTransaction.findFirst({ where: { expenseLogId } });
     expect(tx).not.toBeNull();
     expect(tx!.type).toBe('EXPENSE');
     expect(tx!.amount).toBe(30000);
