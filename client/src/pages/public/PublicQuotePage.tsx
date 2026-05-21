@@ -43,6 +43,7 @@ interface PublicQuote {
   createdAt: string
   customClausesText: string | null
   client: { id: string; name: string }
+  organization: { id: string; name: string; logoUrl: string | null; address: string | null; email: string | null; phone: string | null } | null
   activeVersion: PublicQuoteVersion | null
   selectedClauses: Array<{
     id: string
@@ -88,97 +89,189 @@ export function PublicQuotePage() {
 
   if (loading) {
     return (
-      <div style={pageStyle}>
-        <p style={{ color: '#6b7280' }}>Carregando orçamento...</p>
+      <div style={outerStyle}>
+        <p style={{ color: '#6b7280', textAlign: 'center' }}>Carregando orçamento...</p>
       </div>
     )
   }
 
   if (notFound || !quote) {
     return (
-      <div style={pageStyle}>
-        <p style={{ color: '#dc2626' }}>Orçamento não encontrado ou link inválido.</p>
+      <div style={outerStyle}>
+        <p style={{ color: '#dc2626', textAlign: 'center' }}>Orçamento não encontrado ou link inválido.</p>
       </div>
     )
   }
 
   const isMultiSection = (quote.activeVersion?.sections.length ?? 0) > 0
   const isExpiredOrRejected = quote.status === 'REJECTED' || quote.status === 'EXPIRED'
+  const org = quote.organization
+  const hasClauses = quote.selectedClauses.length > 0 || Boolean(quote.customClausesText?.trim())
 
   return (
-    <div style={pageStyle}>
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>
-        <div style={{ marginBottom: 24 }}>
-          <p style={{ fontSize: '0.875rem', color: '#6b7280', marginBottom: 4 }}>
-            Orçamento #{quote.quoteNumber} · {new Date(quote.createdAt).toLocaleDateString('pt-BR')}
-          </p>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, margin: '0 0 4px' }}>
-            {quote.name ?? quote.client.name}
-          </h1>
-          <p style={{ fontSize: '0.95rem', color: '#374151' }}>
-            Olá, <strong>{quote.client.name}</strong>. Segue seu orçamento para análise.
-          </p>
+    <div style={outerStyle}>
+      <div style={documentStyle}>
+
+        {/* ── Cabeçalho da empresa ── */}
+        <div style={headerStyle}>
+          <div style={{ flex: 1 }}>
+            {org?.logoUrl ? (
+              <img
+                src={org.logoUrl}
+                alt={org.name}
+                style={{ maxHeight: 56, maxWidth: 160, objectFit: 'contain', display: 'block', marginBottom: 4 }}
+              />
+            ) : (
+              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#1e3a5f', letterSpacing: '-0.5px' }}>
+                {org?.name ?? 'Constru Manager'}
+              </div>
+            )}
+          </div>
+          {org && (
+            <div style={{ textAlign: 'right', fontSize: '0.78rem', color: '#6b7280', lineHeight: 1.7 }}>
+              {org.logoUrl && (
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e3a5f', marginBottom: 2 }}>{org.name}</div>
+              )}
+              {org.address && <div>{org.address}</div>}
+              {org.email && <div>{org.email}</div>}
+              {org.phone && <div>{org.phone}</div>}
+            </div>
+          )}
         </div>
 
+        {/* ── Linha divisória ── */}
+        <div style={{ height: 3, background: 'linear-gradient(90deg, #1e3a5f 0%, #3b82f6 100%)', margin: '0 0 20px' }} />
+
+        {/* ── Metadados ── */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+          <div>
+            <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 2 }}>
+              Data: {new Date(quote.createdAt).toLocaleDateString('pt-BR')}
+            </div>
+            <div style={{ fontSize: '0.85rem', color: '#374151' }}>
+              <span style={{ fontWeight: 600 }}>Cliente:</span> {quote.client.name}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '0.72rem', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>
+              Orçamento
+            </div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1e3a5f', lineHeight: 1 }}>
+              Nº {quote.quoteNumber}
+            </div>
+          </div>
+        </div>
+
+        {/* ── Saudação ── */}
+        <div style={{ background: '#f0f5ff', border: '1px solid #c7d9f8', borderRadius: 6, padding: '10px 16px', marginBottom: 24, fontSize: '0.875rem', color: '#374151' }}>
+          Olá, <strong>{quote.client.name}</strong>. Segue o orçamento referente a{' '}
+          <strong>{quote.name ?? 'sua solicitação'}</strong> para sua análise.
+        </div>
+
+        {/* ── Tabela de itens ── */}
         {quote.activeVersion && (
-          <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden', marginBottom: 24 }}>
+          <div style={{ marginBottom: 24 }}>
             {isMultiSection
               ? quote.activeVersion.sections.map((section) => (
-                  <div key={section.id}>
-                    <div style={{ background: '#1e3a5f', color: '#fff', padding: '8px 16px', fontWeight: 600, fontSize: '0.875rem' }}>
-                      {section.name}
-                    </div>
+                  <div key={section.id} style={{ marginBottom: 16 }}>
+                    <div style={sectionHeaderStyle}>{section.name.toUpperCase()}</div>
                     <ItemTable items={section.items} />
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '6px 16px', background: '#f9fafb', fontSize: '0.875rem', borderTop: '1px solid #e5e7eb' }}>
+                    <div style={sectionFooterStyle}>
                       {section.laborCost > 0 && (
-                        <span style={{ color: '#6b7280', marginRight: 12 }}>
-                          M.O.: {formatCurrency(section.laborCost)} ·{' '}
+                        <span style={{ color: '#6b7280', marginRight: 16 }}>
+                          M.O.: {formatCurrency(section.laborCost)}
                         </span>
                       )}
-                      <strong>Subtotal: {formatCurrency(section.subtotal)}</strong>
+                      <span style={{ fontWeight: 700, color: '#1e3a5f' }}>
+                        Subtotal: {formatCurrency(section.subtotal)}
+                      </span>
                     </div>
                   </div>
                 ))
-              : <ItemTable items={quote.activeVersion.items} />
+              : (
+                <div>
+                  <div style={sectionHeaderStyle}>ITENS DO ORÇAMENTO</div>
+                  <ItemTable items={quote.activeVersion.items} />
+                </div>
+              )
             }
-            <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 16px', background: '#f3f4f6', borderTop: '2px solid #e5e7eb', fontWeight: 700, fontSize: '1rem' }}>
-              Total: {formatCurrency(quote.activeVersion.total)}
+
+            {/* Totais */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
+              <div style={{ width: 260 }}>
+                {!isMultiSection && quote.activeVersion.subtotal !== quote.activeVersion.total && (
+                  <TotalsRow label="Subtotal" value={formatCurrency(quote.activeVersion.subtotal)} />
+                )}
+                {quote.activeVersion.laborCost > 0 && (
+                  <TotalsRow label="Mão de obra" value={`+ ${formatCurrency(quote.activeVersion.laborCost)}`} />
+                )}
+                {quote.activeVersion.discount > 0 && (
+                  <TotalsRow label="Desconto" value={`- ${formatCurrency(quote.activeVersion.discount)}`} />
+                )}
+                <div style={{ borderTop: '2px solid #1e3a5f', marginTop: 6, paddingTop: 6, display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.05rem', color: '#1e3a5f' }}>
+                  <span>TOTAL</span>
+                  <span>{formatCurrency(quote.activeVersion.total)}</span>
+                </div>
+              </div>
             </div>
           </div>
         )}
 
-        {quote.selectedClauses.length > 0 && (
-          <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: '16px 20px', marginBottom: 24 }}>
-            <h2 style={{ fontSize: '0.875rem', fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12 }}>
-              Cláusulas
-            </h2>
-            <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {[...quote.selectedClauses]
-                .sort((a, b) => a.clause.order - b.clause.order)
-                .map((sc) => (
-                  <li key={sc.id} style={{ fontSize: '0.875rem', color: '#374151' }}>
-                    <span style={{ fontWeight: 700 }}>{sc.clause.title}</span>
-                    <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#6b7280', lineHeight: 1.5 }}>
-                      {sc.clause.body}
-                    </p>
-                  </li>
-                ))}
-            </ol>
+        {/* ── Cláusulas ── */}
+        {hasClauses && (
+          <div style={{ marginBottom: 24 }}>
+            <div style={sectionHeaderStyle}>CLÁUSULAS E CONDIÇÕES</div>
+            <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 6px 6px', padding: '16px 20px' }}>
+              {quote.selectedClauses.length > 0 && (
+                <ol style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {[...quote.selectedClauses]
+                    .sort((a, b) => a.clause.order - b.clause.order)
+                    .map((sc) => (
+                      <li key={sc.id}>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e3a5f', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 3 }}>
+                          {sc.clause.order}. {sc.clause.title}
+                        </div>
+                        <p style={{ margin: 0, fontSize: '0.8rem', color: '#374151', lineHeight: 1.6 }}>
+                          {sc.clause.body}
+                        </p>
+                      </li>
+                    ))}
+                </ol>
+              )}
+              {quote.customClausesText?.trim() && (
+                <div style={{ borderTop: quote.selectedClauses.length > 0 ? '1px solid #e5e7eb' : undefined, paddingTop: quote.selectedClauses.length > 0 ? 12 : 0, marginTop: quote.selectedClauses.length > 0 ? 12 : 0 }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e3a5f', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 8 }}>
+                    Disposições Adicionais
+                  </div>
+                  <ol style={{ margin: 0, paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {quote.customClausesText
+                      .split('\n')
+                      .filter((line) => line.trim())
+                      .map((line, i) => (
+                        <li key={i} style={{ fontSize: '0.8rem', color: '#374151', lineHeight: 1.6 }}>
+                          {line.trim()}
+                        </li>
+                      ))}
+                  </ol>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
-        <div style={{ textAlign: 'center', padding: '24px 0' }}>
+        {/* ── Botão de aceite ── */}
+        <div style={{ textAlign: 'center', padding: '20px 0 8px' }}>
           {accepted ? (
             <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8, padding: '20px 32px', display: 'inline-block' }}>
-              <p style={{ fontSize: '1.1rem', fontWeight: 700, color: '#16a34a', margin: 0 }}>
+              <p style={{ fontSize: '1.05rem', fontWeight: 700, color: '#16a34a', margin: 0 }}>
                 ✓ Orçamento aceito!
               </p>
-              <p style={{ fontSize: '0.875rem', color: '#4b5563', marginTop: 6 }}>
+              <p style={{ fontSize: '0.875rem', color: '#4b5563', marginTop: 6, margin: '6px 0 0' }}>
                 Sua confirmação foi registrada. Em breve entraremos em contato.
               </p>
             </div>
           ) : isExpiredOrRejected ? (
-            <p style={{ color: '#6b7280', fontSize: '0.95rem' }}>
+            <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>
               Este orçamento não está mais disponível para aceite.
             </p>
           ) : (
@@ -194,10 +287,11 @@ export function PublicQuotePage() {
                   color: '#fff',
                   border: 'none',
                   borderRadius: 6,
-                  padding: '12px 32px',
+                  padding: '12px 36px',
                   fontSize: '1rem',
                   fontWeight: 700,
                   cursor: accepting ? 'not-allowed' : 'pointer',
+                  letterSpacing: '0.02em',
                 }}
               >
                 {accepting ? 'Confirmando...' : 'Aceitar este orçamento'}
@@ -205,44 +299,129 @@ export function PublicQuotePage() {
             </>
           )}
         </div>
+
+        {/* ── Rodapé / Branding ── */}
+        <div style={footerStyle}>
+          <div style={{ width: '100%', height: 1, background: '#e5e7eb', marginBottom: 16 }} />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <div style={{ width: 18, height: 18, background: '#1e3a5f', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ color: '#fff', fontSize: '0.65rem', fontWeight: 800 }}>C</span>
+            </div>
+            <span style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
+              Gerado pelo <strong style={{ color: '#6b7280' }}>Constru Manager</strong>
+            </span>
+          </div>
+        </div>
+
       </div>
     </div>
   )
 }
 
-const pageStyle: React.CSSProperties = {
+const outerStyle: React.CSSProperties = {
   minHeight: '100vh',
-  background: '#f9fafb',
-  padding: '40px 20px',
-  fontFamily: 'system-ui, sans-serif',
+  background: '#f1f5f9',
+  padding: '32px 16px 48px',
+  fontFamily: "'Inter', system-ui, sans-serif",
+}
+
+const documentStyle: React.CSSProperties = {
+  maxWidth: 760,
+  margin: '0 auto',
+  background: '#ffffff',
+  borderRadius: 10,
+  boxShadow: '0 4px 24px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04)',
+  padding: '32px 36px 28px',
+}
+
+const headerStyle: React.CSSProperties = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'flex-start',
+  marginBottom: 20,
+  gap: 16,
+}
+
+const sectionHeaderStyle: React.CSSProperties = {
+  background: '#1e3a5f',
+  color: '#ffffff',
+  fontSize: '0.78rem',
+  fontWeight: 700,
+  letterSpacing: '0.06em',
+  padding: '7px 14px',
+  borderRadius: '6px 6px 0 0',
+}
+
+const sectionFooterStyle: React.CSSProperties = {
+  display: 'flex',
+  justifyContent: 'flex-end',
+  alignItems: 'center',
+  padding: '7px 14px',
+  background: '#f8faff',
+  border: '1px solid #e5e7eb',
+  borderTop: 'none',
+  fontSize: '0.85rem',
+  borderRadius: '0 0 6px 6px',
+}
+
+const footerStyle: React.CSSProperties = {
+  marginTop: 32,
+  textAlign: 'center',
+}
+
+function TotalsRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#6b7280', paddingBottom: 4 }}>
+      <span>{label}:</span>
+      <span>{value}</span>
+    </div>
+  )
 }
 
 function ItemTable({ items }: { items: PublicQuoteItem[] }) {
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', border: '1px solid #e5e7eb', borderTop: 'none' }}>
       <thead>
-        <tr style={{ background: '#f9fafb' }}>
-          <th style={{ textAlign: 'left', padding: '6px 16px', color: '#6b7280', fontWeight: 500 }}>Item</th>
-          <th style={{ textAlign: 'right', padding: '6px 16px', color: '#6b7280', fontWeight: 500 }}>Qtd</th>
-          <th style={{ textAlign: 'right', padding: '6px 16px', color: '#6b7280', fontWeight: 500 }}>Unit.</th>
-          <th style={{ textAlign: 'right', padding: '6px 16px', color: '#6b7280', fontWeight: 500 }}>Total</th>
+        <tr style={{ background: '#32507a' }}>
+          <th style={thStyle('#32507a', 'left', 30)}>#</th>
+          <th style={thStyle('#32507a', 'left')}>Descrição</th>
+          <th style={thStyle('#32507a', 'right', 52)}>Qtd</th>
+          <th style={thStyle('#32507a', 'right', 80)}>Unit.</th>
+          <th style={thStyle('#32507a', 'right', 90)}>Total</th>
         </tr>
       </thead>
       <tbody>
-        {items.map((item) => (
-          <tr key={item.id} style={{ borderTop: '1px solid #e5e7eb' }}>
-            <td style={{ padding: '6px 16px' }}>
-              {item.product
-                ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
-                : item.kit?.name ?? '—'}
-              {item.kit && <span style={{ fontSize: '0.75rem', color: '#6b7280', marginLeft: 4 }}>[kit]</span>}
-            </td>
-            <td style={{ padding: '6px 16px', textAlign: 'right' }}>{item.quantity}</td>
-            <td style={{ padding: '6px 16px', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
-            <td style={{ padding: '6px 16px', textAlign: 'right', fontWeight: 600 }}>{formatCurrency(item.lineTotal)}</td>
-          </tr>
-        ))}
+        {items.map((item, i) => {
+          const name = item.product
+            ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
+            : item.kit?.name ?? '—'
+          return (
+            <tr key={item.id} style={{ background: i % 2 === 0 ? '#ffffff' : '#f5f8ff', borderTop: '1px solid #e5e7eb' }}>
+              <td style={{ padding: '7px 14px', color: '#9ca3af' }}>{i + 1}</td>
+              <td style={{ padding: '7px 14px', color: '#374151' }}>
+                {name}
+                {item.kit && <span style={{ fontSize: '0.7rem', color: '#9ca3af', marginLeft: 4 }}>[kit]</span>}
+              </td>
+              <td style={{ padding: '7px 14px', textAlign: 'right', color: '#374151' }}>{item.quantity}</td>
+              <td style={{ padding: '7px 14px', textAlign: 'right', color: '#374151' }}>{formatCurrency(item.unitPrice)}</td>
+              <td style={{ padding: '7px 14px', textAlign: 'right', fontWeight: 600, color: '#1e3a5f' }}>{formatCurrency(item.lineTotal)}</td>
+            </tr>
+          )
+        })}
       </tbody>
     </table>
   )
+}
+
+function thStyle(bg: string, align: 'left' | 'right', width?: number): React.CSSProperties {
+  return {
+    background: bg,
+    color: '#ffffff',
+    padding: '6px 14px',
+    textAlign: align,
+    fontWeight: 600,
+    fontSize: '0.75rem',
+    letterSpacing: '0.04em',
+    ...(width ? { width } : {}),
+  }
 }

@@ -8,6 +8,7 @@ const publicQuoteSelect = {
   createdAt: true,
   customClausesText: true,
   client: { select: { id: true, name: true } },
+  organization: { select: { id: true, name: true, logoUrl: true, address: true, email: true, phone: true } },
   activeVersion: {
     select: {
       id: true,

@@ -71,7 +71,7 @@ export function QuoteDetailPage() {
   const canAccept = isAdmin && quote.status !== 'ACCEPTED' && quote.status !== 'DRAFT' && quote.activeVersion !== null
 
   return (
-    <div style={{ maxWidth: 800 }}>
+    <div style={{ maxWidth: 1080 }}>
       <Breadcrumb items={[{ label: 'Orçamentos', to: '/quotes' }, { label: `#${quote.quoteNumber} — ${quote.name ?? quote.client.name}` }]} />
       {stockWarnings.length > 0 && (
         <div
@@ -293,95 +293,109 @@ export function QuoteDetailPage() {
         </div>
       </div>
 
-      {/* Active version */}
-      {quote.activeVersion && (
-        <VersionCard version={quote.activeVersion} isActive />
-      )}
+      {/* Two-column layout: main content + margin sidebar */}
+      <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-start' }}>
 
-      {/* Version history (all non-active versions) */}
-      {quote.versions.length > 1 && (
-        <div style={{ marginTop: 'var(--space-3)' }}>
-          <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
-            Histórico de versões
-          </h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            {quote.versions
-              .filter((v) => v.id !== quote.activeVersion?.id)
-              .map((v) => (
-                <VersionCard key={v.id} version={v} isActive={false} />
-              ))}
-          </div>
-        </div>
-      )}
+        {/* Main column */}
+        <div style={{ flex: 1, minWidth: 0 }}>
 
-      {/* Clauses */}
-      <div style={{ marginTop: 'var(--space-3)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, overflow: 'visible' }}>
-        <div
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--space-2)', background: 'var(--color-primary-bg)', cursor: 'pointer', borderRadius: clausesExpanded ? '8px 8px 0 0' : 8 }}
-          onClick={() => setClausesExpanded((v) => !v)}
-        >
-          <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--color-primary)' }}>
-            Cláusulas{quote.selectedClauses.length > 0 ? ` (${quote.selectedClauses.length})` : ''}
-          </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
-              <button
-                onClick={(e) => { e.stopPropagation(); setShowEditClauses(true) }}
-                style={{ fontSize: '0.8rem', padding: '3px 10px', borderRadius: 4, border: '1px solid var(--color-primary)', background: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600 }}
-              >
-                Editar
-              </button>
-            )}
-            <span style={{ fontSize: '0.8rem', color: 'var(--color-neutral-500)', userSelect: 'none' }}>
-              {clausesExpanded ? '▲' : '▼'}
-            </span>
-          </div>
-        </div>
+          {/* Active version */}
+          {quote.activeVersion && (
+            <VersionCard version={quote.activeVersion} isActive />
+          )}
 
-        {clausesExpanded && (
-          <div style={{ padding: 'var(--space-2)', display: 'flex', flexDirection: 'column', gap: 12, borderTop: '1px solid var(--color-neutral-300)' }}>
-            {quote.selectedClauses.length === 0 && !quote.customClausesText && (
-              <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-500)', margin: 0 }}>
-                Nenhuma cláusula selecionada.
-              </p>
-            )}
-            {quote.selectedClauses.length > 0 && (
-              <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {[...quote.selectedClauses]
-                  .sort((a, b) => a.clause.order - b.clause.order)
-                  .map((sc) => (
-                    <li key={sc.id} style={{ fontSize: '0.875rem', color: 'var(--color-neutral-800)' }}>
-                      <span style={{ fontWeight: 700 }}>{sc.clause.title}</span>
-                      <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
-                        {sc.clause.body}
-                      </p>
-                    </li>
+          {/* Version history (all non-active versions) */}
+          {quote.versions.length > 1 && (
+            <div style={{ marginTop: 'var(--space-3)' }}>
+              <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                Histórico de versões
+              </h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                {quote.versions
+                  .filter((v) => v.id !== quote.activeVersion?.id)
+                  .map((v) => (
+                    <VersionCard key={v.id} version={v} isActive={false} />
                   ))}
-              </ol>
-            )}
-            {quote.customClausesText && (
-              <div style={{ borderTop: quote.selectedClauses.length > 0 ? '1px solid var(--color-neutral-200)' : undefined, paddingTop: quote.selectedClauses.length > 0 ? 10 : 0 }}>
-                <p style={{ margin: '0 0 6px', fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-800)' }}>
-                  Disposições adicionais
-                </p>
-                <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {quote.customClausesText
-                    .split('\n')
-                    .filter((line) => line.trim() !== '')
-                    .map((line, i) => (
-                      <li key={i} style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
-                        {line.trim()}
-                      </li>
-                    ))}
-                </ol>
+              </div>
+            </div>
+          )}
+
+          {/* Clauses */}
+          <div style={{ marginTop: 'var(--space-3)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, overflow: 'visible' }}>
+            <div
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--space-2)', background: 'var(--color-primary-bg)', cursor: 'pointer', borderRadius: clausesExpanded ? '8px 8px 0 0' : 8 }}
+              onClick={() => setClausesExpanded((v) => !v)}
+            >
+              <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--color-primary)' }}>
+                Cláusulas{quote.selectedClauses.length > 0 ? ` (${quote.selectedClauses.length})` : ''}
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setShowEditClauses(true) }}
+                    style={{ fontSize: '0.8rem', padding: '3px 10px', borderRadius: 4, border: '1px solid var(--color-primary)', background: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    Editar
+                  </button>
+                )}
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-neutral-500)', userSelect: 'none' }}>
+                  {clausesExpanded ? '▲' : '▼'}
+                </span>
+              </div>
+            </div>
+
+            {clausesExpanded && (
+              <div style={{ padding: 'var(--space-2)', display: 'flex', flexDirection: 'column', gap: 12, borderTop: '1px solid var(--color-neutral-300)' }}>
+                {quote.selectedClauses.length === 0 && !quote.customClausesText && (
+                  <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-500)', margin: 0 }}>
+                    Nenhuma cláusula selecionada.
+                  </p>
+                )}
+                {quote.selectedClauses.length > 0 && (
+                  <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {[...quote.selectedClauses]
+                      .sort((a, b) => a.clause.order - b.clause.order)
+                      .map((sc) => (
+                        <li key={sc.id} style={{ fontSize: '0.875rem', color: 'var(--color-neutral-800)' }}>
+                          <span style={{ fontWeight: 700 }}>{sc.clause.title}</span>
+                          <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
+                            {sc.clause.body}
+                          </p>
+                        </li>
+                      ))}
+                  </ol>
+                )}
+                {quote.customClausesText && (
+                  <div style={{ borderTop: quote.selectedClauses.length > 0 ? '1px solid var(--color-neutral-200)' : undefined, paddingTop: quote.selectedClauses.length > 0 ? 10 : 0 }}>
+                    <p style={{ margin: '0 0 6px', fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-800)' }}>
+                      Disposições adicionais
+                    </p>
+                    <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      {quote.customClausesText
+                        .split('\n')
+                        .filter((line) => line.trim() !== '')
+                        .map((line, i) => (
+                          <li key={i} style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
+                            {line.trim()}
+                          </li>
+                        ))}
+                    </ol>
+                  </div>
+                )}
               </div>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Margin card */}
-      {quote.activeVersion && <MarginCard version={quote.activeVersion} />}
+        </div>
+
+        {/* Sidebar: Margin card */}
+        {quote.activeVersion && (
+          <div style={{ width: 240, flexShrink: 0, position: 'sticky', top: 20 }}>
+            <MarginCard version={quote.activeVersion} />
+          </div>
+        )}
+
+      </div>
 
       {/* Sale info */}
       {quote.sale && (
