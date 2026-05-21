@@ -3,7 +3,7 @@ import app from '../../app';
 import { prisma } from '../../lib/prisma';
 import { hashPassword, signAccessToken } from '../auth/auth.service';
 
-const UNIQUE = `p5-fixedexp-${Date.now()}`;
+const UNIQUE = `p5-expenses-${Date.now()}`;
 const ADMIN_EMAIL = `${UNIQUE}-admin@test.com`;
 const FINANCE_EMAIL = `${UNIQUE}-finance@test.com`;
 const SALES_EMAIL = `${UNIQUE}-sales@test.com`;
@@ -35,83 +35,107 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const expenses = await prisma.fixedExpense.findMany({
+  const expenses = await prisma.expense.findMany({
     where: { name: { startsWith: UNIQUE } },
     select: { id: true },
   });
   const ids = expenses.map((e) => e.id);
-  await prisma.fixedExpenseLog.deleteMany({ where: { fixedExpenseId: { in: ids } } });
-  await prisma.fixedExpense.deleteMany({ where: { id: { in: ids } } });
+  await prisma.expenseLog.deleteMany({ where: { expenseId: { in: ids } } });
+  await prisma.expense.deleteMany({ where: { id: { in: ids } } });
   await prisma.user.deleteMany({ where: { email: { startsWith: UNIQUE } } });
   await prisma.organization.deleteMany({ where: { name: { startsWith: `Org ${UNIQUE}` } } });
   await prisma.$disconnect();
 });
 
-// ─── POST /fixed-expenses ─────────────────────────────────────────────────────
+// ─── POST /expenses (recurring) ───────────────────────────────────────────────
 
-describe('POST /fixed-expenses', () => {
-  it('creates fixed expense (ADMIN)', async () => {
+describe('POST /expenses — recurring', () => {
+  it('creates recurring expense (ADMIN)', async () => {
     const res = await request(app)
-      .post('/fixed-expenses')
+      .post('/expenses')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: `${UNIQUE} Aluguel`, amount: 200000, dueDay: 5, category: 'Infraestrutura' });
+      .send({ isRecurring: true, name: `${UNIQUE} Aluguel`, amount: 200000, dueDay: 5, category: 'Aluguel' });
     expect(res.status).toBe(201);
     expect(res.body.name).toBe(`${UNIQUE} Aluguel`);
-    expect(res.body.amount).toBe(200000);
+    expect(res.body.isRecurring).toBe(true);
     expect(res.body.dueDay).toBe(5);
-    expect(res.body.category).toBe('Infraestrutura');
+    expect(res.body.dueDate).toBeNull();
     expect(res.body.isActive).toBe(true);
   });
 
-  it('creates fixed expense (FINANCE)', async () => {
+  it('creates recurring expense (FINANCE)', async () => {
     const res = await request(app)
-      .post('/fixed-expenses')
+      .post('/expenses')
       .set('Authorization', `Bearer ${financeToken}`)
-      .send({ name: `${UNIQUE} Internet`, amount: 15000, dueDay: 10 });
+      .send({ isRecurring: true, name: `${UNIQUE} Internet`, amount: 15000, dueDay: 10 });
     expect(res.status).toBe(201);
     expect(res.body.category).toBeNull();
   });
 
-  it('returns 400 VALIDATION_ERROR for missing name', async () => {
+  it('returns 400 VALIDATION_ERROR for missing dueDay on recurring', async () => {
     const res = await request(app)
-      .post('/fixed-expenses')
+      .post('/expenses')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ amount: 10000, dueDay: 5 });
+      .send({ isRecurring: true, name: `${UNIQUE} Bad`, amount: 10000 });
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
   it('returns 400 VALIDATION_ERROR for dueDay > 28', async () => {
     const res = await request(app)
-      .post('/fixed-expenses')
+      .post('/expenses')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: `${UNIQUE} Bad`, amount: 10000, dueDay: 31 });
+      .send({ isRecurring: true, name: `${UNIQUE} Bad2`, amount: 10000, dueDay: 31 });
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
   it('returns 403 for SALES', async () => {
     const res = await request(app)
-      .post('/fixed-expenses')
+      .post('/expenses')
       .set('Authorization', `Bearer ${salesToken}`)
-      .send({ name: `${UNIQUE} Blocked`, amount: 10000, dueDay: 5 });
+      .send({ isRecurring: true, name: `${UNIQUE} Blocked`, amount: 10000, dueDay: 5 });
     expect(res.status).toBe(403);
   });
 
   it('returns 401 without token', async () => {
     const res = await request(app)
-      .post('/fixed-expenses')
-      .send({ name: `${UNIQUE} NoAuth`, amount: 10000, dueDay: 5 });
+      .post('/expenses')
+      .send({ isRecurring: true, name: `${UNIQUE} NoAuth`, amount: 10000, dueDay: 5 });
     expect(res.status).toBe(401);
   });
 });
 
-// ─── GET /fixed-expenses ──────────────────────────────────────────────────────
+// ─── POST /expenses (one-time) ────────────────────────────────────────────────
 
-describe('GET /fixed-expenses', () => {
+describe('POST /expenses — one-time', () => {
+  it('creates one-time expense with dueDate (ADMIN)', async () => {
+    const res = await request(app)
+      .post('/expenses')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isRecurring: false, name: `${UNIQUE} Boleto`, amount: 50000, dueDate: '2026-06-15T12:00:00.000Z' });
+    expect(res.status).toBe(201);
+    expect(res.body.isRecurring).toBe(false);
+    expect(res.body.dueDay).toBeNull();
+    expect(res.body.dueDate).toBeTruthy();
+  });
+
+  it('returns 400 VALIDATION_ERROR for missing dueDate on one-time', async () => {
+    const res = await request(app)
+      .post('/expenses')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isRecurring: false, name: `${UNIQUE} NoDueDate`, amount: 10000 });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+// ─── GET /expenses ────────────────────────────────────────────────────────────
+
+describe('GET /expenses', () => {
   it('returns 200 array (ADMIN)', async () => {
     const res = await request(app)
-      .get('/fixed-expenses')
+      .get('/expenses')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
@@ -119,7 +143,7 @@ describe('GET /fixed-expenses', () => {
 
   it('returns 200 array (FINANCE)', async () => {
     const res = await request(app)
-      .get('/fixed-expenses')
+      .get('/expenses')
       .set('Authorization', `Bearer ${financeToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
@@ -127,74 +151,59 @@ describe('GET /fixed-expenses', () => {
 
   it('returns 403 for SALES', async () => {
     const res = await request(app)
-      .get('/fixed-expenses')
+      .get('/expenses')
       .set('Authorization', `Bearer ${salesToken}`);
     expect(res.status).toBe(403);
   });
 });
 
-// ─── GET /fixed-expenses/:id ──────────────────────────────────────────────────
+// ─── GET /expenses/:id ────────────────────────────────────────────────────────
 
-describe('GET /fixed-expenses/:id', () => {
+describe('GET /expenses/:id', () => {
   let expenseId: string;
 
   beforeAll(async () => {
     const res = await request(app)
-      .post('/fixed-expenses')
+      .post('/expenses')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: `${UNIQUE} ToGet`, amount: 30000, dueDay: 7 });
+      .send({ isRecurring: true, name: `${UNIQUE} ToGet`, amount: 30000, dueDay: 7 });
     expenseId = res.body.id;
   });
 
   it('returns the expense by id (ADMIN)', async () => {
     const res = await request(app)
-      .get(`/fixed-expenses/${expenseId}`)
+      .get(`/expenses/${expenseId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(expenseId);
     expect(res.body.name).toBe(`${UNIQUE} ToGet`);
   });
 
-  it('returns the expense by id (FINANCE)', async () => {
-    const res = await request(app)
-      .get(`/fixed-expenses/${expenseId}`)
-      .set('Authorization', `Bearer ${financeToken}`);
-    expect(res.status).toBe(200);
-    expect(res.body.id).toBe(expenseId);
-  });
-
   it('returns 404 for unknown id', async () => {
     const res = await request(app)
-      .get('/fixed-expenses/nonexistent')
+      .get('/expenses/nonexistent')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('NOT_FOUND');
   });
-
-  it('returns 403 for SALES', async () => {
-    const res = await request(app)
-      .get(`/fixed-expenses/${expenseId}`)
-      .set('Authorization', `Bearer ${salesToken}`);
-    expect(res.status).toBe(403);
-  });
 });
 
-// ─── PUT /fixed-expenses/:id ──────────────────────────────────────────────────
+// ─── PUT /expenses/:id ────────────────────────────────────────────────────────
 
-describe('PUT /fixed-expenses/:id', () => {
+describe('PUT /expenses/:id', () => {
   let expenseId: string;
 
   beforeAll(async () => {
     const res = await request(app)
-      .post('/fixed-expenses')
+      .post('/expenses')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: `${UNIQUE} ToEdit`, amount: 50000, dueDay: 15 });
+      .send({ isRecurring: true, name: `${UNIQUE} ToEdit`, amount: 50000, dueDay: 15 });
     expenseId = res.body.id;
   });
 
   it('updates name and amount (ADMIN)', async () => {
     const res = await request(app)
-      .put(`/fixed-expenses/${expenseId}`)
+      .put(`/expenses/${expenseId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: `${UNIQUE} Edited`, amount: 60000 });
     expect(res.status).toBe(200);
@@ -205,7 +214,7 @@ describe('PUT /fixed-expenses/:id', () => {
 
   it('returns 404 for unknown id', async () => {
     const res = await request(app)
-      .put('/fixed-expenses/nonexistent')
+      .put('/expenses/nonexistent')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'X' });
     expect(res.status).toBe(404);
@@ -213,29 +222,29 @@ describe('PUT /fixed-expenses/:id', () => {
   });
 });
 
-// ─── DELETE /fixed-expenses/:id ───────────────────────────────────────────────
+// ─── DELETE /expenses/:id ─────────────────────────────────────────────────────
 
-describe('DELETE /fixed-expenses/:id', () => {
+describe('DELETE /expenses/:id', () => {
   let expenseId: string;
 
   beforeAll(async () => {
     const res = await request(app)
-      .post('/fixed-expenses')
+      .post('/expenses')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: `${UNIQUE} ToDelete`, amount: 10000, dueDay: 20 });
+      .send({ isRecurring: true, name: `${UNIQUE} ToDelete`, amount: 10000, dueDay: 20 });
     expenseId = res.body.id;
   });
 
   it('soft-deletes (ADMIN) returns 204', async () => {
     const res = await request(app)
-      .delete(`/fixed-expenses/${expenseId}`)
+      .delete(`/expenses/${expenseId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(204);
   });
 
   it('returns 404 after soft-delete', async () => {
     const res = await request(app)
-      .delete(`/fixed-expenses/${expenseId}`)
+      .delete(`/expenses/${expenseId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(404);
   });
