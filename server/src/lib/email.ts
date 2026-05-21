@@ -1,11 +1,17 @@
-import { Resend } from 'resend';
+import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 
-const resend = new Resend(env.RESEND_API_KEY);
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: env.GMAIL_USER,
+    pass: env.GMAIL_APP_PASSWORD,
+  },
+});
 
 export async function sendPasswordResetEmail(to: string, resetLink: string): Promise<void> {
-  await resend.emails.send({
-    from: env.EMAIL_FROM,
+  await transporter.sendMail({
+    from: `Cantrus <${env.GMAIL_USER}>`,
     to,
     subject: 'Redefinição de senha',
     html: `
