@@ -114,7 +114,9 @@ export function useUpdateQuoteClauses() {
 }
 
 export function useShareQuote() {
+  const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => shareQuote(id),
+    onSuccess: (_data, id) => { void qc.invalidateQueries({ queryKey: ['quotes', id] }) },
   })
 }

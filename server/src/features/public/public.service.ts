@@ -64,8 +64,8 @@ const publicQuoteSelect = {
 } as const
 
 export async function getPublicQuote(token: string) {
-  const quote = await prisma.quote.findUnique({
-    where: { publicToken: token },
+  const quote = await prisma.quote.findFirst({
+    where: { publicToken: token, isActive: true },
     select: publicQuoteSelect,
   })
   if (!quote) return { error: 'NOT_FOUND' as const }

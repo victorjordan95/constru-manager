@@ -35,18 +35,22 @@ export function QuoteDetailPage() {
 
   async function handleShare() {
     if (!quote) return
-    const result = await shareMutation.mutateAsync(quote.id)
-    const publicUrl = `${window.location.origin}/p/quotes/${result.publicToken}`
+    try {
+      const result = await shareMutation.mutateAsync(quote.id)
+      const publicUrl = `${window.location.origin}/p/quotes/${result.publicToken}`
 
-    const phone = quote.client.phone?.replace(/\D/g, '') ?? ''
-    if (phone.length >= 10) {
-      const message = `Olá ${quote.client.name}, seu orçamento nº ${quote.quoteNumber} está disponível: ${publicUrl}`
-      const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
-      const tab = window.open(waUrl, '_blank')
-      if (!tab) window.location.href = waUrl
-    } else {
-      await navigator.clipboard.writeText(publicUrl)
-      toast.success('Link copiado! Cole onde quiser.')
+      const phone = quote.client.phone?.replace(/\D/g, '') ?? ''
+      if (phone.length >= 10) {
+        const message = `Olá ${quote.client.name}, seu orçamento nº ${quote.quoteNumber} está disponível: ${publicUrl}`
+        const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+        const tab = window.open(waUrl, '_blank')
+        if (!tab) window.location.href = waUrl
+      } else {
+        await navigator.clipboard.writeText(publicUrl)
+        toast.success('Link copiado! Cole onde quiser.')
+      }
+    } catch {
+      toast.error('Não foi possível gerar o link. Tente novamente.')
     }
   }
 
