@@ -52,6 +52,34 @@ interface PublicQuote {
   }>
 }
 
+const mobileCSS = `
+  @media (max-width: 600px) {
+    .pq-outer { padding: 0 !important; background: #fff !important; }
+    .pq-doc {
+      max-width: 100% !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      padding: 20px 16px 24px !important;
+    }
+    .pq-header { flex-direction: column !important; align-items: flex-start !important; gap: 10px !important; }
+    .pq-header-logo { flex: unset !important; }
+    .pq-header-info { text-align: left !important; font-size: 0.82rem !important; }
+    .pq-header-info-name { font-size: 1rem !important; }
+    .pq-meta { flex-direction: row !important; align-items: center !important; }
+    .pq-quote-number { font-size: 1.25rem !important; }
+    .pq-greeting { font-size: 0.82rem !important; padding: 8px 12px !important; }
+    .pq-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -2px; }
+    .pq-table-scroll table { min-width: 420px; }
+    .pq-section-footer { font-size: 0.8rem !important; gap: 8px !important; flex-wrap: wrap !important; }
+    .pq-totals-wrap { justify-content: stretch !important; }
+    .pq-totals { width: 100% !important; }
+    .pq-accept-area { padding: 16px 0 8px !important; }
+    .pq-accept-btn { width: 100% !important; padding: 15px 16px !important; font-size: 1rem !important; border-radius: 8px !important; }
+    .pq-accepted-box { display: block !important; width: 100% !important; box-sizing: border-box !important; }
+    .pq-clauses-body { padding: 12px 14px !important; }
+  }
+`
+
 export function PublicQuotePage() {
   const params = useParams({ strict: false }) as { token: string }
   const [quote, setQuote] = useState<PublicQuote | null>(null)
@@ -89,7 +117,7 @@ export function PublicQuotePage() {
 
   if (loading) {
     return (
-      <div style={outerStyle}>
+      <div className="pq-outer" style={outerStyle}>
         <p style={{ color: '#6b7280', textAlign: 'center' }}>Carregando orçamento...</p>
       </div>
     )
@@ -97,7 +125,7 @@ export function PublicQuotePage() {
 
   if (notFound || !quote) {
     return (
-      <div style={outerStyle}>
+      <div className="pq-outer" style={outerStyle}>
         <p style={{ color: '#dc2626', textAlign: 'center' }}>Orçamento não encontrado ou link inválido.</p>
       </div>
     )
@@ -109,220 +137,228 @@ export function PublicQuotePage() {
   const hasClauses = quote.selectedClauses.length > 0 || Boolean(quote.customClausesText?.trim())
 
   return (
-    <div style={outerStyle}>
-      <div style={documentStyle}>
+    <>
+      <style>{mobileCSS}</style>
+      <div className="pq-outer" style={outerStyle}>
+        <div className="pq-doc" style={documentStyle}>
 
-        {/* ── Cabeçalho da empresa ── */}
-        <div style={headerStyle}>
-          <div style={{ flex: 1 }}>
-            {org?.logoUrl ? (
-              <img
-                src={org.logoUrl}
-                alt={org.name}
-                style={{ maxHeight: 56, maxWidth: 160, objectFit: 'contain', display: 'block', marginBottom: 4 }}
-              />
-            ) : (
-              <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#1e3a5f', letterSpacing: '-0.5px' }}>
-                {org?.name ?? 'Constru Manager'}
+          {/* ── Cabeçalho da empresa ── */}
+          <div className="pq-header" style={headerStyle}>
+            <div className="pq-header-logo" style={{ flex: 1 }}>
+              {org?.logoUrl ? (
+                <img
+                  src={org.logoUrl}
+                  alt={org.name}
+                  style={{ maxHeight: 56, maxWidth: 160, objectFit: 'contain', display: 'block', marginBottom: 4 }}
+                />
+              ) : (
+                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#1e3a5f', letterSpacing: '-0.5px' }}>
+                  {org?.name ?? 'Constru Manager'}
+                </div>
+              )}
+            </div>
+            {org && (
+              <div className="pq-header-info" style={{ textAlign: 'right', fontSize: '0.78rem', color: '#6b7280', lineHeight: 1.7 }}>
+                {org.logoUrl && (
+                  <div className="pq-header-info-name" style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e3a5f', marginBottom: 2 }}>{org.name}</div>
+                )}
+                {org.address && <div>{org.address}</div>}
+                {org.email && <div>{org.email}</div>}
+                {org.phone && <div>{org.phone}</div>}
               </div>
             )}
           </div>
-          {org && (
-            <div style={{ textAlign: 'right', fontSize: '0.78rem', color: '#6b7280', lineHeight: 1.7 }}>
-              {org.logoUrl && (
-                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e3a5f', marginBottom: 2 }}>{org.name}</div>
-              )}
-              {org.address && <div>{org.address}</div>}
-              {org.email && <div>{org.email}</div>}
-              {org.phone && <div>{org.phone}</div>}
-            </div>
-          )}
-        </div>
 
-        {/* ── Linha divisória ── */}
-        <div style={{ height: 3, background: 'linear-gradient(90deg, #1e3a5f 0%, #3b82f6 100%)', margin: '0 0 20px' }} />
+          {/* ── Linha divisória ── */}
+          <div style={{ height: 3, background: 'linear-gradient(90deg, #1e3a5f 0%, #3b82f6 100%)', margin: '0 0 20px' }} />
 
-        {/* ── Metadados ── */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
-          <div>
-            <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 2 }}>
-              Data: {new Date(quote.createdAt).toLocaleDateString('pt-BR')}
+          {/* ── Metadados ── */}
+          <div className="pq-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+            <div>
+              <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 2 }}>
+                Data: {new Date(quote.createdAt).toLocaleDateString('pt-BR')}
+              </div>
+              <div style={{ fontSize: '0.85rem', color: '#374151' }}>
+                <span style={{ fontWeight: 600 }}>Cliente:</span> {quote.client.name}
+              </div>
             </div>
-            <div style={{ fontSize: '0.85rem', color: '#374151' }}>
-              <span style={{ fontWeight: 600 }}>Cliente:</span> {quote.client.name}
-            </div>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '0.72rem', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>
-              Orçamento
-            </div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1e3a5f', lineHeight: 1 }}>
-              Nº {quote.quoteNumber}
-            </div>
-          </div>
-        </div>
-
-        {/* ── Saudação ── */}
-        <div style={{ background: '#f0f5ff', border: '1px solid #c7d9f8', borderRadius: 6, padding: '10px 16px', marginBottom: 24, fontSize: '0.875rem', color: '#374151' }}>
-          Olá, <strong>{quote.client.name}</strong>. Segue o orçamento referente a{' '}
-          <strong>{quote.name ?? 'sua solicitação'}</strong> para sua análise.
-        </div>
-
-        {/* ── Tabela de itens ── */}
-        {quote.activeVersion && (
-          <div style={{ marginBottom: 24 }}>
-            {isMultiSection
-              ? quote.activeVersion.sections.map((section) => (
-                  <div key={section.id} style={{ marginBottom: 16 }}>
-                    <div style={sectionHeaderStyle}>{section.name.toUpperCase()}</div>
-                    <ItemTable items={section.items} />
-                    <div style={sectionFooterStyle}>
-                      {section.laborCost > 0 && (
-                        <span style={{ color: '#6b7280', marginRight: 16 }}>
-                          M.O.: {formatCurrency(section.laborCost)}
-                        </span>
-                      )}
-                      <span style={{ fontWeight: 700, color: '#1e3a5f' }}>
-                        Subtotal: {formatCurrency(section.subtotal)}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              : (
-                <div>
-                  <div style={sectionHeaderStyle}>ITENS DO ORÇAMENTO</div>
-                  <ItemTable items={quote.activeVersion.items} />
-                </div>
-              )
-            }
-
-            {/* Totais */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
-              <div style={{ width: 260 }}>
-                {!isMultiSection && quote.activeVersion.subtotal !== quote.activeVersion.total && (
-                  <TotalsRow label="Subtotal" value={formatCurrency(quote.activeVersion.subtotal)} />
-                )}
-                {quote.activeVersion.laborCost > 0 && (
-                  <TotalsRow label="Mão de obra" value={`+ ${formatCurrency(quote.activeVersion.laborCost)}`} />
-                )}
-                {quote.activeVersion.discount > 0 && (
-                  <TotalsRow label="Desconto" value={`- ${formatCurrency(quote.activeVersion.discount)}`} />
-                )}
-                <div style={{ borderTop: '2px solid #1e3a5f', marginTop: 6, paddingTop: 6, display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.05rem', color: '#1e3a5f' }}>
-                  <span>TOTAL</span>
-                  <span>{formatCurrency(quote.activeVersion.total)}</span>
-                </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: '0.72rem', color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>
+                Orçamento
+              </div>
+              <div className="pq-quote-number" style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1e3a5f', lineHeight: 1 }}>
+                Nº {quote.quoteNumber}
               </div>
             </div>
           </div>
-        )}
 
-        {/* ── Cláusulas ── */}
-        {hasClauses && (
-          <div style={{ marginBottom: 24 }}>
-            <div style={sectionHeaderStyle}>CLÁUSULAS E CONDIÇÕES</div>
-            <div style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 6px 6px', padding: '16px 20px' }}>
-              {quote.selectedClauses.length > 0 && (
-                <ol style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  {[...quote.selectedClauses]
-                    .sort((a, b) => a.clause.order - b.clause.order)
-                    .map((sc) => (
-                      <li key={sc.id}>
-                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e3a5f', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 3 }}>
-                          {sc.clause.order}. {sc.clause.title}
-                        </div>
-                        <p style={{ margin: 0, fontSize: '0.8rem', color: '#374151', lineHeight: 1.6 }}>
-                          {sc.clause.body}
-                        </p>
-                      </li>
-                    ))}
-                </ol>
-              )}
-              {quote.customClausesText?.trim() && (
-                <div style={{ borderTop: quote.selectedClauses.length > 0 ? '1px solid #e5e7eb' : undefined, paddingTop: quote.selectedClauses.length > 0 ? 12 : 0, marginTop: quote.selectedClauses.length > 0 ? 12 : 0 }}>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e3a5f', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 8 }}>
-                    Disposições Adicionais
+          {/* ── Saudação ── */}
+          <div className="pq-greeting" style={{ background: '#f0f5ff', border: '1px solid #c7d9f8', borderRadius: 6, padding: '10px 16px', marginBottom: 24, fontSize: '0.875rem', color: '#374151' }}>
+            Olá, <strong>{quote.client.name}</strong>. Segue o orçamento referente a{' '}
+            <strong>{quote.name ?? 'sua solicitação'}</strong> para sua análise.
+          </div>
+
+          {/* ── Tabela de itens ── */}
+          {quote.activeVersion && (
+            <div style={{ marginBottom: 24 }}>
+              {isMultiSection
+                ? quote.activeVersion.sections.map((section) => (
+                    <div key={section.id} style={{ marginBottom: 16 }}>
+                      <div style={sectionHeaderStyle}>{section.name.toUpperCase()}</div>
+                      <div className="pq-table-scroll">
+                        <ItemTable items={section.items} />
+                      </div>
+                      <div className="pq-section-footer" style={sectionFooterStyle}>
+                        {section.laborCost > 0 && (
+                          <span style={{ color: '#6b7280', marginRight: 16 }}>
+                            M.O.: {formatCurrency(section.laborCost)}
+                          </span>
+                        )}
+                        <span style={{ fontWeight: 700, color: '#1e3a5f' }}>
+                          Subtotal: {formatCurrency(section.subtotal)}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                : (
+                  <div>
+                    <div style={sectionHeaderStyle}>ITENS DO ORÇAMENTO</div>
+                    <div className="pq-table-scroll">
+                      <ItemTable items={quote.activeVersion.items} />
+                    </div>
                   </div>
-                  <ol style={{ margin: 0, paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {quote.customClausesText
-                      .split('\n')
-                      .filter((line) => line.trim())
-                      .map((line, i) => (
-                        <li key={i} style={{ fontSize: '0.8rem', color: '#374151', lineHeight: 1.6 }}>
-                          {line.trim()}
+                )
+              }
+
+              {/* Totais */}
+              <div className="pq-totals-wrap" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
+                <div className="pq-totals" style={{ width: 260 }}>
+                  {!isMultiSection && quote.activeVersion.subtotal !== quote.activeVersion.total && (
+                    <TotalsRow label="Subtotal" value={formatCurrency(quote.activeVersion.subtotal)} />
+                  )}
+                  {quote.activeVersion.laborCost > 0 && (
+                    <TotalsRow label="Mão de obra" value={`+ ${formatCurrency(quote.activeVersion.laborCost)}`} />
+                  )}
+                  {quote.activeVersion.discount > 0 && (
+                    <TotalsRow label="Desconto" value={`- ${formatCurrency(quote.activeVersion.discount)}`} />
+                  )}
+                  <div style={{ borderTop: '2px solid #1e3a5f', marginTop: 6, paddingTop: 6, display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.05rem', color: '#1e3a5f' }}>
+                    <span>TOTAL</span>
+                    <span>{formatCurrency(quote.activeVersion.total)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── Cláusulas ── */}
+          {hasClauses && (
+            <div style={{ marginBottom: 24 }}>
+              <div style={sectionHeaderStyle}>CLÁUSULAS E CONDIÇÕES</div>
+              <div className="pq-clauses-body" style={{ border: '1px solid #e5e7eb', borderTop: 'none', borderRadius: '0 0 6px 6px', padding: '16px 20px' }}>
+                {quote.selectedClauses.length > 0 && (
+                  <ol style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {[...quote.selectedClauses]
+                      .sort((a, b) => a.clause.order - b.clause.order)
+                      .map((sc) => (
+                        <li key={sc.id}>
+                          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e3a5f', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 3 }}>
+                            {sc.clause.order}. {sc.clause.title}
+                          </div>
+                          <p style={{ margin: 0, fontSize: '0.8rem', color: '#374151', lineHeight: 1.6 }}>
+                            {sc.clause.body}
+                          </p>
                         </li>
                       ))}
                   </ol>
-                </div>
-              )}
+                )}
+                {quote.customClausesText?.trim() && (
+                  <div style={{ borderTop: quote.selectedClauses.length > 0 ? '1px solid #e5e7eb' : undefined, paddingTop: quote.selectedClauses.length > 0 ? 12 : 0, marginTop: quote.selectedClauses.length > 0 ? 12 : 0 }}>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e3a5f', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 8 }}>
+                      Disposições Adicionais
+                    </div>
+                    <ol style={{ margin: 0, paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      {quote.customClausesText
+                        .split('\n')
+                        .filter((line) => line.trim())
+                        .map((line, i) => (
+                          <li key={i} style={{ fontSize: '0.8rem', color: '#374151', lineHeight: 1.6 }}>
+                            {line.trim()}
+                          </li>
+                        ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        )}
-
-        {/* ── Botão de aceite ── */}
-        <div style={{ textAlign: 'center', padding: '20px 0 8px' }}>
-          {accepted ? (
-            <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8, padding: '20px 32px', display: 'inline-block' }}>
-              <p style={{ fontSize: '1.05rem', fontWeight: 700, color: '#16a34a', margin: 0 }}>
-                ✓ Orçamento aceito!
-              </p>
-              <p style={{ fontSize: '0.875rem', color: '#4b5563', marginTop: 6, margin: '6px 0 0' }}>
-                Sua confirmação foi registrada. Em breve entraremos em contato.
-              </p>
-            </div>
-          ) : isExpiredOrRejected ? (
-            <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>
-              Este orçamento não está mais disponível para aceite.
-            </p>
-          ) : (
-            <>
-              {acceptError && (
-                <p style={{ color: '#dc2626', fontSize: '0.875rem', marginBottom: 12 }}>{acceptError}</p>
-              )}
-              <button
-                onClick={() => void handleAccept()}
-                disabled={accepting}
-                style={{
-                  background: accepting ? '#86efac' : '#16a34a',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: 6,
-                  padding: '12px 36px',
-                  fontSize: '1rem',
-                  fontWeight: 700,
-                  cursor: accepting ? 'not-allowed' : 'pointer',
-                  letterSpacing: '0.02em',
-                }}
-              >
-                {accepting ? 'Confirmando...' : 'Aceitar este orçamento'}
-              </button>
-            </>
           )}
-        </div>
 
-        {/* ── Rodapé / Branding ── */}
-        <div style={footerStyle}>
-          <div style={{ width: '100%', height: 1, background: '#e5e7eb', marginBottom: 16 }} />
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <div style={{ width: 18, height: 18, background: '#1e3a5f', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ color: '#fff', fontSize: '0.65rem', fontWeight: 800 }}>C</span>
-            </div>
-            <span style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
-              Gerado pelo{' '}
-              <a
-                href="https://constru-manager-theta.vercel.app"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: '#6b7280', fontWeight: 700, textDecoration: 'none' }}
-              >
-                Cantrus
-              </a>
-            </span>
+          {/* ── Botão de aceite ── */}
+          <div className="pq-accept-area" style={{ textAlign: 'center', padding: '20px 0 8px' }}>
+            {accepted ? (
+              <div className="pq-accepted-box" style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8, padding: '20px 32px', display: 'inline-block' }}>
+                <p style={{ fontSize: '1.05rem', fontWeight: 700, color: '#16a34a', margin: 0 }}>
+                  ✓ Orçamento aceito!
+                </p>
+                <p style={{ fontSize: '0.875rem', color: '#4b5563', marginTop: 6, margin: '6px 0 0' }}>
+                  Sua confirmação foi registrada. Em breve entraremos em contato.
+                </p>
+              </div>
+            ) : isExpiredOrRejected ? (
+              <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>
+                Este orçamento não está mais disponível para aceite.
+              </p>
+            ) : (
+              <>
+                {acceptError && (
+                  <p style={{ color: '#dc2626', fontSize: '0.875rem', marginBottom: 12 }}>{acceptError}</p>
+                )}
+                <button
+                  className="pq-accept-btn"
+                  onClick={() => void handleAccept()}
+                  disabled={accepting}
+                  style={{
+                    background: accepting ? '#86efac' : '#16a34a',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: 6,
+                    padding: '12px 36px',
+                    fontSize: '1rem',
+                    fontWeight: 700,
+                    cursor: accepting ? 'not-allowed' : 'pointer',
+                    letterSpacing: '0.02em',
+                  }}
+                >
+                  {accepting ? 'Confirmando...' : 'Aceitar este orçamento'}
+                </button>
+              </>
+            )}
           </div>
-        </div>
 
+          {/* ── Rodapé / Branding ── */}
+          <div style={footerStyle}>
+            <div style={{ width: '100%', height: 1, background: '#e5e7eb', marginBottom: 16 }} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <div style={{ width: 18, height: 18, background: '#1e3a5f', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ color: '#fff', fontSize: '0.65rem', fontWeight: 800 }}>C</span>
+              </div>
+              <span style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
+                Gerado pelo{' '}
+                <a
+                  href="https://constru-manager-theta.vercel.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: '#6b7280', fontWeight: 700, textDecoration: 'none' }}
+                >
+                  Cantrus
+                </a>
+              </span>
+            </div>
+          </div>
+
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 
