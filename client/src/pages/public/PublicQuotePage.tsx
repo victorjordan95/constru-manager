@@ -308,7 +308,15 @@ export function PublicQuotePage() {
               <span style={{ color: '#fff', fontSize: '0.65rem', fontWeight: 800 }}>C</span>
             </div>
             <span style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
-              Gerado pelo <strong style={{ color: '#6b7280' }}>Constru Manager</strong>
+              Gerado pelo{' '}
+              <a
+                href="https://constru-manager-theta.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: '#6b7280', fontWeight: 700, textDecoration: 'none' }}
+              >
+                Cantrus
+              </a>
             </span>
           </div>
         </div>

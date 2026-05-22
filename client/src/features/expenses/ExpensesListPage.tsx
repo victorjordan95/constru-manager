@@ -80,7 +80,7 @@ export function ExpensesListPage() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [monthFilter, setMonthFilter] = useState<{ month: number; year: number } | null>(null)
-  const PAGE_SIZE = 10
+  const PAGE_SIZE = 20
 
   const now = new Date()
   const [filterMonth, setFilterMonth] = useState(String(now.getMonth() + 1))

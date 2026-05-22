@@ -4,17 +4,17 @@ test.describe('Despesas Fixas', () => {
   test('cria, edita e desativa uma despesa fixa', async ({ financePage: page }) => {
     page.on('dialog', (dialog) => dialog.accept());
     // ── CREATE ──────────────────────────────────────────────────────────────
-    await page.goto('/fixed-expenses');
+    await page.goto('/expenses');
     await page.getByRole('button', { name: '+ Nova Despesa' }).click();
-    await expect(page).toHaveURL('/fixed-expenses/new');
+    await expect(page).toHaveURL('/expenses/new');
 
     await page.getByLabel('Nome *').fill('E2E Conta Luz Teste');
     await page.getByLabel('Valor (R$) *').fill('150');
     await page.getByLabel('Dia de Vencimento (1–28) *').fill('10');
-    await page.getByLabel('Categoria').fill('Energia');
+    await page.getByLabel('Categoria').selectOption('Utilidades');
 
     await page.getByRole('button', { name: 'Criar' }).click();
-    await expect(page).toHaveURL('/fixed-expenses');
+    await expect(page).toHaveURL('/expenses');
     await expect(page.getByText('E2E Conta Luz Teste')).toBeVisible();
 
     // ── EDIT ─────────────────────────────────────────────────────────────────
@@ -26,7 +26,7 @@ test.describe('Despesas Fixas', () => {
     await page.getByLabel('Valor (R$) *').fill('200');
     await page.getByRole('button', { name: 'Salvar' }).click();
 
-    await expect(page).toHaveURL('/fixed-expenses');
+    await expect(page).toHaveURL('/expenses');
     // R$ 200.00 = 20000 cents; formatCurrency(20000) → "R$ 200,00" (with NBSP)
     await expect(expenseRow.getByText(/R\$\s*200,00/)).toBeVisible();
 

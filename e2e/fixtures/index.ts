@@ -168,9 +168,9 @@ export const test = base.extend<Fixtures>({
   },
 
   createdExpense: async ({}, use) => {
-    const res = await apiFetch('/fixed-expenses', {
+    const res = await apiFetch('/expenses', {
       method: 'POST',
-      body: JSON.stringify({ name: `E2E Conta Luz ${Date.now()}`, amount: 15000, dueDay: 10 }),
+      body: JSON.stringify({ isRecurring: true, name: `E2E Conta Luz ${Date.now()}`, amount: 15000, dueDay: 10 }),
     });
     const data = (await res.json()) as { id: string; name: string };
     await use({ id: data.id, name: data.name });
