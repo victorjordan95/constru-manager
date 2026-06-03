@@ -2,10 +2,10 @@
 // Never hardcode hex values in components. Always reference these variables.
 
 :root {
-  // Primary
-  --color-primary:       #2C5282;
-  --color-primary-light: #4A90D9;
-  --color-primary-bg:    #EBF4FF;
+  // Primary — brand navy (was #2C5282, first-order SaaS blue)
+  --color-primary:       #1e3a5f;
+  --color-primary-light: #3b6da8;
+  --color-primary-bg:    #eaf1fb;
 
   // Status — Success
   --color-success:       #276749;
@@ -14,10 +14,20 @@
   // Status — Warning
   --color-warning:       #B7791F;
   --color-warning-bg:    #FFFBEA;
+  // Note: LandingPage uses #f59e0b (bright amber) scoped to [data-page="landing"].
+  // That is a brand accent intentionally separate from this --color-warning utility token.
 
   // Status — Danger
   --color-danger:        #C53030;
   --color-danger-bg:     #FFF0F0;
+
+  // Document surface — proposal/print surfaces (PublicQuotePage)
+  --color-doc-heading: #1e3a5f;
+  --color-doc-row-alt: #f5f8ff;
+  --color-doc-border:  #e5e7eb;
+  --color-doc-muted:   #6b7280;
+  --color-doc-body:    #374151;
+  --color-doc-faint:   #9ca3af;
 
   // Neutral
   --color-neutral-900:   #1A202C;
