@@ -83,6 +83,8 @@ const mobileCSS = `
     .pq-accept-btn { width: 100% !important; padding: 15px 16px !important; font-size: 1rem !important; border-radius: 8px !important; max-width: 100% !important; }
     .pq-accepted-box { display: block !important; width: 100% !important; box-sizing: border-box !important; }
     .pq-clauses-body { padding: 12px 14px !important; }
+    .pq-confirm-btns { flex-direction: column !important; }
+    .pq-confirm-btns button { width: 100% !important; justify-content: center !important; }
   }
   @keyframes shimmer {
     0%   { background-position: -400px 0; }
@@ -399,12 +401,12 @@ export function PublicQuotePage() {
                     <p style={{ fontSize: FS_BODY, color: 'var(--color-doc-body)', margin: '0 0 16px', lineHeight: 1.5 }}>
                       <strong>{quote.name ?? 'Orçamento'}</strong>
                       {quote.activeVersion && (
-                        <> &mdash; <strong>{formatCurrency(quote.activeVersion.total)}</strong></>
+                        <>: <strong>{formatCurrency(quote.activeVersion.total)}</strong></>
                       )}
                       <br />
                       Ao confirmar, registramos seu aceite e notificamos o contratante.
                     </p>
-                    <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                    <div className="pq-confirm-btns" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                       <button
                         onClick={() => setIsConfirming(false)}
                         style={{
@@ -468,7 +470,7 @@ export function PublicQuotePage() {
             <div style={{ width: '100%', height: 1, background: 'var(--color-doc-border)', marginBottom: 16 }} />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <div style={{ width: 18, height: 18, background: 'var(--color-doc-heading)', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ color: 'var(--color-surface)', fontSize: '0.65rem', fontWeight: 800 }}>C</span>
+                <span style={{ color: 'var(--color-surface)', fontWeight: 800, lineHeight: 1 }}>C</span>
               </div>
               <span style={{ fontSize: FS_META, color: 'var(--color-doc-faint)' }}>
                 Gerado pelo{' '}
@@ -555,11 +557,11 @@ function ItemTable({ items }: { items: PublicQuoteItem[] }) {
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: FS_BODY, border: '1px solid var(--color-doc-border)', borderTop: 'none' }}>
       <thead>
         <tr style={{ background: 'var(--color-doc-heading)' }}>
-          <th style={thStyle('var(--color-doc-heading)', 'left', 30)}>#</th>
-          <th style={thStyle('var(--color-doc-heading)', 'left')}>Descrição</th>
-          <th style={thStyle('var(--color-doc-heading)', 'right', 52)}>Qtd</th>
-          <th style={thStyle('var(--color-doc-heading)', 'right', 80)}>Unit.</th>
-          <th style={thStyle('var(--color-doc-heading)', 'right', 90)}>Total</th>
+          <th style={thStyle('left', 30)}>#</th>
+          <th style={thStyle('left')}>Descrição</th>
+          <th style={thStyle('right', 52)}>Qtd</th>
+          <th style={thStyle('right', 80)}>Unit.</th>
+          <th style={thStyle('right', 90)}>Total</th>
         </tr>
       </thead>
       <tbody>
@@ -584,9 +586,9 @@ function ItemTable({ items }: { items: PublicQuoteItem[] }) {
   )
 }
 
-function thStyle(bg: string, align: 'left' | 'right', width?: number): React.CSSProperties {
+function thStyle(align: 'left' | 'right', width?: number): React.CSSProperties {
   return {
-    background: bg,
+    background: 'var(--color-doc-heading)',
     color: 'var(--color-surface)',
     padding: '6px 14px',
     textAlign: align,
