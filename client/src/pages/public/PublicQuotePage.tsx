@@ -84,6 +84,16 @@ const mobileCSS = `
     .pq-accepted-box { display: block !important; width: 100% !important; box-sizing: border-box !important; }
     .pq-clauses-body { padding: 12px 14px !important; }
   }
+  @keyframes shimmer {
+    0%   { background-position: -400px 0; }
+    100% { background-position:  400px 0; }
+  }
+  .pq-skeleton {
+    background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+    background-size: 800px 100%;
+    animation: shimmer 1.4s infinite linear;
+    border-radius: 4px;
+  }
 `
 
 export function PublicQuotePage() {
@@ -125,7 +135,30 @@ export function PublicQuotePage() {
   if (loading) {
     return (
       <div className="pq-outer" style={outerStyle}>
-        <p style={{ color: '#6b7280', textAlign: 'center' }}>Carregando orçamento...</p>
+        <style>{mobileCSS}</style>
+        <div className="pq-doc" style={documentStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
+            <div className="pq-skeleton" style={{ width: 140, height: 36 }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
+              <div className="pq-skeleton" style={{ width: 80, height: 12 }} />
+              <div className="pq-skeleton" style={{ width: 120, height: 12 }} />
+            </div>
+          </div>
+          <div style={{ height: 2, background: '#e5e7eb', marginBottom: 20 }} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 20 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="pq-skeleton" style={{ width: 80, height: 11 }} />
+              <div className="pq-skeleton" style={{ width: 160, height: 13 }} />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
+              <div className="pq-skeleton" style={{ width: 60, height: 11 }} />
+              <div className="pq-skeleton" style={{ width: 80, height: 24 }} />
+            </div>
+          </div>
+          {[100, 80, 90, 70].map((w, i) => (
+            <div key={i} className="pq-skeleton" style={{ width: `${w}%`, height: 14, marginBottom: 12 }} />
+          ))}
+        </div>
       </div>
     )
   }
@@ -133,7 +166,24 @@ export function PublicQuotePage() {
   if (notFound || !quote) {
     return (
       <div className="pq-outer" style={outerStyle}>
-        <p style={{ color: '#dc2626', textAlign: 'center' }}>Orçamento não encontrado ou link inválido.</p>
+        <style>{mobileCSS}</style>
+        <div className="pq-doc" style={documentStyle}>
+          <div style={{ textAlign: 'center', padding: '32px 0 16px' }}>
+            <svg width={40} height={40} viewBox="0 0 24 24" fill="none" stroke="var(--color-doc-border)" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: 12, display: 'block', margin: '0 auto 12px' }} aria-hidden>
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="9" y1="13" x2="15" y2="13" />
+            </svg>
+            <p style={{ fontSize: FS_SUB, fontWeight: 700, color: 'var(--color-doc-heading)', margin: '0 0 8px' }}>
+              Orçamento não encontrado
+            </p>
+            <p style={{ fontSize: FS_BODY, color: 'var(--color-doc-muted)', lineHeight: 1.6, margin: 0 }}>
+              Este link não é válido ou o orçamento foi removido.
+              <br />
+              Se você recebeu este link por engano, entre em contato com o contratante.
+            </p>
+          </div>
+        </div>
       </div>
     )
   }
@@ -312,9 +362,19 @@ export function PublicQuotePage() {
                 </p>
               </div>
             ) : isExpiredOrRejected ? (
-              <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>
-                Este orçamento não está mais disponível para aceite.
-              </p>
+              <div style={{ textAlign: 'center' }}>
+                <p style={{ color: 'var(--color-doc-muted)', fontSize: FS_BODY, margin: '0 0 8px' }}>
+                  Este orçamento não está disponível para aceite.
+                </p>
+                {(org?.phone || org?.email) && (
+                  <p style={{ fontSize: FS_BODY, color: 'var(--color-doc-muted)', margin: 0 }}>
+                    Dúvidas?{' '}
+                    {org?.phone && <strong style={{ color: 'var(--color-doc-body)' }}>{org.phone}</strong>}
+                    {org?.phone && org?.email && ' · '}
+                    {org?.email && <strong style={{ color: 'var(--color-doc-body)' }}>{org.email}</strong>}
+                  </p>
+                )}
+              </div>
             ) : (
               <>
                 {acceptError && (
