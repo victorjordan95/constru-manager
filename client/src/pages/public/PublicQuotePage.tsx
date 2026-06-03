@@ -299,7 +299,7 @@ export function PublicQuotePage() {
                   {quote.activeVersion.discount > 0 && (
                     <TotalsRow label="Desconto" value={`- ${formatCurrency(quote.activeVersion.discount)}`} />
                   )}
-                  <div style={{ borderTop: '2px solid #1e3a5f', marginTop: 6, paddingTop: 6, display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: FS_SUB, color: 'var(--color-doc-heading)' }}>
+                  <div style={{ borderTop: '2px solid var(--color-doc-heading)', marginTop: 6, paddingTop: 6, display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: FS_SUB, color: 'var(--color-doc-heading)' }}>
                     <span>TOTAL</span>
                     <span>{formatCurrency(quote.activeVersion.total)}</span>
                   </div>
