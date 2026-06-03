@@ -94,6 +94,7 @@ export function PublicQuotePage() {
   const [accepting, setAccepting] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [acceptError, setAcceptError] = useState<string | null>(null)
+  const [isConfirming, setIsConfirming] = useState(false)
 
   useEffect(() => {
     publicApi
@@ -317,26 +318,84 @@ export function PublicQuotePage() {
             ) : (
               <>
                 {acceptError && (
-                  <p style={{ color: '#dc2626', fontSize: FS_BODY, marginBottom: 12 }}>{acceptError}</p>
+                  <p style={{ color: 'var(--color-danger)', fontSize: FS_BODY, marginBottom: 12 }}>{acceptError}</p>
                 )}
-                <button
-                  className="pq-accept-btn"
-                  onClick={() => void handleAccept()}
-                  disabled={accepting}
-                  style={{
-                    background: accepting ? '#86efac' : '#16a34a',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: 6,
-                    padding: '12px 36px',
-                    fontSize: FS_SUB,
-                    fontWeight: 700,
-                    cursor: accepting ? 'not-allowed' : 'pointer',
-                    letterSpacing: '0.02em',
-                  }}
-                >
-                  {accepting ? 'Confirmando...' : 'Aceitar este orçamento'}
-                </button>
+                {isConfirming ? (
+                  <div style={{
+                    border: '1px solid var(--color-doc-border)',
+                    borderRadius: 8,
+                    padding: '20px 24px',
+                    background: 'var(--color-primary-bg)',
+                    maxWidth: 400,
+                    margin: '0 auto',
+                    textAlign: 'left',
+                  }}>
+                    <p style={{ fontWeight: 700, fontSize: FS_SUB, color: 'var(--color-doc-heading)', margin: '0 0 4px' }}>
+                      Confirmar aceite
+                    </p>
+                    <p style={{ fontSize: FS_BODY, color: 'var(--color-doc-body)', margin: '0 0 16px', lineHeight: 1.5 }}>
+                      <strong>{quote.name ?? 'Orçamento'}</strong>
+                      {quote.activeVersion && (
+                        <> &mdash; <strong>{formatCurrency(quote.activeVersion.total)}</strong></>
+                      )}
+                      <br />
+                      Ao confirmar, registramos seu aceite e notificamos o contratante.
+                    </p>
+                    <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                      <button
+                        onClick={() => setIsConfirming(false)}
+                        style={{
+                          background: 'none',
+                          border: '1px solid var(--color-doc-border)',
+                          borderRadius: 6,
+                          padding: '9px 20px',
+                          fontSize: FS_BODY,
+                          cursor: 'pointer',
+                          color: 'var(--color-doc-muted)',
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        className="pq-accept-btn"
+                        onClick={() => void handleAccept()}
+                        disabled={accepting}
+                        style={{
+                          background: 'var(--color-success)',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: 6,
+                          padding: '9px 20px',
+                          fontSize: FS_BODY,
+                          fontWeight: 700,
+                          cursor: accepting ? 'wait' : 'pointer',
+                          letterSpacing: '0.02em',
+                          opacity: accepting ? 0.7 : 1,
+                        }}
+                      >
+                        {accepting ? 'Confirmando...' : 'Confirmar aceite →'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    className="pq-accept-btn"
+                    onClick={() => setIsConfirming(true)}
+                    style={{
+                      background: 'var(--color-success)',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: 6,
+                      padding: '12px 36px',
+                      fontSize: FS_SUB,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      letterSpacing: '0.02em',
+                    }}
+                  >
+                    Aceitar este orçamento
+                  </button>
+                )}
               </>
             )}
           </div>
