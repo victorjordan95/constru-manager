@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { useFinanceSummary, useUpdateOpeningBalance, usePayInstallment, usePayExpenseLog, useOverdueInstallments } from './hooks';
 import { formatCurrency } from '@/lib/format';
 import { CashFlowChart } from './CashFlowChart';
+import { PageLoading } from '@/components/PageLoading';
 
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -76,7 +77,7 @@ export function FinanceDashboardPage() {
     }
   }
 
-  if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>;
+  if (isLoading) return <PageLoading />;
   if (error || !data) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar dados financeiros.</p>;
 
   const cardBase: CSSProperties = {

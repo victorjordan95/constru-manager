@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { useConfirm } from '@/components/ConfirmModal'
 import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { PageLoading } from '@/components/PageLoading'
 import type { QuoteStatus, StockWarning } from './types'
 
 type SortKey = 'date' | 'total' | 'status' | 'client'
@@ -147,7 +148,7 @@ export function QuotesListPage() {
     })
   }
 
-  if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+  if (isLoading) return <PageLoading />
   if (error) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar orçamentos.</p>
 
   function canShowStatusActions(status: QuoteStatus): boolean {

@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { useConfirm } from '@/components/ConfirmModal'
 import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { PageLoading } from '@/components/PageLoading'
 
 const ICON_EXPENSES = 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'
 
@@ -153,7 +154,7 @@ export function ExpensesListPage() {
     }
   }
 
-  if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+  if (isLoading) return <PageLoading />
   if (error) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar despesas.</p>
 
   const yearOptions = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 2 + i)

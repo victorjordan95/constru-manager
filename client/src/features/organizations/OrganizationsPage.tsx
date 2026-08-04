@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useOrganizations, useCreateOrganization, useCreateAdmin } from './hooks'
+import { PageLoading } from '@/components/PageLoading'
 
 export function OrganizationsPage() {
   const { data: orgs, isLoading } = useOrganizations()
@@ -48,7 +49,7 @@ export function OrganizationsPage() {
     }
   }
 
-  if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+  if (isLoading) return <PageLoading />
 
   return (
     <div style={{ maxWidth: 720 }}>

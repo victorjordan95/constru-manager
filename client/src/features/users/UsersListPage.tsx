@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { useConfirm } from '@/components/ConfirmModal'
 import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { PageLoading } from '@/components/PageLoading'
 
 const ROLE_LABEL: Record<string, string> = {
   ADMIN: 'Admin',
@@ -34,7 +35,7 @@ export function UsersListPage() {
     })
   }
 
-  if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+  if (isLoading) return <PageLoading />
   if (error) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar usuários.</p>
 
   return (

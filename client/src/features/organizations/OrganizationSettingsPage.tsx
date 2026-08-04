@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAuthStore } from '@/stores/authStore'
 import { useCurrentOrganization, useUploadOrgLogo, useUpdateOrgSettings } from './hooks'
 import { getBillingPortalUrl } from '@/features/billing/api'
+import { PageLoading } from '@/components/PageLoading'
 
 export function OrganizationSettingsPage() {
   const { user } = useAuthStore()
@@ -106,7 +107,7 @@ export function OrganizationSettingsPage() {
     canceled: 'Cancelado',
   }
 
-  if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+  if (isLoading) return <PageLoading />
 
   const currentLogo = preview ?? org?.logoUrl ?? null
 

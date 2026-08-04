@@ -12,6 +12,7 @@ import { AcceptQuoteModal } from './AcceptQuoteModal'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { PageLoading } from '@/components/PageLoading'
 
 export function QuoteDetailPage() {
   const params = useParams({ strict: false }) as { id: string }
@@ -59,7 +60,7 @@ export function QuoteDetailPage() {
     void navigate({ to: '/quotes/$id', params: { id: result.id } })
   }
 
-  if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+  if (isLoading) return <PageLoading />
   if (error || !quote) return <p style={{ color: 'var(--color-danger)' }}>Orçamento não encontrado.</p>
 
   const colors = STATUS_COLOR[quote.status] ?? { bg: 'var(--color-neutral-100)', text: 'var(--color-neutral-600)' }
