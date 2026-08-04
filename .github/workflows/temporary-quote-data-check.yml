@@ -46,4 +46,4 @@ jobs:
             --tuples-only \
             --no-align \
             --field-separator='|' \
-            --command='SELECT "quoteNumber", "id", to_char("createdAt", ''YYYY-MM-DD HH24:MI:SS'') FROM "Quote" ORDER BY "quoteNumber" DESC LIMIT 3;'
+            --command='SELECT "quoteNumber", "id", "createdAt" FROM "Quote" ORDER BY "quoteNumber" DESC LIMIT 3;'
