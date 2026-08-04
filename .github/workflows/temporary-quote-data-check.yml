@@ -47,3 +47,19 @@ jobs:
             --no-align \
             --field-separator='|' \
             --command='SELECT "quoteNumber", "id", "createdAt" FROM "Quote" ORDER BY "quoteNumber" DESC LIMIT 3;'
+
+      - name: Fingerprint production excluding quote 431
+        env:
+          PGPASSWORD: ${{ secrets.DB_PASSWORD }}
+          EXCLUDED_QUOTE_ID: cmseos5ij0005ob2jw2tpmobs
+        run: |
+          set -euo pipefail
+          cat <<'SQL' | psql --host=shuttle.proxy.rlwy.net --port=44323 --username=postgres --dbname=railway --no-password --tuples-only --no-align --field-separator='|' --variable=excluded_quote_id="$EXCLUDED_QUOTE_ID"
+          SELECT 'Quote', count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY t."id"), '')) FROM "Quote" t WHERE t."id" <> :'excluded_quote_id';
+          SELECT 'QuoteVersion', count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY t."id"), '')) FROM "QuoteVersion" t WHERE t."quoteId" <> :'excluded_quote_id';
+          SELECT 'QuoteSection', count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY t."id"), '')) FROM "QuoteSection" t WHERE t."quoteVersionId" NOT IN (SELECT "id" FROM "QuoteVersion" WHERE "quoteId" = :'excluded_quote_id');
+          SELECT 'QuoteItem', count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY t."id"), '')) FROM "QuoteItem" t WHERE t."quoteVersionId" NOT IN (SELECT "id" FROM "QuoteVersion" WHERE "quoteId" = :'excluded_quote_id');
+          SELECT 'QuoteSelectedClause', count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY t."id"), '')) FROM "QuoteSelectedClause" t WHERE t."quoteId" <> :'excluded_quote_id';
+          SELECT 'Sale', count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY t."id"), '')) FROM "Sale" t WHERE t."quoteId" <> :'excluded_quote_id';
+          SELECT 'Installment', count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY t."id"), '')) FROM "Installment" t WHERE t."saleId" NOT IN (SELECT "id" FROM "Sale" WHERE "quoteId" = :'excluded_quote_id');
+          SQL
