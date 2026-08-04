@@ -32,3 +32,18 @@ jobs:
               --field-separator='|' \
               --command="SELECT '${table}', count(*), md5(coalesce(string_agg(md5(to_jsonb(t)::text), '' ORDER BY t.\"id\"), '')) FROM \"${table}\" t;"
           done
+
+      - name: Show latest quote identifiers
+        env:
+          PGPASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          psql \
+            --host=shuttle.proxy.rlwy.net \
+            --port=44323 \
+            --username=postgres \
+            --dbname=railway \
+            --no-password \
+            --tuples-only \
+            --no-align \
+            --field-separator='|' \
+            --command='SELECT "quoteNumber", "id", to_char("createdAt", ''YYYY-MM-DD HH24:MI:SS'') FROM "Quote" ORDER BY "quoteNumber" DESC LIMIT 3;'
