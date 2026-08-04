@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { useConfirm } from '@/components/ConfirmModal'
 import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { PageLoading } from '@/components/PageLoading'
 
 const PAGE_SIZE = 20
 const ICON_PRODUCTS = 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'
@@ -47,7 +48,7 @@ export function ProductsListPage() {
     })
   }
 
-  if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+  if (isLoading) return <PageLoading />
   if (error) return <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar produtos.</p>
 
   const colSpan = (user?.role === 'ADMIN' ? 8 : 7)

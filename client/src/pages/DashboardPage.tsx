@@ -6,6 +6,7 @@ import { STATUS_LABEL, STATUS_COLOR } from '@/features/quotes/statusLabels'
 import { formatCurrency } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuthStore } from '@/stores/authStore'
+import { PageLoading } from '@/components/PageLoading'
 
 export function DashboardPage() {
   usePageTitle('Painel')
@@ -55,7 +56,7 @@ export function DashboardPage() {
     [upcoming],
   )
 
-  if (isLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+  if (isLoading) return <PageLoading />
   if (!stats) return null
 
   return (
@@ -87,7 +88,7 @@ export function DashboardPage() {
       </div>
 
       {/* Status breakdown + Recent */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 20, alignItems: 'start' }}>
+      <div className="dashboard-grid-2col">
         {/* Status breakdown */}
         <div style={{ background: 'var(--color-surface)', borderRadius: 10, border: '1px solid var(--color-neutral-300)', padding: '20px 24px' }}>
           <h2 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-500)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 16 }}>Por Status</h2>

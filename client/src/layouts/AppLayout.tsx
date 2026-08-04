@@ -45,12 +45,16 @@ function NavItem({
   currentPath: string
 }) {
   const active = currentPath === to || (to !== '/home' && currentPath.startsWith(to))
+  const [hovered, setHovered] = useState(false)
 
   return (
     <li>
       <Link
         to={to}
         onClick={onClick}
+        className={!active && hovered ? 'sidebar-nav-link' : undefined}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -60,7 +64,7 @@ function NavItem({
           textDecoration: 'none',
           fontSize: '0.875rem',
           fontWeight: active ? 600 : 400,
-          color: active ? '#fff' : 'rgba(255,255,255,0.72)',
+          color: active ? 'var(--color-surface)' : 'rgba(255,255,255,0.72)',
           background: active ? 'rgba(255,255,255,0.15)' : 'transparent',
           transition: 'background 0.15s, color 0.15s',
         }}

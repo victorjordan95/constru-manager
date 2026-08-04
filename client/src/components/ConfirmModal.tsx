@@ -29,7 +29,7 @@ export function ConfirmModal({ title, message, confirmLabel = 'Confirmar', dange
             onClick={onConfirm}
             style={{
               background: danger ? 'var(--color-danger)' : 'var(--color-primary)',
-              color: '#fff',
+              color: 'var(--color-surface)',
               border: 'none',
               padding: '7px 16px',
               borderRadius: 6,

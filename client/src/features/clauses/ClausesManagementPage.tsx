@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useClauses, useCreateClause, useUpdateClause, useDeleteClause } from './hooks'
+import { PageLoading } from '@/components/PageLoading'
 import type { Clause } from './types'
 
 type FormState = { title: string; body: string; order: string }
@@ -90,7 +91,7 @@ export function ClausesManagementPage() {
       </div>
 
       {isLoading ? (
-        <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+        <PageLoading />
       ) : clauses?.length === 0 ? (
         <p style={{ color: 'var(--color-neutral-600)' }}>Nenhuma cláusula cadastrada ainda.</p>
       ) : (

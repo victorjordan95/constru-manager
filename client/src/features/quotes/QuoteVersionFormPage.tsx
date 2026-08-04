@@ -11,6 +11,7 @@ import { formatCurrency } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput, centsToMasked } from '@/lib/currencyInput'
 import { SectionCard } from './SectionCard'
 import type { SectionPayload, QuoteItemPayload } from './types'
+import { PageLoading } from '@/components/PageLoading'
 
 // ── Multi-section schema ───────────────────────────────────────────────────────
 const sectionItemSchema = z.object({
@@ -230,7 +231,7 @@ export function QuoteVersionFormPage() {
     fontWeight: 500,
   }
 
-  if (quoteLoading) return <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+  if (quoteLoading) return <PageLoading />
   if (quoteError || !quote) return <p style={{ color: 'var(--color-danger)' }}>Orçamento não encontrado.</p>
 
   return (

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useFinanceDRE } from './hooks'
 import { formatCurrency } from '@/lib/format'
+import { PageLoading } from '@/components/PageLoading'
 
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -45,7 +46,7 @@ export function DrePage() {
       </div>
 
       {isLoading ? (
-        <p style={{ color: 'var(--color-neutral-600)' }}>Carregando...</p>
+        <PageLoading />
       ) : isError || !data ? (
         <p style={{ color: 'var(--color-danger)' }}>Erro ao carregar o DRE.</p>
       ) : (

@@ -8,6 +8,7 @@ import {
   Legend,
 } from 'recharts';
 import { useFinanceCashflow } from './hooks';
+import { PageLoading } from '@/components/PageLoading';
 
 const MONTH_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
                      'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -26,11 +27,7 @@ export function CashFlowChart() {
   const { data, isLoading } = useFinanceCashflow(6);
 
   if (isLoading || !data) {
-    return (
-      <div style={{ padding: 'var(--space-3)', color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>
-        Carregando fluxo de caixa...
-      </div>
-    );
+    return <PageLoading />;
   }
 
   const chartData = data.map((d) => ({
