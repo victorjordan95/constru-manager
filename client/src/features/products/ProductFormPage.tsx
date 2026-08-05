@@ -36,6 +36,7 @@ export function ProductFormPage() {
   const [form, setForm] = useState<FormState>(empty)
   const [serverError, setServerError] = useState<string | null>(null)
 
+  /* eslint-disable react-hooks/set-state-in-effect -- hydrate the local form after the async product loads */
   useEffect(() => {
     if (existing) {
       setForm({
@@ -51,6 +52,7 @@ export function ProductFormPage() {
       setServerError(null)
     }
   }, [existing, isEdit])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const basePriceCents = parseCurrencyInput(form.basePriceBrl)
   const markupNum = parseDecimalInput(form.markupPercent)
