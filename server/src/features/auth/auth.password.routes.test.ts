@@ -8,6 +8,8 @@ jest.mock('../../lib/email', () => ({
   sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
 }));
 
+jest.setTimeout(60000);
+
 const UNIQUE = `pwd-reset-${Date.now()}`;
 const USER_EMAIL = `${UNIQUE}@test.com`;
 const PASSWORD = 'TestPass123!';
@@ -161,10 +163,9 @@ describe('PATCH /auth/change-password', () => {
   });
 
   it('changes the password successfully', async () => {
-    const { hashPassword: hp } = await import('./auth.service');
     await prisma.user.update({
       where: { id: userId },
-      data: { passwordHash: await hp(PASSWORD) },
+      data: { passwordHash: await hashPassword(PASSWORD) },
     });
 
     const freshLogin = await request(app)

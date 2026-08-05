@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
 import { Pagination } from '@/components/Pagination'
 import { EmptyState } from '@/components/EmptyState'
-import { useConfirm } from '@/components/ConfirmModal'
+import { useConfirm } from '@/components/useConfirm'
 import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
@@ -20,6 +20,27 @@ type SortDir = 'asc' | 'desc'
 const ICON_QUOTES = 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2'
 
 const PAGE_SIZE = 15
+const thStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }
+
+function SortTh({
+  label,
+  sk,
+  active,
+  sortDir,
+  onToggle,
+}: {
+  label: string
+  sk: SortKey
+  active: boolean
+  sortDir: SortDir
+  onToggle: (key: SortKey) => void
+}) {
+  return (
+    <th style={{ ...thStyle, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }} onClick={() => onToggle(sk)}>
+      {label} <span style={{ opacity: active ? 1 : 0.3, fontSize: '0.75rem' }}>{active ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}</span>
+    </th>
+  )
+}
 
 export function QuotesListPage() {
   usePageTitle('Orçamentos')
@@ -155,15 +176,6 @@ export function QuotesListPage() {
     return isAdmin && status !== 'ACCEPTED' && status !== 'DRAFT'
   }
 
-  function SortTh({ label, sk }: { label: string; sk: SortKey }) {
-    const active = sortKey === sk
-    return (
-      <th style={{ ...thStyle, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }} onClick={() => toggleSort(sk)}>
-        {label} <span style={{ opacity: active ? 1 : 0.3, fontSize: '0.75rem' }}>{active ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}</span>
-      </th>
-    )
-  }
-
   return (
     <div>
       {confirmModal}
@@ -222,11 +234,11 @@ export function QuotesListPage() {
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)' }}>
               <th style={thStyle}>N°</th>
-              <SortTh label="Cliente" sk="client" />
-              <SortTh label="Status" sk="status" />
+              <SortTh label="Cliente" sk="client" active={sortKey === 'client'} sortDir={sortDir} onToggle={toggleSort} />
+              <SortTh label="Status" sk="status" active={sortKey === 'status'} sortDir={sortDir} onToggle={toggleSort} />
               <th style={thStyle}>Versão</th>
-              <SortTh label="Total" sk="total" />
-              <SortTh label="Data" sk="date" />
+              <SortTh label="Total" sk="total" active={sortKey === 'total'} sortDir={sortDir} onToggle={toggleSort} />
+              <SortTh label="Data" sk="date" active={sortKey === 'date'} sortDir={sortDir} onToggle={toggleSort} />
               <th style={{ ...thStyle, width: 120 }}>Ações</th>
             </tr>
           </thead>
@@ -410,7 +422,6 @@ export function QuotesListPage() {
   )
 }
 
-const thStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }
 const tdStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)' }
 const btnSuccess: React.CSSProperties = { background: 'var(--color-success)', color: 'var(--color-surface)', border: 'none', padding: '4px 12px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }
 const btnKebab: React.CSSProperties = { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-300)', padding: '3px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '1rem', fontWeight: 700, lineHeight: 1, letterSpacing: 1 }

@@ -29,6 +29,7 @@ export function KitFormPage() {
   const [nextKey, setNextKey] = useState(1)
   const [serverError, setServerError] = useState<string | null>(null)
 
+  /* eslint-disable react-hooks/set-state-in-effect -- hydrate the local form after the async kit loads */
   useEffect(() => {
     if (existing) {
       setName(existing.name)
@@ -47,6 +48,7 @@ export function KitFormPage() {
       setServerError(null)
     }
   }, [existing, isEdit])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const productPriceMap = useMemo(
     () => new Map(products?.map((p) => [p.id, p.finalPrice]) ?? []),

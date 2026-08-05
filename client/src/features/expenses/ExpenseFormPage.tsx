@@ -36,6 +36,7 @@ export function ExpenseFormPage() {
   const [form, setForm] = useState<FormState>(emptyRecurring)
   const [serverError, setServerError] = useState<string | null>(null)
 
+  /* eslint-disable react-hooks/set-state-in-effect -- hydrate the local form after the async expense loads */
   useEffect(() => {
     if (existing) {
       const cat = existing.category ?? ''
@@ -55,6 +56,7 @@ export function ExpenseFormPage() {
       setServerError(null)
     }
   }, [existing, isEdit, id])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   function set(field: keyof FormState, value: string | boolean) {
     setForm((prev) => ({ ...prev, [field]: value }))

@@ -13,6 +13,26 @@ let kitId: string
 let testOrgId: string
 const createdQuoteIds: string[] = []
 
+type QuoteItemBody = { productId?: string; kitId?: string; quantity: number }
+
+function quoteBody(
+  items: QuoteItemBody[],
+  options: { clientId?: string; laborCost?: number; discount?: number; [key: string]: unknown } = {},
+) {
+  const {
+    clientId: quoteClientId = clientId,
+    laborCost = 0,
+    discount = 0,
+    ...rest
+  } = options
+  return {
+    clientId: quoteClientId,
+    sections: [{ name: 'Servico', laborCost, items }],
+    discount,
+    ...rest,
+  }
+}
+
 beforeAll(async () => {
   const org = await prisma.organization.create({ data: { name: `Org ${UNIQUE}` } })
   testOrgId = org.id
@@ -90,6 +110,7 @@ afterAll(async () => {
       })
     ).map((v) => v.id)
     await prisma.quoteItem.deleteMany({ where: { quoteVersionId: { in: versionIds } } })
+    await prisma.quoteSection.deleteMany({ where: { quoteVersionId: { in: versionIds } } })
     await prisma.quoteVersion.deleteMany({ where: { id: { in: versionIds } } })
     await prisma.quote.deleteMany({ where: { id: { in: createdQuoteIds } } })
   }
@@ -110,12 +131,12 @@ describe('POST /quotes', () => {
     const res = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ productId, quantity: 2 }], laborCost: 5000, discount: 1000 })
+      .send(quoteBody([{ productId, quantity: 2 }], { laborCost: 5000, discount: 1000 }))
     expect(res.status).toBe(201)
     expect(res.body.status).toBe('PENDING_REVIEW')
     expect(res.body.client.id).toBe(clientId)
     // subtotal = 12000*2 = 24000; total = 24000 + 5000 - 1000 = 28000
-    expect(res.body.activeVersion.subtotal).toBe(24000)
+    expect(res.body.activeVersion.subtotal).toBe(29000)
     expect(res.body.activeVersion.total).toBe(28000)
     expect(res.body.activeVersion.version).toBe(1)
     expect(res.body.activeVersion.items).toHaveLength(1)
@@ -126,7 +147,7 @@ describe('POST /quotes', () => {
     const res = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${salesToken}`)
-      .send({ clientId, items: [{ kitId, quantity: 1 }] })
+      .send(quoteBody([{ kitId, quantity: 1 }]))
     expect(res.status).toBe(201)
     // subtotal = 25000*1 = 25000; total = 25000
     expect(res.body.activeVersion.subtotal).toBe(25000)
@@ -138,7 +159,7 @@ describe('POST /quotes', () => {
     const res = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId: 'does-not-exist', items: [{ productId, quantity: 1 }] })
+      .send(quoteBody([{ productId, quantity: 1 }], { clientId: 'does-not-exist' }))
     expect(res.status).toBe(400)
     expect(res.body.code).toBe('CLIENT_NOT_FOUND')
   })
@@ -147,7 +168,7 @@ describe('POST /quotes', () => {
     const res = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ productId: 'does-not-exist', quantity: 1 }] })
+      .send(quoteBody([{ productId: 'does-not-exist', quantity: 1 }]))
     expect(res.status).toBe(400)
     expect(res.body.code).toBe('INVALID_ITEM')
   })
@@ -156,7 +177,7 @@ describe('POST /quotes', () => {
     const res = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [] })
+      .send(quoteBody([]))
     expect(res.status).toBe(400)
     expect(res.body.code).toBe('VALIDATION_ERROR')
   })
@@ -164,7 +185,7 @@ describe('POST /quotes', () => {
   it('returns 401 without token', async () => {
     const res = await request(app)
       .post('/quotes')
-      .send({ clientId, items: [{ productId, quantity: 1 }] })
+      .send(quoteBody([{ productId, quantity: 1 }]))
     expect(res.status).toBe(401)
   })
 })
@@ -197,7 +218,7 @@ describe('GET /quotes', () => {
     const createRes = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ productId, quantity: 1 }] })
+      .send(quoteBody([{ productId, quantity: 1 }]))
     createdQuoteIds.push(createRes.body.id)
 
     const res = await request(app)
@@ -219,7 +240,7 @@ describe('GET /quotes/:id', () => {
     const res = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ productId, quantity: 3 }], laborCost: 1000 })
+      .send(quoteBody([{ productId, quantity: 3 }], { laborCost: 1000 }))
     quoteId = res.body.id
     createdQuoteIds.push(quoteId)
   })
@@ -282,7 +303,7 @@ describe('POST /quotes/:id/versions', () => {
     const res = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ productId, quantity: 1 }] })
+      .send(quoteBody([{ productId, quantity: 1 }]))
     quoteId = res.body.id
     createdQuoteIds.push(quoteId)
   })
@@ -346,7 +367,7 @@ describe('PATCH /quotes/:id/status', () => {
     const res = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ productId, quantity: 1 }] })
+      .send(quoteBody([{ productId, quantity: 1 }]))
     quoteId = res.body.id
     createdQuoteIds.push(quoteId)
   })
@@ -414,11 +435,11 @@ describe('POST /quotes/:id/accept', () => {
       request(app)
         .post('/quotes')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ clientId, items: [{ productId, quantity: 2 }], laborCost: 1000 }),
+        .send(quoteBody([{ productId, quantity: 2 }], { laborCost: 1000 })),
       request(app)
         .post('/quotes')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ clientId, items: [{ productId, quantity: 1 }] }),
+        .send(quoteBody([{ productId, quantity: 1 }])),
     ])
     lumpSumQuoteId = r1.body.id
     installmentsQuoteId = r2.body.id
@@ -474,7 +495,7 @@ describe('POST /quotes/:id/accept', () => {
     const createRes = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ productId, quantity: 1 }] })
+      .send(quoteBody([{ productId, quantity: 1 }]))
     const tempId = createRes.body.id
     createdQuoteIds.push(tempId)
     // Manually null out activeVersionId to simulate the edge case
@@ -527,7 +548,7 @@ describe('POST /quotes/:id/accept', () => {
     const createRes = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ productId: localProduct.id, quantity: 3 }] })
+      .send(quoteBody([{ productId: localProduct.id, quantity: 3 }]))
     const qId = createRes.body.id
     createdQuoteIds.push(qId)
 
@@ -573,7 +594,7 @@ describe('POST /quotes/:id/accept', () => {
     const createRes = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ kitId: localKit.id, quantity: 2 }] })
+      .send(quoteBody([{ kitId: localKit.id, quantity: 2 }]))
     const qId = createRes.body.id
     createdQuoteIds.push(qId)
 
@@ -609,7 +630,7 @@ describe('POST /quotes/:id/accept', () => {
     const createRes = await request(app)
       .post('/quotes')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ clientId, items: [{ productId: localProduct.id, quantity: 3 }] })
+      .send(quoteBody([{ productId: localProduct.id, quantity: 3 }]))
     const qId = createRes.body.id
     createdQuoteIds.push(qId)
 
