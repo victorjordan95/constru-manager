@@ -74,3 +74,55 @@
 ## Commit
 
 - `feat: add manual cash transaction api`
+
+---
+
+## Review Fix Round 1
+
+### Finding
+
+- `updateManualCashTransaction` and `deleteManualCashTransaction` performed the final Prisma mutation with `where: { id }` after a tenant-scoped lookup. That preserved behavior for the common path, but the final write itself was not tenant-scoped, which violated the brief's tenant-safety rule.
+
+### Root Cause
+
+- The first implementation scoped the authorization/existence check to `organizationId` but then used Prisma's unique-id mutation APIs for the write step.
+- Because `id` is globally unique, the code still targeted the same row, but the database write no longer encoded tenant ownership as part of the mutation predicate.
+
+### Fix
+
+- Changed `updateManualCashTransaction` to run inside a transaction and use:
+  - scoped lookup: `findFirst({ where: { id, organizationId } })`
+  - scoped write: `updateMany({ where: { id, organizationId, origin: 'MANUAL' } })`
+  - scoped refetch: `findFirst({ where: { id, organizationId } })`
+- Changed `deleteManualCashTransaction` to run inside a transaction and use:
+  - scoped lookup: `findFirst({ where: { id, organizationId } })`
+  - scoped delete: `deleteMany({ where: { id, organizationId, origin: 'MANUAL' } })`
+- This keeps the final mutation tenant-safe while staying compatible with Prisma's unique-constraint API surface.
+
+### Regression Test
+
+- Updated `server/src/features/finance/finance.routes.test.ts` with explicit cross-organization regression coverage:
+  - cross-tenant `PUT /finance/transactions/:id` returns `404` and leaves the other organization's manual row unchanged
+  - cross-tenant `DELETE /finance/transactions/:id` returns `404` and leaves the other organization's manual row intact
+
+### Verification
+
+- `cd server && $env:DATABASE_URL='postgresql://postgres:postgres@localhost:5433/constru_manager_test'; npm test -- --runInBand src/features/finance/finance.routes.test.ts`
+  - Status: PASS
+  - Exact result: `Test Suites: 1 passed, 1 total` / `Tests: 28 passed, 28 total`
+
+- `cd server && $env:DATABASE_URL='postgresql://postgres:postgres@localhost:5433/constru_manager_test'; npm test -- --runInBand src/features/finance/finance.service.test.ts`
+  - Status: PASS
+  - Exact result: `Test Suites: 1 passed, 1 total` / `Tests: 6 passed, 6 total`
+
+- `cd server && $env:DATABASE_URL='postgresql://postgres:postgres@localhost:5433/constru_manager_test'; npm test -- --runInBand src/features/finance/finance.service.test.ts src/features/finance/finance.routes.test.ts`
+  - Status: PASS
+  - Exact result: `Test Suites: 2 passed, 2 total` / `Tests: 34 passed, 34 total`
+
+- `cd server && npm run build`
+  - Status: PASS
+
+### Files Changed In Fix Round
+
+- `server/src/features/finance/finance.service.ts`
+- `server/src/features/finance/finance.routes.test.ts`

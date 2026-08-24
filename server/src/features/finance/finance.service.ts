@@ -352,50 +352,64 @@ export async function updateManualCashTransaction(
   input: CashTransactionInput,
   organizationId: string,
 ): Promise<CashTransactionMutationResult<CashTransactionResponse>> {
-  const existing = await prisma.cashTransaction.findFirst({
-    where: { id, organizationId },
-    select: { id: true, origin: true },
-  });
-  if (!existing) return { error: 'NOT_FOUND' };
-  if (existing.origin !== MANUAL_TRANSACTION_ORIGIN) return { error: 'AUTOMATIC_TRANSACTION' };
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.cashTransaction.findFirst({
+      where: { id, organizationId },
+      select: { id: true, origin: true },
+    });
+    if (!existing) return { error: 'NOT_FOUND' };
+    if (existing.origin !== MANUAL_TRANSACTION_ORIGIN) return { error: 'AUTOMATIC_TRANSACTION' };
 
-  const transaction = await prisma.cashTransaction.update({
-    where: { id },
-    data: {
-      type: input.type,
-      amount: input.amount,
-      date: input.date,
-      description: input.description?.trim() || null,
-      category: input.category?.trim() || null,
-    },
-    select: {
-      id: true,
-      type: true,
-      amount: true,
-      date: true,
-      origin: true,
-      description: true,
-      category: true,
-      createdAt: true,
-    },
-  });
+    const result = await tx.cashTransaction.updateMany({
+      where: { id, organizationId, origin: MANUAL_TRANSACTION_ORIGIN },
+      data: {
+        type: input.type,
+        amount: input.amount,
+        date: input.date,
+        description: input.description?.trim() || null,
+        category: input.category?.trim() || null,
+      },
+    });
+    if (result.count !== 1) return { error: 'NOT_FOUND' };
 
-  return toCashTransactionResponse(transaction);
+    const transaction = await tx.cashTransaction.findFirst({
+      where: { id, organizationId },
+      select: {
+        id: true,
+        type: true,
+        amount: true,
+        date: true,
+        origin: true,
+        description: true,
+        category: true,
+        createdAt: true,
+      },
+    });
+    if (!transaction) return { error: 'NOT_FOUND' };
+
+    return toCashTransactionResponse(transaction);
+  });
 }
 
 export async function deleteManualCashTransaction(
   id: string,
   organizationId: string,
 ): Promise<CashTransactionMutationResult<{ success: true }>> {
-  const existing = await prisma.cashTransaction.findFirst({
-    where: { id, organizationId },
-    select: { id: true, origin: true },
-  });
-  if (!existing) return { error: 'NOT_FOUND' };
-  if (existing.origin !== MANUAL_TRANSACTION_ORIGIN) return { error: 'AUTOMATIC_TRANSACTION' };
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.cashTransaction.findFirst({
+      where: { id, organizationId },
+      select: { id: true, origin: true },
+    });
+    if (!existing) return { error: 'NOT_FOUND' };
+    if (existing.origin !== MANUAL_TRANSACTION_ORIGIN) return { error: 'AUTOMATIC_TRANSACTION' };
 
-  await prisma.cashTransaction.delete({ where: { id } });
-  return { success: true };
+    const result = await tx.cashTransaction.deleteMany({
+      where: { id, organizationId, origin: MANUAL_TRANSACTION_ORIGIN },
+    });
+    if (result.count !== 1) return { error: 'NOT_FOUND' };
+
+    return { success: true };
+  });
 }
 
 // ─── DRE ──────────────────────────────────────────────────────────────────────

@@ -380,17 +380,37 @@ describe('PUT /finance/transactions/:id', () => {
   });
 
   it('returns 404 when the transaction belongs to another organization', async () => {
+    const otherOrgManual = await prisma.cashTransaction.create({
+      data: {
+        organizationId: otherOrgId,
+        type: 'EXPENSE',
+        amount: 33300,
+        date: new Date('2026-08-26T00:00:00.000Z'),
+        origin: 'MANUAL',
+        description: 'Other org private tx',
+        category: 'Restricted',
+      },
+    });
+
     const res = await request(app)
-      .put(`/finance/transactions/${manualTransactionId}`)
-      .set('Authorization', `Bearer ${otherAdminToken}`)
+      .put(`/finance/transactions/${otherOrgManual.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({
         type: 'EXPENSE',
         amount: 20500,
         date: '2026-08-25',
+        description: 'Attempted takeover',
+        category: 'Hijack',
       });
 
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('NOT_FOUND');
+
+    const unchanged = await prisma.cashTransaction.findUnique({ where: { id: otherOrgManual.id } });
+    expect(unchanged).not.toBeNull();
+    expect(unchanged!.organizationId).toBe(otherOrgId);
+    expect(unchanged!.amount).toBe(33300);
+    expect(unchanged!.description).toBe('Other org private tx');
   });
 });
 
@@ -411,6 +431,31 @@ describe('DELETE /finance/transactions/:id', () => {
 
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('NOT_FOUND');
+  });
+
+  it('returns 404 and leaves another organization manual transaction intact', async () => {
+    const otherOrgManual = await prisma.cashTransaction.create({
+      data: {
+        organizationId: otherOrgId,
+        type: 'INCOME',
+        amount: 44400,
+        date: new Date('2026-08-27T00:00:00.000Z'),
+        origin: 'MANUAL',
+        description: 'Other org keep me',
+      },
+    });
+
+    const res = await request(app)
+      .delete(`/finance/transactions/${otherOrgManual.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('NOT_FOUND');
+
+    const stillThere = await prisma.cashTransaction.findUnique({ where: { id: otherOrgManual.id } });
+    expect(stillThere).not.toBeNull();
+    expect(stillThere!.organizationId).toBe(otherOrgId);
+    expect(stillThere!.description).toBe('Other org keep me');
   });
 
   it('deletes a manual transaction from the authenticated organization', async () => {
