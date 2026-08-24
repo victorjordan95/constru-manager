@@ -1,0 +1,147 @@
+import { test, expect } from '../fixtures/index';
+import type { Locator, Page } from '@playwright/test';
+
+const MOBILE_VIEWPORT = { width: 390, height: 844 };
+
+function uniqueLabel(prefix: string) {
+  return `${prefix} ${Date.now()}`;
+}
+
+function transactionCard(page: Page, description: string): Locator {
+  return page.locator('article').filter({ hasText: description });
+}
+
+async function fillCashBookForm(
+  page: Page,
+  {
+    type,
+    amountDigits,
+    description,
+    category,
+  }: {
+    type: 'Entrada' | 'Saída';
+    amountDigits: string;
+    description: string;
+    category: string;
+  },
+) {
+  await page.getByLabel('Tipo').selectOption({ label: type });
+  await page.getByLabel('Valor (R$)').fill(amountDigits);
+  await page.getByLabel('Categoria').fill(category);
+  await page.getByLabel('Descrição').fill(description);
+}
+
+async function expectSummaryValue(page: Page, label: string, value: RegExp) {
+  const card = page.locator('div').filter({
+    has: page.getByText(label, { exact: true }),
+    hasText: value,
+  });
+  await expect(card.first()).toBeVisible();
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(MOBILE_VIEWPORT.width);
+}
+
+test.describe('Cash book acceptance', () => {
+  test('cash book CRUD keeps manual rows and totals in sync', async ({ financePage: page }) => {
+    const incomeDescription = uniqueLabel('E2E Receita Manual');
+    const updatedIncomeDescription = `${incomeDescription} Editada`;
+    const expenseDescription = uniqueLabel('E2E Saída Manual');
+
+    await page.goto('/cash-book');
+    await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+
+    await page.getByRole('button', { name: '+ Novo lançamento' }).click();
+    await fillCashBookForm(page, {
+      type: 'Entrada',
+      amountDigits: '100000',
+      description: incomeDescription,
+      category: 'Serviços',
+    });
+    await page.getByRole('button', { name: 'Criar lançamento' }).click();
+
+    const incomeCard = transactionCard(page, incomeDescription);
+    await expect(incomeCard).toHaveCount(1);
+    await expect(incomeCard.getByText('+R$ 1.000,00')).toBeVisible();
+    await expectSummaryValue(page, 'Entradas', /R\$\s*1\.000,00/);
+    await expectSummaryValue(page, 'Saldo do período', /R\$\s*1\.000,00/);
+
+    await page.getByRole('button', { name: '+ Novo lançamento' }).click();
+    await fillCashBookForm(page, {
+      type: 'Saída',
+      amountDigits: '25000',
+      description: expenseDescription,
+      category: 'Materiais',
+    });
+    await page.getByRole('button', { name: 'Criar lançamento' }).click();
+
+    const expenseCard = transactionCard(page, expenseDescription);
+    await expect(expenseCard).toHaveCount(1);
+    await expect(expenseCard.getByText('-R$ 250,00')).toBeVisible();
+    await expectSummaryValue(page, 'Entradas', /R\$\s*1\.000,00/);
+    await expectSummaryValue(page, 'Saídas', /R\$\s*250,00/);
+    await expectSummaryValue(page, 'Saldo do período', /R\$\s*750,00/);
+
+    await incomeCard.getByRole('button', { name: 'Editar' }).click();
+    await expect(page.getByRole('heading', { name: 'Editar lançamento' })).toBeVisible();
+    await page.getByLabel('Descrição').fill(updatedIncomeDescription);
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+
+    await expect(transactionCard(page, updatedIncomeDescription)).toHaveCount(1);
+    await expect(transactionCard(page, incomeDescription)).toHaveCount(0);
+
+    await transactionCard(page, updatedIncomeDescription).getByRole('button', { name: 'Excluir' }).click();
+    await expect(page.getByRole('heading', { name: 'Excluir lançamento' })).toBeVisible();
+    await page.getByRole('button', { name: 'Excluir' }).click();
+
+    await expect(transactionCard(page, updatedIncomeDescription)).toHaveCount(0);
+    await expect(transactionCard(page, expenseDescription)).toHaveCount(1);
+    await expectSummaryValue(page, 'Entradas', /R\$\s*0,00/);
+    await expectSummaryValue(page, 'Saídas', /R\$\s*250,00/);
+    await expectSummaryValue(page, 'Saldo do período', /-R\$\s*250,00/);
+  });
+
+  test('cash book mobile keeps the sidebar off-canvas and closes the drawer after navigation', async ({
+    financePage: page,
+  }) => {
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await page.goto('/finance');
+
+    const menuButton = page.getByRole('button', { name: 'Abrir menu' });
+    const sidebar = page.locator('.app-shell__sidebar');
+
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    await expect
+      .poll(() => sidebar.evaluate((element) => getComputedStyle(element).transform))
+      .toContain('-');
+
+    await menuButton.click();
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('link', { name: 'Livro caixa' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Livro caixa' }).click();
+    await expect(page).toHaveURL(/\/cash-book$/);
+    await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+    await expect(page.locator('.hamburger')).toHaveAttribute('aria-expanded', 'false');
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test('cash book print hides no-print controls while preserving the main content', async ({
+    financePage: page,
+  }) => {
+    await page.goto('/cash-book');
+    await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+
+    await page.emulateMedia({ media: 'print' });
+
+    await expect(page.locator('.app-shell__topbar')).toBeHidden();
+    await expect(page.locator('.app-shell__sidebar')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Imprimir' }).first()).toBeHidden();
+    await expect(page.getByRole('button', { name: '+ Novo lançamento' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+    await expect(page.getByText('Entradas e saídas consolidadas do financeiro')).toBeVisible();
+  });
+});
