@@ -9,34 +9,43 @@ const UNIQUE = `p5-finance-${Date.now()}`;
 const ADMIN_EMAIL = `${UNIQUE}-admin@test.com`;
 const FINANCE_EMAIL = `${UNIQUE}-finance@test.com`;
 const SALES_EMAIL = `${UNIQUE}-sales@test.com`;
+const OTHER_ADMIN_EMAIL = `${UNIQUE}-other-admin@test.com`;
 
 let adminToken: string;
 let financeToken: string;
 let salesToken: string;
+let otherAdminToken: string;
 let installmentId: string;
 let expenseLogId: string;
 let fixedExpenseId: string;
 let testOrgId: string;
+let otherOrgId: string;
+let manualTransactionId: string;
+let automaticExpenseTransactionId: string;
 
 beforeAll(async () => {
   const org = await prisma.organization.create({ data: { name: `Org ${UNIQUE}` } });
   testOrgId = org.id;
+  const otherOrg = await prisma.organization.create({ data: { name: `Other Org ${UNIQUE}` } });
+  otherOrgId = otherOrg.id;
   const pw = await hashPassword('TestPass123!');
   await prisma.user.createMany({
     data: [
       { email: ADMIN_EMAIL, passwordHash: pw, role: 'ADMIN', organizationId: testOrgId },
       { email: FINANCE_EMAIL, passwordHash: pw, role: 'FINANCE', organizationId: testOrgId },
       { email: SALES_EMAIL, passwordHash: pw, role: 'SALES', organizationId: testOrgId },
+      { email: OTHER_ADMIN_EMAIL, passwordHash: pw, role: 'ADMIN', organizationId: otherOrgId },
     ],
   });
   const users = await prisma.user.findMany({
-    where: { email: { in: [ADMIN_EMAIL, FINANCE_EMAIL, SALES_EMAIL] } },
+    where: { email: { in: [ADMIN_EMAIL, FINANCE_EMAIL, SALES_EMAIL, OTHER_ADMIN_EMAIL] } },
     select: { id: true, email: true, role: true },
   });
   const byEmail = Object.fromEntries(users.map((u) => [u.email, u]));
   adminToken = signAccessToken({ userId: byEmail[ADMIN_EMAIL].id, role: byEmail[ADMIN_EMAIL].role, organizationId: testOrgId, subscriptionStatus: null });
   financeToken = signAccessToken({ userId: byEmail[FINANCE_EMAIL].id, role: byEmail[FINANCE_EMAIL].role, organizationId: testOrgId, subscriptionStatus: null });
   salesToken = signAccessToken({ userId: byEmail[SALES_EMAIL].id, role: byEmail[SALES_EMAIL].role, organizationId: testOrgId, subscriptionStatus: null });
+  otherAdminToken = signAccessToken({ userId: byEmail[OTHER_ADMIN_EMAIL].id, role: byEmail[OTHER_ADMIN_EMAIL].role, organizationId: otherOrgId, subscriptionStatus: null });
 
   // Create a client, product, quote, sale, and installment for pay tests
   const client = await prisma.client.create({ data: { name: `${UNIQUE} Client`, taxId: `FIN${Date.now()}`, organizationId: testOrgId } });
@@ -74,7 +83,9 @@ beforeAll(async () => {
 afterAll(async () => {
   // Clean up transactions first
   await prisma.cashTransaction.deleteMany({
-    where: { OR: [{ installmentId }, { expenseLogId }] },
+    where: {
+      organizationId: { in: [testOrgId ?? '__missing__', otherOrgId ?? '__missing__'] },
+    },
   });
 
   // Clean up installment
@@ -110,6 +121,7 @@ afterAll(async () => {
   // Clean up users
   await prisma.user.deleteMany({ where: { email: { startsWith: UNIQUE } } });
   await prisma.organization.deleteMany({ where: { name: { startsWith: `Org ${UNIQUE}` } } });
+  await prisma.organization.deleteMany({ where: { name: { startsWith: `Other Org ${UNIQUE}` } } });
 
   await prisma.$disconnect();
 });
@@ -245,6 +257,8 @@ describe('PATCH /finance/expense-logs/:id/pay', () => {
     expect(tx).not.toBeNull();
     expect(tx!.type).toBe('EXPENSE');
     expect(tx!.amount).toBe(30000);
+    expect(tx!.organizationId).toBe(testOrgId);
+    automaticExpenseTransactionId = tx!.id;
   });
 
   it('returns 400 ALREADY_PAID for already paid log', async () => {
@@ -260,6 +274,154 @@ describe('PATCH /finance/expense-logs/:id/pay', () => {
       .patch('/finance/expense-logs/nonexistent/pay')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(404);
+  });
+});
+
+// ─── /finance/transactions manual CRUD ───────────────────────────────────────
+
+describe('POST /finance/transactions', () => {
+  it('creates a manual transaction, ignores spoofed origin, and returns editable=true', async () => {
+    const res = await request(app)
+      .post('/finance/transactions')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        type: 'EXPENSE',
+        amount: 18750,
+        date: '2026-08-24',
+        origin: 'INSTALLMENT',
+        description: 'Office fuel',
+        category: 'Transport',
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.origin).toBe('MANUAL');
+    expect(res.body.editable).toBe(true);
+    expect(res.body.category).toBe('Transport');
+    manualTransactionId = res.body.id;
+
+    const stored = await prisma.cashTransaction.findUnique({ where: { id: manualTransactionId } });
+    expect(stored).not.toBeNull();
+    expect(stored!.organizationId).toBe(testOrgId);
+    expect(stored!.origin).toBe('MANUAL');
+  });
+
+  it('returns 400 VALIDATION_ERROR for invalid amount', async () => {
+    const res = await request(app)
+      .post('/finance/transactions')
+      .set('Authorization', `Bearer ${financeToken}`)
+      .send({
+        type: 'EXPENSE',
+        amount: 0,
+        date: '2026-08-24',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+describe('GET /finance/transactions', () => {
+  it('lists only the authenticated organization transactions', async () => {
+    await prisma.cashTransaction.create({
+      data: {
+        organizationId: otherOrgId,
+        type: 'INCOME',
+        amount: 9900,
+        date: new Date('2026-08-24T00:00:00.000Z'),
+        origin: 'MANUAL',
+        description: 'Other org receipt',
+      },
+    });
+
+    const res = await request(app)
+      .get('/finance/transactions')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body.some((tx: { id: string }) => tx.id === manualTransactionId)).toBe(true);
+    expect(res.body.some((tx: { id: string }) => tx.id === automaticExpenseTransactionId)).toBe(true);
+    expect(res.body.some((tx: { description: string }) => tx.description === 'Other org receipt')).toBe(false);
+  });
+});
+
+describe('PUT /finance/transactions/:id', () => {
+  it('updates manual transactions for the authenticated organization', async () => {
+    const res = await request(app)
+      .put(`/finance/transactions/${manualTransactionId}`)
+      .set('Authorization', `Bearer ${financeToken}`)
+      .send({
+        type: 'EXPENSE',
+        amount: 20500,
+        date: '2026-08-25',
+        description: 'Updated office fuel',
+        category: 'Vehicle',
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.amount).toBe(20500);
+    expect(res.body.date).toBe('2026-08-25');
+    expect(res.body.category).toBe('Vehicle');
+    expect(res.body.editable).toBe(true);
+  });
+
+  it('returns 400 when trying to mutate an automatic transaction', async () => {
+    const res = await request(app)
+      .put(`/finance/transactions/${automaticExpenseTransactionId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        type: 'EXPENSE',
+        amount: 40000,
+        date: '2026-08-25',
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('AUTOMATIC_TRANSACTION');
+  });
+
+  it('returns 404 when the transaction belongs to another organization', async () => {
+    const res = await request(app)
+      .put(`/finance/transactions/${manualTransactionId}`)
+      .set('Authorization', `Bearer ${otherAdminToken}`)
+      .send({
+        type: 'EXPENSE',
+        amount: 20500,
+        date: '2026-08-25',
+      });
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('NOT_FOUND');
+  });
+});
+
+describe('DELETE /finance/transactions/:id', () => {
+  it('returns 400 when trying to delete an automatic transaction', async () => {
+    const res = await request(app)
+      .delete(`/finance/transactions/${automaticExpenseTransactionId}`)
+      .set('Authorization', `Bearer ${financeToken}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('AUTOMATIC_TRANSACTION');
+  });
+
+  it('returns 404 for unknown manual transaction id', async () => {
+    const res = await request(app)
+      .delete('/finance/transactions/nonexistent')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('NOT_FOUND');
+  });
+
+  it('deletes a manual transaction from the authenticated organization', async () => {
+    const res = await request(app)
+      .delete(`/finance/transactions/${manualTransactionId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(res.status).toBe(204);
+
+    const deleted = await prisma.cashTransaction.findUnique({ where: { id: manualTransactionId } });
+    expect(deleted).toBeNull();
   });
 });
 

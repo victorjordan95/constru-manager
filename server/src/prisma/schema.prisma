@@ -73,6 +73,7 @@ model Organization {
   kits            Kit[]
   quotes          Quote[]
   expenses        Expense[]
+  cashTransactions CashTransaction[]
   financeSettings FinanceSettings?
   clauses         Clause[]
 
@@ -238,15 +239,22 @@ model Installment {
 
 model CashTransaction {
   id                String           @id @default(cuid())
+  organizationId    String
+  organization      Organization     @relation(fields: [organizationId], references: [id])
   type              TransactionType
   amount            Int
   date              DateTime
   origin            String
   description       String?
+  category          String?
+  createdAt         DateTime         @default(now())
   installmentId     String?          @unique
   installment       Installment?     @relation(fields: [installmentId], references: [id])
   expenseLogId   String?     @unique @map("fixedExpenseLogId")
   expenseLog     ExpenseLog? @relation(fields: [expenseLogId], references: [id])
+
+  @@index([organizationId, date])
+  @@index([organizationId, type, date])
 }
 
 model Expense {

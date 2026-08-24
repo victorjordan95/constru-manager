@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TransactionType } from '@prisma/client';
 
 export const summaryQuerySchema = z.object({
   month: z.coerce.number().int().min(1).max(12),
@@ -41,4 +42,31 @@ export interface DREResponse {
   resultadoPrevisto:  number;
   resultadoRealizado: number;
   expensesByCategory: DRECategoryRow[];
+}
+
+export const cashTransactionBodySchema = z.object({
+  type: z.nativeEnum(TransactionType),
+  amount: z.number().int().positive(),
+  date: z.coerce.date(),
+  description: z.string().trim().min(1).max(255).optional(),
+  category: z.string().trim().min(1).max(120).optional(),
+});
+
+export const cashTransactionParamsSchema = z.object({
+  id: z.string().min(1),
+});
+
+export type CashTransactionInput = z.infer<typeof cashTransactionBodySchema>;
+export type CashTransactionParams = z.infer<typeof cashTransactionParamsSchema>;
+
+export interface CashTransactionResponse {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  date: string;
+  origin: string;
+  description: string | null;
+  category: string | null;
+  createdAt: string;
+  editable: boolean;
 }

@@ -11,6 +11,10 @@ import {
   handleGetOverdue,
   handleGetUpcoming,
   handleGetDRE,
+  handleListTransactions,
+  handleCreateTransaction,
+  handleUpdateTransaction,
+  handleDeleteTransaction,
 } from './finance.controller';
 
 export const financeRouter = Router();
@@ -24,5 +28,9 @@ financeRouter.get('/cashflow', handleGetCashflow);
 financeRouter.get('/overdue', handleGetOverdue);
 financeRouter.get('/upcoming', handleGetUpcoming);
 financeRouter.get('/dre', handleGetDRE);
+financeRouter.get('/transactions', handleListTransactions);
+financeRouter.post('/transactions', handleCreateTransaction);
+financeRouter.put('/transactions/:id', handleUpdateTransaction);
+financeRouter.delete('/transactions/:id', handleDeleteTransaction);
 financeRouter.patch('/installments/:id/pay', handlePayInstallment);
 financeRouter.patch('/expense-logs/:id/pay', handlePayExpenseLog);

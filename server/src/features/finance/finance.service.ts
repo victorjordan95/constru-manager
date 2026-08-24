@@ -1,6 +1,21 @@
 import { TransactionType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import type { DREResponse } from './finance.types';
+import type { CashTransactionInput, CashTransactionResponse, DREResponse } from './finance.types';
+
+const MANUAL_TRANSACTION_ORIGIN = 'MANUAL';
+
+type CashTransactionResponseSource = {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  date: Date;
+  origin: string;
+  description: string | null;
+  category: string | null;
+  createdAt: Date;
+};
+
+type CashTransactionMutationResult<T> = T | { error: 'NOT_FOUND' | 'AUTOMATIC_TRANSACTION' };
 
 // ─── Pure helper ──────────────────────────────────────────────────────────────
 
@@ -12,6 +27,22 @@ export function computeBalance(
     (sum, t) => (t.type === 'INCOME' ? sum + t.amount : sum - t.amount),
     openingBalance,
   );
+}
+
+export function toCashTransactionResponse(
+  transaction: CashTransactionResponseSource,
+): CashTransactionResponse {
+  return {
+    id: transaction.id,
+    type: transaction.type,
+    amount: transaction.amount,
+    date: transaction.date.toISOString().slice(0, 10),
+    origin: transaction.origin,
+    description: transaction.description,
+    category: transaction.category,
+    createdAt: transaction.createdAt.toISOString(),
+    editable: transaction.origin === MANUAL_TRANSACTION_ORIGIN,
+  };
 }
 
 // ─── Balance ──────────────────────────────────────────────────────────────────
@@ -57,10 +88,7 @@ export async function getFinanceSummary(month: number, year: number, organizatio
   const openingBalance = await getOpeningBalance(organizationId);
   const allTransactions = await prisma.cashTransaction.findMany({
     where: {
-      OR: [
-        { installment: { sale: { quote: { organizationId } } } },
-        { expenseLog: { expense: { organizationId } } },
-      ],
+      organizationId,
     },
     select: { type: true, amount: true },
   });
@@ -85,11 +113,8 @@ export async function getFinanceSummary(month: number, year: number, organizatio
 
   const monthTransactions = await prisma.cashTransaction.findMany({
     where: {
+      organizationId,
       date: { gte: monthStart, lt: monthEnd },
-      OR: [
-        { installment: { sale: { quote: { organizationId } } } },
-        { expenseLog: { expense: { organizationId } } },
-      ],
     },
     select: { type: true, amount: true },
   });
@@ -142,6 +167,7 @@ export async function payInstallment(id: string, organizationId: string) {
     await tx.installment.update({ where: { id }, data: { status: 'PAID', paidAt: now } });
     await tx.cashTransaction.create({
       data: {
+        organizationId,
         type: 'INCOME',
         amount: installment.amount,
         date: now,
@@ -171,11 +197,8 @@ export async function getCashflow(months: number, organizationId: string) {
 
     const transactions = await prisma.cashTransaction.findMany({
       where: {
+        organizationId,
         date: { gte: start, lt: end },
-        OR: [
-          { installment: { sale: { quote: { organizationId } } } },
-          { expenseLog: { expense: { organizationId } } },
-        ],
       },
       select: { type: true, amount: true },
     });
@@ -246,7 +269,7 @@ export async function getUpcomingInstallments(organizationId: string) {
 export async function payExpenseLog(id: string, organizationId: string) {
   const log = await prisma.expenseLog.findFirst({
     where: { id, expense: { organizationId } },
-    include: { expense: { select: { name: true, amount: true } } },
+    include: { expense: { select: { name: true, amount: true, category: true } } },
   });
   if (!log) return { error: 'NOT_FOUND' as const };
   if (log.status === 'PAID') return { error: 'ALREADY_PAID' as const };
@@ -256,11 +279,13 @@ export async function payExpenseLog(id: string, organizationId: string) {
     await tx.expenseLog.update({ where: { id }, data: { status: 'PAID', paidAt: now } });
     await tx.cashTransaction.create({
       data: {
+        organizationId,
         type: 'EXPENSE',
         amount: log.expense.amount,
         date: now,
         origin: 'FIXED_EXPENSE',
         description: log.expense.name,
+        category: log.expense.category ?? null,
         expenseLogId: id,
       },
     });
@@ -268,6 +293,109 @@ export async function payExpenseLog(id: string, organizationId: string) {
 
   const updated = await prisma.expenseLog.findUnique({ where: { id } });
   return { log: updated };
+}
+
+// ─── Manual cash transactions ────────────────────────────────────────────────
+
+export async function listCashTransactions(
+  organizationId: string,
+): Promise<CashTransactionResponse[]> {
+  const transactions = await prisma.cashTransaction.findMany({
+    where: { organizationId },
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+    select: {
+      id: true,
+      type: true,
+      amount: true,
+      date: true,
+      origin: true,
+      description: true,
+      category: true,
+      createdAt: true,
+    },
+  });
+
+  return transactions.map(toCashTransactionResponse);
+}
+
+export async function createManualCashTransaction(
+  input: CashTransactionInput,
+  organizationId: string,
+): Promise<CashTransactionResponse> {
+  const transaction = await prisma.cashTransaction.create({
+    data: {
+      organizationId,
+      type: input.type,
+      amount: input.amount,
+      date: input.date,
+      origin: MANUAL_TRANSACTION_ORIGIN,
+      description: input.description?.trim() || null,
+      category: input.category?.trim() || null,
+    },
+    select: {
+      id: true,
+      type: true,
+      amount: true,
+      date: true,
+      origin: true,
+      description: true,
+      category: true,
+      createdAt: true,
+    },
+  });
+
+  return toCashTransactionResponse(transaction);
+}
+
+export async function updateManualCashTransaction(
+  id: string,
+  input: CashTransactionInput,
+  organizationId: string,
+): Promise<CashTransactionMutationResult<CashTransactionResponse>> {
+  const existing = await prisma.cashTransaction.findFirst({
+    where: { id, organizationId },
+    select: { id: true, origin: true },
+  });
+  if (!existing) return { error: 'NOT_FOUND' };
+  if (existing.origin !== MANUAL_TRANSACTION_ORIGIN) return { error: 'AUTOMATIC_TRANSACTION' };
+
+  const transaction = await prisma.cashTransaction.update({
+    where: { id },
+    data: {
+      type: input.type,
+      amount: input.amount,
+      date: input.date,
+      description: input.description?.trim() || null,
+      category: input.category?.trim() || null,
+    },
+    select: {
+      id: true,
+      type: true,
+      amount: true,
+      date: true,
+      origin: true,
+      description: true,
+      category: true,
+      createdAt: true,
+    },
+  });
+
+  return toCashTransactionResponse(transaction);
+}
+
+export async function deleteManualCashTransaction(
+  id: string,
+  organizationId: string,
+): Promise<CashTransactionMutationResult<{ success: true }>> {
+  const existing = await prisma.cashTransaction.findFirst({
+    where: { id, organizationId },
+    select: { id: true, origin: true },
+  });
+  if (!existing) return { error: 'NOT_FOUND' };
+  if (existing.origin !== MANUAL_TRANSACTION_ORIGIN) return { error: 'AUTOMATIC_TRANSACTION' };
+
+  await prisma.cashTransaction.delete({ where: { id } });
+  return { success: true };
 }
 
 // ─── DRE ──────────────────────────────────────────────────────────────────────
@@ -306,16 +434,16 @@ export async function getDRE(month: number, year: number, organizationId: string
     prisma.cashTransaction.findMany({
       where: {
         type: 'INCOME',
+        organizationId,
         date: { gte: monthStart, lt: monthEnd },
-        installment: { sale: { quote: { organizationId } } },
       },
       select: { amount: true },
     }),
     prisma.cashTransaction.findMany({
       where: {
         type: 'EXPENSE',
+        organizationId,
         date: { gte: monthStart, lt: monthEnd },
-        expenseLog: { expense: { organizationId } },
       },
       include: {
         expenseLog: { include: { expense: { select: { category: true } } } },
@@ -336,7 +464,7 @@ export async function getDRE(month: number, year: number, organizationId: string
 
   const realMap = new Map<string | null, number>();
   for (const tx of expenseTransactions) {
-    const cat = tx.expenseLog?.expense.category ?? null;
+    const cat = tx.category ?? tx.expenseLog?.expense.category ?? null;
     realMap.set(cat, (realMap.get(cat) ?? 0) + tx.amount);
   }
 
