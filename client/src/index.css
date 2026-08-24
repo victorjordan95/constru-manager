@@ -10,10 +10,24 @@ body {
   font-size: var(--font-size-base, 16px);
   color: var(--color-neutral-900);
   background: var(--color-neutral-100);
+  overflow-wrap: anywhere;
 }
 
 #root {
   min-height: 100vh;
+}
+
+.app-shell__body {
+  min-width: 0;
+}
+
+.app-shell__main {
+  min-width: 0;
+  width: 100%;
+}
+
+.app-shell__main > * {
+  min-width: 0;
 }
 
 h1, h2, h3 {
@@ -152,6 +166,10 @@ a:focus-visible {
 }
 
 @media (max-width: 767px) {
+  .app-shell__body {
+    width: 100%;
+  }
+
   .app-topbar {
     display: flex;
     position: sticky;
@@ -162,6 +180,11 @@ a:focus-visible {
     padding: var(--space-1) var(--space-2);
     align-items: center;
     gap: var(--space-2);
+  }
+
+  .app-topbar > span {
+    min-width: 0;
+    flex: 1;
   }
 
   .sidebar {
@@ -184,5 +207,97 @@ a:focus-visible {
     inset: 0;
     background: rgba(0, 0, 0, 0.5);
     z-index: 199;
+  }
+
+  .app-shell__main {
+    width: 100%;
+    min-width: 0;
+    padding: 16px !important;
+  }
+
+  .app-shell__main h1,
+  .app-shell__main h2,
+  .app-shell__main h3,
+  .app-shell__main p,
+  .app-shell__main label,
+  .app-shell__main span,
+  .app-shell__main strong {
+    overflow-wrap: anywhere;
+  }
+
+  .app-shell__main > div,
+  .app-shell__main section,
+  .app-shell__main article,
+  .app-shell__main form {
+    min-width: 0;
+  }
+
+  .app-shell__main table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .app-shell__main table thead,
+  .app-shell__main table tbody,
+  .app-shell__main table tr {
+    min-width: 0;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .no-print,
+  .app-topbar,
+  .sidebar,
+  .sidebar-backdrop,
+  .hamburger,
+  .app-shell__print-action,
+  .app-shell button,
+  .app-shell a {
+    display: none !important;
+  }
+
+  .app-shell,
+  .app-shell__body,
+  .app-shell__main,
+  .app-shell__main > * {
+    background: transparent !important;
+  }
+
+  .app-shell__body,
+  .app-shell__main,
+  .app-shell__main > * {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .app-shell__main {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .app-shell__main section,
+  .app-shell__main article,
+  .app-shell__main form,
+  .app-shell__main table,
+  .app-shell__main tr,
+  .app-shell__main th,
+  .app-shell__main td {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .app-shell__main thead {
+    display: table-header-group;
+  }
+
+  .app-shell__main tfoot {
+    display: table-footer-group;
   }
 }

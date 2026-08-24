@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { queryClient } from '@/lib/queryClient'
 import { logout as apiLogout } from '@/features/auth/api'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
+import { PrintButton } from '@/components/PrintButton'
 import { Toaster } from '@/components/Toaster'
 
 // ── Inline SVG icons ─────────────────────────────────────────────────────────
@@ -95,6 +96,7 @@ export function AppLayout() {
   const { data: currentOrg } = useCurrentOrganization()
   const [isOpen, setIsOpen] = useState(false)
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setIsOpen(false) }, [location.href])
 
   async function handleLogout() {
@@ -108,21 +110,34 @@ export function AppLayout() {
   const path = location.pathname
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', fontFamily: 'var(--font-family)' }}>
+    <div className="app-shell" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', fontFamily: 'var(--font-family)' }}>
       {/* Mobile topbar */}
-      <div className="app-topbar">
+      <div className="app-topbar no-print">
         <button className="hamburger" onClick={() => setIsOpen((v) => !v)} aria-label={isOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={isOpen}>
           {isOpen ? '✕' : '☰'}
         </button>
         <span style={{ fontWeight: 700, fontSize: '1rem' }}>
           {currentOrg?.name ?? 'Cantrus'}
         </span>
+        <PrintButton
+          style={{
+            marginLeft: 'auto',
+            border: '1px solid rgba(255,255,255,0.32)',
+            borderRadius: 6,
+            cursor: 'pointer',
+            padding: '6px 10px',
+            background: 'transparent',
+            color: 'var(--color-surface)',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+          }}
+        />
       </div>
 
-      <div style={{ display: 'flex', flex: 1 }}>
+      <div className="app-shell__body" style={{ display: 'flex', flex: 1 }}>
         {/* Sidebar */}
         <nav
-          className={`sidebar${isOpen ? ' sidebar--open' : ''}`}
+          className={`sidebar no-print${isOpen ? ' sidebar--open' : ''}`}
           style={{ width: 'var(--sidebar-width)', flexShrink: 0, background: 'var(--color-primary)', color: 'var(--color-surface)', padding: 'var(--space-3)', display: 'flex', flexDirection: 'column' }}
         >
           {/* Logo / org name */}
@@ -194,6 +209,21 @@ export function AppLayout() {
             <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 var(--space-1) 0', display: 'flex', flexDirection: 'column', gap: 2 }}>
               <NavItem to="/account" label="Minha conta" iconPath={icons.account} onClick={close} currentPath={path} />
             </ul>
+            <PrintButton
+              className="app-shell__print-action"
+              style={{
+                border: '1px solid rgba(255,255,255,0.3)',
+                borderRadius: 4,
+                cursor: 'pointer',
+                padding: '6px var(--space-1)',
+                background: 'transparent',
+                color: 'var(--color-surface)',
+                width: '100%',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                marginBottom: 8,
+              }}
+            />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <p style={{ fontSize: '0.72rem', margin: 0, opacity: 0.5, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{user?.role}</p>
               <span style={{ fontSize: '0.68rem', opacity: 0.35, letterSpacing: '0.03em' }}>v{__APP_VERSION__}</span>
@@ -207,9 +237,12 @@ export function AppLayout() {
           </div>
         </nav>
 
-        {isOpen && <div className="sidebar-backdrop" onClick={close} />}
+        {isOpen && <div className="sidebar-backdrop no-print" onClick={close} />}
 
-        <main style={{ flex: 1, padding: 'var(--space-4)', overflow: 'auto', background: 'var(--color-neutral-100)' }}>
+        <main
+          className="app-shell__main"
+          style={{ flex: 1, minWidth: 0, width: '100%', padding: 'var(--space-4)', overflow: 'auto', background: 'var(--color-neutral-100)' }}
+        >
           <Outlet />
         </main>
       </div>
