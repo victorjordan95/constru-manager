@@ -57,7 +57,7 @@ export function ClientsListPage() {
   return (
     <div>
       {modal}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-2)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Clientes</h1>
         <Link to="/clients/new">
           <button style={btnPrimary}>+ Novo Cliente</button>
@@ -70,14 +70,14 @@ export function ClientsListPage() {
         style={{ width: '100%', padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', marginBottom: 'var(--space-2)', fontSize: '0.9rem', boxSizing: 'border-box' }}
       />
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-neutral-300)' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)' }}>
               <th style={thStyle}>Nome</th>
               <th style={thStyle}>CPF/CNPJ</th>
               <th style={thStyle}>Email</th>
               <th style={thStyle}>Telefone</th>
-              <th style={thStyle}>Ações</th>
+              <th className="no-print" style={thStyle}>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -92,12 +92,12 @@ export function ClientsListPage() {
             )}
             {paginated.map((client, i) => (
               <tr key={client.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td style={tdStyle}>{client.name}</td>
-                <td style={{ ...tdStyle, fontFamily: 'monospace', color: client.taxId ? 'inherit' : 'var(--color-neutral-400)' }}>{client.taxId ?? '—'}</td>
-                <td style={{ ...tdStyle, color: client.email ? 'inherit' : 'var(--color-neutral-400)' }}>{client.email ?? '—'}</td>
-                <td style={{ ...tdStyle, color: client.phone ? 'inherit' : 'var(--color-neutral-400)' }}>{client.phone ?? '—'}</td>
-                <td style={tdStyle}>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                <td data-label="Nome" style={tdStyle}>{client.name}</td>
+                <td data-label="CPF/CNPJ" style={{ ...tdStyle, fontFamily: 'monospace', color: client.taxId ? 'inherit' : 'var(--color-neutral-400)' }}>{client.taxId ?? '—'}</td>
+                <td data-label="Email" style={{ ...tdStyle, color: client.email ? 'inherit' : 'var(--color-neutral-400)' }}>{client.email ?? '—'}</td>
+                <td data-label="Telefone" style={{ ...tdStyle, color: client.phone ? 'inherit' : 'var(--color-neutral-400)' }}>{client.phone ?? '—'}</td>
+                <td data-label="Ações" className="responsive-table__actions no-print" style={tdStyle}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <Link to="/clients/$id/edit" params={{ id: client.id }}>
                       <button style={btnEdit}>Editar</button>
                     </Link>

@@ -34,11 +34,11 @@ export function DrePage() {
   return (
     <div style={{ maxWidth: 640 }}>
       {/* Cabeçalho */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>DRE</h1>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button onClick={prevMonth} style={navBtnStyle}>◄</button>
-          <span style={{ fontWeight: 600, minWidth: 130, textAlign: 'center' }}>
+          <span style={{ fontWeight: 600, minWidth: 0, textAlign: 'center' }}>
             {MONTH_NAMES[month - 1]} {year}
           </span>
           <button onClick={nextMonth} style={navBtnStyle}>►</button>
@@ -56,7 +56,7 @@ export function DrePage() {
           borderRadius: 8,
           overflow: 'hidden',
         }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table className="responsive-table responsive-table--report" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--color-primary-bg)' }}>
                 <th style={{ ...thStyle, textAlign: 'left', width: '55%' }}></th>

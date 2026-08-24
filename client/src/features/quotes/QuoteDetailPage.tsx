@@ -72,10 +72,11 @@ export function QuoteDetailPage() {
   const canAccept = isAdmin && quote.status !== 'ACCEPTED' && quote.status !== 'DRAFT' && quote.activeVersion !== null
 
   return (
-    <div style={{ maxWidth: 1080 }}>
+    <div style={{ maxWidth: 1080, minWidth: 0 }}>
       <Breadcrumb items={[{ label: 'Orçamentos', to: '/quotes' }, { label: `#${quote.quoteNumber} — ${quote.name ?? quote.client.name}` }]} />
       {stockWarnings.length > 0 && (
         <div
+          className="quote-detail__warning"
           style={{
             background: 'var(--color-warning-bg)',
             border: '1px solid var(--color-warning)',
@@ -84,12 +85,12 @@ export function QuoteDetailPage() {
             marginBottom: 'var(--space-3)',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div className="quote-detail__warning-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
             <div>
               <p style={{ fontWeight: 600, color: 'var(--color-warning)', marginBottom: 'var(--space-1)' }}>
                 Atenção: reposição de estoque necessária
               </p>
-              <table style={{ borderCollapse: 'collapse', fontSize: '0.875rem', width: '100%' }}>
+              <table className="responsive-table" style={{ borderCollapse: 'collapse', fontSize: '0.875rem', width: '100%' }}>
                 <thead>
                   <tr>
                     <th style={{ textAlign: 'left', padding: '2px 8px', color: 'var(--color-neutral-600)' }}>Produto</th>
@@ -100,11 +101,11 @@ export function QuoteDetailPage() {
                 <tbody>
                   {stockWarnings.map((w) => (
                     <tr key={w.productId} style={{ borderTop: '1px solid var(--color-warning)' }}>
-                      <td style={{ padding: '2px 8px' }}>{w.productName}</td>
-                      <td style={{ padding: '2px 8px', textAlign: 'right', fontWeight: 700, color: w.stockQty < 0 ? 'var(--color-danger)' : 'var(--color-warning)' }}>
+                      <td data-label="Produto" style={{ padding: '2px 8px' }}>{w.productName}</td>
+                      <td data-label="Estoque atual" style={{ padding: '2px 8px', textAlign: 'right', fontWeight: 700, color: w.stockQty < 0 ? 'var(--color-danger)' : 'var(--color-warning)' }}>
                         {w.stockQty}
                       </td>
-                      <td style={{ padding: '2px 8px', textAlign: 'right', color: 'var(--color-neutral-600)' }}>
+                      <td data-label="Mínimo" style={{ padding: '2px 8px', textAlign: 'right', color: 'var(--color-neutral-600)' }}>
                         {w.minStock ?? '—'}
                       </td>
                     </tr>
@@ -114,6 +115,7 @@ export function QuoteDetailPage() {
             </div>
             <button
               onClick={() => setStockWarnings([])}
+              className="no-print"
               style={{
                 background: 'none',
                 border: 'none',
@@ -136,7 +138,7 @@ export function QuoteDetailPage() {
         <Link to="/quotes" style={{ color: 'var(--color-primary)', fontSize: '0.875rem', textDecoration: 'none' }}>
           ← Orçamentos
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+        <div className="quote-detail__header-row" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
           <h1 style={{ fontSize: '1.5rem', margin: 0 }}>{quote.client.name}</h1>
           <span
             style={{
@@ -157,7 +159,7 @@ export function QuoteDetailPage() {
         </p>
         {/* Zone 1 — Status transitions */}
         {canChangeStatus && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
+          <div className="quote-detail__status-actions no-print" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
             <span style={{ fontSize: '0.8rem', color: 'var(--color-neutral-500)', fontWeight: 500, flexShrink: 0 }}>
               Marcar como:
             </span>
@@ -205,7 +207,7 @@ export function QuoteDetailPage() {
         )}
 
         {/* Zone 2 — Document actions */}
-        <div style={{
+        <div className="quote-detail__doc-actions no-print" style={{
           display: 'flex',
           gap: 8,
           alignItems: 'center',
@@ -295,10 +297,10 @@ export function QuoteDetailPage() {
       </div>
 
       {/* Two-column layout: main content + margin sidebar */}
-      <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-start' }}>
+      <div className="quote-detail__layout">
 
         {/* Main column */}
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="quote-detail__main" style={{ flex: 1, minWidth: 0 }}>
 
           {/* Active version */}
           {quote.activeVersion && (
@@ -322,15 +324,16 @@ export function QuoteDetailPage() {
           )}
 
           {/* Clauses */}
-          <div style={{ marginTop: 'var(--space-3)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, overflow: 'visible' }}>
+          <div className="quote-detail__clauses" style={{ marginTop: 'var(--space-3)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, overflow: 'visible' }}>
             <div
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'var(--space-2)', background: 'var(--color-primary-bg)', cursor: 'pointer', borderRadius: clausesExpanded ? '8px 8px 0 0' : 8 }}
+              className="quote-detail__clauses-header"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 'var(--space-2)', background: 'var(--color-primary-bg)', cursor: 'pointer', borderRadius: clausesExpanded ? '8px 8px 0 0' : 8 }}
               onClick={() => setClausesExpanded((v) => !v)}
             >
               <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--color-primary)' }}>
                 Cláusulas{quote.selectedClauses.length > 0 ? ` (${quote.selectedClauses.length})` : ''}
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div className="quote-detail__clauses-actions no-print" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
                   <button
                     onClick={(e) => { e.stopPropagation(); setShowEditClauses(true) }}
@@ -346,7 +349,7 @@ export function QuoteDetailPage() {
             </div>
 
             {clausesExpanded && (
-              <div style={{ padding: 'var(--space-2)', display: 'flex', flexDirection: 'column', gap: 12, borderTop: '1px solid var(--color-neutral-300)' }}>
+              <div className="quote-detail__clauses-body" style={{ padding: 'var(--space-2)', display: 'flex', flexDirection: 'column', gap: 12, borderTop: '1px solid var(--color-neutral-300)' }}>
                 {quote.selectedClauses.length === 0 && !quote.customClausesText && (
                   <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-500)', margin: 0 }}>
                     Nenhuma cláusula selecionada.
@@ -391,7 +394,7 @@ export function QuoteDetailPage() {
 
         {/* Sidebar: Margin card */}
         {quote.activeVersion && (
-          <div style={{ width: 240, flexShrink: 0, position: 'sticky', top: 20 }}>
+          <div className="quote-detail__sidebar" style={{ width: 240, flexShrink: 0, position: 'sticky', top: 20 }}>
             <MarginCard version={quote.activeVersion} />
           </div>
         )}
@@ -421,7 +424,7 @@ export function QuoteDetailPage() {
             {' '}· Total: <strong>{formatCurrency(quote.sale.total)}</strong>
           </p>
           {quote.sale.installments.length > 0 && (
-            <table style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+            <table className="responsive-table" style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead>
                 <tr>
                   <th style={{ textAlign: 'left', paddingBottom: 4, color: 'var(--color-neutral-600)' }}>Vencimento</th>
@@ -432,9 +435,10 @@ export function QuoteDetailPage() {
               <tbody>
                 {quote.sale.installments.map((inst) => (
                   <tr key={inst.id}>
-                    <td style={{ paddingTop: 4 }}>{new Date(inst.dueDate).toLocaleDateString('pt-BR')}</td>
-                    <td style={{ paddingTop: 4, textAlign: 'right' }}>{formatCurrency(inst.amount)}</td>
+                    <td data-label="Vencimento" style={{ paddingTop: 4 }}>{new Date(inst.dueDate).toLocaleDateString('pt-BR')}</td>
+                    <td data-label="Valor" style={{ paddingTop: 4, textAlign: 'right' }}>{formatCurrency(inst.amount)}</td>
                     <td
+                      data-label="Status"
                       style={{
                         paddingTop: 4,
                         textAlign: 'right',
@@ -506,11 +510,11 @@ function renderVersionItems(version: QuoteVersion) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         {version.sections.map((section) => (
-          <div key={section.id} style={{ border: '1px solid var(--color-neutral-300)', borderRadius: 6, overflow: 'hidden' }}>
-            <div style={{ background: 'var(--color-primary)', color: 'var(--color-surface)', padding: '8px 12px', fontWeight: 600, fontSize: '0.875rem' }}>
-              {section.name}
-            </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+            <div key={section.id} style={{ border: '1px solid var(--color-neutral-300)', borderRadius: 6, overflow: 'hidden' }}>
+              <div style={{ background: 'var(--color-primary)', color: 'var(--color-surface)', padding: '8px 12px', fontWeight: 600, fontSize: '0.875rem' }}>
+                {section.name}
+              </div>
+            <table className="responsive-table responsive-table--report" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ background: 'var(--color-neutral-100)' }}>
                   <th style={{ textAlign: 'left', padding: '6px 12px', color: 'var(--color-neutral-600)', fontWeight: 500 }}>#</th>
@@ -554,7 +558,7 @@ function renderVersionItems(version: QuoteVersion) {
   }
 
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+    <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
       <thead>
         <tr style={{ background: 'var(--color-neutral-100)' }}>
           <th style={{ textAlign: 'left', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>Item</th>
@@ -566,7 +570,7 @@ function renderVersionItems(version: QuoteVersion) {
       <tbody>
         {version.items.map((item) => (
           <tr key={item.id} style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
-            <td style={{ padding: '4px 8px' }}>
+            <td data-label="Item" style={{ padding: '4px 8px' }}>
               {item.product
                 ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
                 : item.kit?.name ?? '—'}
@@ -576,9 +580,9 @@ function renderVersionItems(version: QuoteVersion) {
                 </span>
               )}
             </td>
-            <td style={{ padding: '4px 8px', textAlign: 'center' }}>{item.quantity}</td>
-            <td style={{ padding: '4px 8px', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
-            <td style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 600 }}>
+            <td data-label="Qtd" style={{ padding: '4px 8px', textAlign: 'center' }}>{item.quantity}</td>
+            <td data-label="Unit." style={{ padding: '4px 8px', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
+            <td data-label="Total" style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 600 }}>
               {formatCurrency(item.lineTotal)}
             </td>
           </tr>
@@ -626,6 +630,7 @@ function MarginCard({ version }: { version: QuoteVersion }) {
         padding: '20px 24px',
         marginTop: 'var(--space-3)',
       }}
+      className="quote-detail__margin-card"
     >
       <h2
         style={{
@@ -670,7 +675,7 @@ function MarginCard({ version }: { version: QuoteVersion }) {
 
 function MarginRow({ label, value }: { label: string; value: number }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+    <div className="quote-detail__margin-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
       <span style={{ color: 'var(--color-neutral-600)' }}>{label}</span>
       <span>{formatCurrency(value)}</span>
     </div>
@@ -680,6 +685,7 @@ function MarginRow({ label, value }: { label: string; value: number }) {
 function VersionCard({ version, isActive }: { version: QuoteVersion; isActive: boolean }) {
   return (
     <div
+      className="quote-detail__version-card"
       style={{
         background: 'var(--color-surface)',
         border: `1px solid ${isActive ? 'var(--color-primary)' : 'var(--color-neutral-300)'}`,
@@ -687,7 +693,7 @@ function VersionCard({ version, isActive }: { version: QuoteVersion; isActive: b
         padding: 'var(--space-2) var(--space-3)',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
         <span style={{ fontWeight: 600 }}>
           Versão {version.version}
           {isActive && (
@@ -711,10 +717,12 @@ function VersionCard({ version, isActive }: { version: QuoteVersion; isActive: b
       </div>
       {renderVersionItems(version)}
       <div
+        className="quote-detail__version-summary"
         style={{
           display: 'flex',
           justifyContent: 'flex-end',
           gap: 'var(--space-3)',
+          flexWrap: 'wrap',
           marginTop: 8,
           fontSize: '0.875rem',
         }}

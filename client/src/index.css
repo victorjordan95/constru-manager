@@ -158,6 +158,38 @@ a:focus-visible {
   align-items: start;
 }
 
+.responsive-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.responsive-table td,
+.responsive-table th {
+  min-width: 0;
+}
+
+.quote-detail__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.quote-detail__main,
+.quote-detail__sidebar,
+.quote-detail__warning,
+.quote-detail__version-card,
+.quote-detail__version-summary,
+.quote-detail__clauses,
+.quote-detail__margin-card,
+.quote-detail__doc-actions,
+.quote-detail__status-actions,
+.quote-detail__clauses-body,
+.quote-detail__clauses-header,
+.quote-accept__installments-grid {
+  min-width: 0;
+}
+
 @media (max-width: 767px) {
   .dashboard-grid-2col {
     grid-template-columns: 1fr;
@@ -246,6 +278,118 @@ a:focus-visible {
   .app-shell__main table tbody,
   .app-shell__main table tr {
     min-width: 0;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) {
+    display: block;
+    overflow: visible;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) thead {
+    display: none;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr {
+    display: block;
+    border: 1px solid var(--color-neutral-300) !important;
+    border-radius: 8px;
+    background: var(--color-surface) !important;
+    overflow: hidden;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr > td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px !important;
+    border-top: 1px solid var(--color-neutral-200);
+    text-align: left !important;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr > td:first-child {
+    border-top: none;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 42%;
+    max-width: 42%;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-neutral-600);
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr > td > * {
+    min-width: 0;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr > td[colspan] {
+    display: block;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr > td[colspan]::before {
+    content: none;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr > td.responsive-table__actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr > td.responsive-table__actions::before {
+    flex: none;
+    max-width: none;
+  }
+
+  .app-shell__main .responsive-table--report {
+    table-layout: fixed;
+    font-size: 0.82rem;
+  }
+
+  .app-shell__main .responsive-table--report th,
+  .app-shell__main .responsive-table--report td {
+    padding: 6px 8px !important;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .quote-detail__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quote-detail__sidebar {
+    width: 100% !important;
+    position: static !important;
+    top: auto !important;
+  }
+
+  .quote-detail__header-row,
+  .quote-detail__status-actions,
+  .quote-detail__doc-actions,
+  .quote-detail__warning-header,
+  .quote-detail__clauses-header,
+  .quote-detail__clauses-actions,
+  .quote-detail__version-summary,
+  .quote-detail__margin-row {
+    flex-wrap: wrap;
+  }
+
+  .quote-detail__clauses-header {
+    align-items: flex-start !important;
+  }
+
+  .quote-accept__installments-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 

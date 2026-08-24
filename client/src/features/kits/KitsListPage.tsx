@@ -50,7 +50,7 @@ export function KitsListPage() {
   return (
     <div>
       {modal}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Kits</h1>
         {user?.role === 'ADMIN' && (
           <Link to="/kits/new"><button style={btnPrimary}>+ Novo Kit</button></Link>
@@ -74,7 +74,7 @@ export function KitsListPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         {paginated.map((kit) => (
           <div key={kit.id} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, padding: 'var(--space-2) var(--space-3)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
               <div>
                 <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 4 }}>{kit.name}</h2>
                 <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>
@@ -83,7 +83,7 @@ export function KitsListPage() {
                 </p>
               </div>
               {user?.role === 'ADMIN' && (
-                <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+                <div className="no-print" style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
                   <Link to="/kits/$id/edit" params={{ id: kit.id }}>
                     <button style={btnEdit}>Editar</button>
                   </Link>

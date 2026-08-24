@@ -101,7 +101,7 @@ export function FinanceDashboardPage() {
   return (
     <div>
       {/* Header + Month selector */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Financeiro</h1>
         <div
           style={{
@@ -130,7 +130,7 @@ export function FinanceDashboardPage() {
           >
             ‹
           </button>
-          <span style={{ fontWeight: 700, fontSize: '1rem', minWidth: 160, textAlign: 'center', padding: '10px 8px', color: 'var(--color-neutral-900)' }}>
+          <span style={{ fontWeight: 700, fontSize: '1rem', minWidth: 0, textAlign: 'center', padding: '10px 8px', color: 'var(--color-neutral-900)' }}>
             {MONTH_NAMES[month - 1]} {year}
           </span>
           <button
@@ -166,11 +166,11 @@ export function FinanceDashboardPage() {
           <h2 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-danger)', marginBottom: 'var(--space-2)' }}>
             ⚠ Inadimplência — {overdueData.length} parcela{overdueData.length > 1 ? 's' : ''} vencida{overdueData.length > 1 ? 's' : ''}
           </h2>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+          <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
             <thead>
               <tr style={{ background: 'rgba(220,38,38,0.08)', textAlign: 'left' }}>
                 {['Cliente', 'Vencimento', 'Dias em atraso', 'Valor', 'Ação'].map((h) => (
-                  <th key={h} style={{ padding: '6px 10px', color: 'var(--color-danger)' }}>{h}</th>
+                  <th key={h} className={h === 'Ação' ? 'no-print' : undefined} style={{ padding: '6px 10px', color: 'var(--color-danger)' }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -183,13 +183,13 @@ export function FinanceDashboardPage() {
                     background: i % 2 === 1 ? 'rgba(220,38,38,0.04)' : 'transparent',
                   }}
                 >
-                  <td style={{ padding: '6px 10px' }}>{inst.clientName}</td>
-                  <td style={{ padding: '6px 10px' }}>{new Date(inst.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}</td>
-                  <td style={{ padding: '6px 10px', color: 'var(--color-danger)', fontWeight: 600 }}>
+                  <td data-label="Cliente" style={{ padding: '6px 10px' }}>{inst.clientName}</td>
+                  <td data-label="Vencimento" style={{ padding: '6px 10px' }}>{new Date(inst.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}</td>
+                  <td data-label="Dias em atraso" style={{ padding: '6px 10px', color: 'var(--color-danger)', fontWeight: 600 }}>
                     {inst.daysOverdue} dia{inst.daysOverdue !== 1 ? 's' : ''}
                   </td>
-                  <td style={{ padding: '6px 10px', fontWeight: 600 }}>{formatCurrency(inst.amount)}</td>
-                  <td style={{ padding: '6px 10px' }}>
+                  <td data-label="Valor" style={{ padding: '6px 10px', fontWeight: 600 }}>{formatCurrency(inst.amount)}</td>
+                  <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '6px 10px' }}>
                     <button
                       onClick={() => void handlePayInstallment(inst.id)}
                       disabled={payingInstallmentId === inst.id}
@@ -218,6 +218,7 @@ export function FinanceDashboardPage() {
           display: 'flex',
           alignItems: 'center',
           gap: 'var(--space-3)',
+          flexWrap: 'wrap',
         }}
       >
         <div style={{ flex: 1 }}>
@@ -275,7 +276,7 @@ export function FinanceDashboardPage() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
           gap: 'var(--space-2)',
           marginBottom: 'var(--space-4)',
         }}
@@ -317,11 +318,11 @@ export function FinanceDashboardPage() {
         <p style={{ color: 'var(--color-neutral-600)', marginBottom: 'var(--space-4)' }}>Nenhuma parcela neste mês.</p>
       ) : (
         <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, overflow: 'hidden', marginBottom: 'var(--space-4)' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)', textAlign: 'left' }}>
               {['Cliente', 'Vencimento', 'Valor', 'Status', 'Ação'].map((h) => (
-                <th key={h} style={{ padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }}>
+                <th key={h} className={h === 'Ação' ? 'no-print' : undefined} style={{ padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }}>
                   {h}
                 </th>
               ))}
@@ -330,15 +331,15 @@ export function FinanceDashboardPage() {
           <tbody>
             {data.installments.map((inst, i) => (
               <tr key={inst.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td style={{ padding: '8px 12px' }}>{inst.clientName}</td>
-                <td style={{ padding: '8px 12px' }}>{inst.dueDate}</td>
-                <td style={{ padding: '8px 12px' }}>{formatCurrency(inst.amount)}</td>
-                <td style={{ padding: '8px 12px' }}>
+                <td data-label="Cliente" style={{ padding: '8px 12px' }}>{inst.clientName}</td>
+                <td data-label="Vencimento" style={{ padding: '8px 12px' }}>{inst.dueDate}</td>
+                <td data-label="Valor" style={{ padding: '8px 12px' }}>{formatCurrency(inst.amount)}</td>
+                <td data-label="Status" style={{ padding: '8px 12px' }}>
                   <span style={{ color: STATUS_COLOR[inst.status], fontWeight: 600, fontSize: '0.85rem' }}>
                     {STATUS_LABEL[inst.status]}
                   </span>
                 </td>
-                <td style={{ padding: '8px 12px' }}>
+                <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '8px 12px' }}>
                   {inst.status !== 'PAID' && (
                     <button
                       onClick={() => void handlePayInstallment(inst.id)}
@@ -367,11 +368,11 @@ export function FinanceDashboardPage() {
         <p style={{ color: 'var(--color-neutral-600)' }}>Nenhuma despesa fixa ativa.</p>
       ) : (
         <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)', textAlign: 'left' }}>
               {['Despesa', 'Categoria', 'Dia', 'Valor', 'Status', 'Ação'].map((h) => (
-                <th key={h} style={{ padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }}>
+                <th key={h} className={h === 'Ação' ? 'no-print' : undefined} style={{ padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }}>
                   {h}
                 </th>
               ))}
@@ -380,22 +381,22 @@ export function FinanceDashboardPage() {
           <tbody>
             {data.expenseLogs.map((log, i) => (
               <tr key={log.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td style={{ padding: '8px 12px' }}>{log.expenseName}</td>
-                <td style={{ padding: '8px 12px', color: 'var(--color-neutral-600)' }}>{log.category ?? '—'}</td>
-                <td style={{ padding: '8px 12px' }}>
+                <td data-label="Despesa" style={{ padding: '8px 12px' }}>{log.expenseName}</td>
+                <td data-label="Categoria" style={{ padding: '8px 12px', color: 'var(--color-neutral-600)' }}>{log.category ?? '—'}</td>
+                <td data-label="Dia" style={{ padding: '8px 12px' }}>
                   {log.isRecurring
                     ? `Dia ${log.dueDay ?? '—'}`
                     : log.dueDate
                       ? new Date(log.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')
                       : '—'}
                 </td>
-                <td style={{ padding: '8px 12px' }}>{formatCurrency(log.amount)}</td>
-                <td style={{ padding: '8px 12px' }}>
+                <td data-label="Valor" style={{ padding: '8px 12px' }}>{formatCurrency(log.amount)}</td>
+                <td data-label="Status" style={{ padding: '8px 12px' }}>
                   <span style={{ color: STATUS_COLOR[log.status], fontWeight: 600, fontSize: '0.85rem' }}>
                     {STATUS_LABEL[log.status]}
                   </span>
                 </td>
-                <td style={{ padding: '8px 12px' }}>
+                <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '8px 12px' }}>
                   {log.status === 'PENDING' && (
                     <button
                       onClick={() => void handlePayExpenseLog(log.id)}

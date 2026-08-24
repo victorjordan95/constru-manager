@@ -167,7 +167,7 @@ export function QuotesListPage() {
   return (
     <div>
       {confirmModal}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-2)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Orçamentos</h1>
         {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
           <Link to="/quotes/new">
@@ -218,7 +218,7 @@ export function QuotesListPage() {
         </div>
       </div>
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-neutral-300)' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)' }}>
               <th style={thStyle}>N°</th>
@@ -227,7 +227,7 @@ export function QuotesListPage() {
               <th style={thStyle}>Versão</th>
               <SortTh label="Total" sk="total" />
               <SortTh label="Data" sk="date" />
-              <th style={{ ...thStyle, width: 120 }}>Ações</th>
+              <th className="no-print" style={{ ...thStyle, width: 120 }}>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -248,8 +248,8 @@ export function QuotesListPage() {
 
               return (
                 <tr key={q.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                  <td style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.8rem' }}>#{q.quoteNumber}</td>
-                  <td style={tdStyle}>
+                  <td data-label="N°" style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.8rem' }}>#{q.quoteNumber}</td>
+                  <td data-label="Cliente" style={tdStyle}>
                     {editingNameId === q.id ? (
                       <input
                         ref={nameInputRef}
@@ -274,18 +274,18 @@ export function QuotesListPage() {
                       </div>
                     )}
                   </td>
-                  <td style={tdStyle}>
+                  <td data-label="Status" style={tdStyle}>
                     <span style={{ background: colors.bg, color: colors.text, padding: '2px 8px', borderRadius: 12, fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
                       {STATUS_LABEL[q.status] ?? q.status}
                     </span>
                   </td>
-                  <td style={{ ...tdStyle, color: 'var(--color-neutral-600)' }}>{q.activeVersion ? `v${q.activeVersion.version}` : '—'}</td>
-                  <td style={{ ...tdStyle, fontWeight: 600 }}>{q.activeVersion ? formatCurrency(q.activeVersion.total) : '—'}</td>
-                  <td style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>{new Date(q.createdAt).toLocaleDateString('pt-BR')}</td>
+                  <td data-label="Versão" style={{ ...tdStyle, color: 'var(--color-neutral-600)' }}>{q.activeVersion ? `v${q.activeVersion.version}` : '—'}</td>
+                  <td data-label="Total" style={{ ...tdStyle, fontWeight: 600 }}>{q.activeVersion ? formatCurrency(q.activeVersion.total) : '—'}</td>
+                  <td data-label="Data" style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>{new Date(q.createdAt).toLocaleDateString('pt-BR')}</td>
 
                   {/* ── Ações ───────────────────────────────────────────────── */}
-                  <td style={tdStyle}>
-                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <td data-label="Ações" className="responsive-table__actions no-print" style={tdStyle}>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                       {showAccept && (
                         <button
                           disabled={isMutating}
@@ -323,11 +323,11 @@ export function QuotesListPage() {
       <Pagination total={filtered.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
 
       {stockWarnings.length > 0 && (
-        <div style={{ position: 'fixed', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning)', borderRadius: 8, padding: 'var(--space-2)', minWidth: 340, maxWidth: 560, boxShadow: '0 4px 16px rgba(0,0,0,0.15)' }}>
+        <div style={{ position: 'fixed', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning)', borderRadius: 8, padding: 'var(--space-2)', width: 'min(560px, calc(100vw - 24px))', boxShadow: '0 4px 16px rgba(0,0,0,0.15)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div style={{ flex: 1 }}>
               <p style={{ fontWeight: 600, color: 'var(--color-warning)', marginBottom: 'var(--space-1)' }}>Atenção: reposição de estoque necessária</p>
-              <table style={{ borderCollapse: 'collapse', fontSize: '0.875rem', width: '100%' }}>
+              <table className="responsive-table" style={{ borderCollapse: 'collapse', fontSize: '0.875rem', width: '100%' }}>
                 <thead>
                   <tr>
                     <th style={{ textAlign: 'left', padding: '2px 8px', color: 'var(--color-neutral-600)' }}>Produto</th>
@@ -338,15 +338,15 @@ export function QuotesListPage() {
                 <tbody>
                   {stockWarnings.map((w) => (
                     <tr key={w.productId} style={{ borderTop: '1px solid var(--color-warning)' }}>
-                      <td style={{ padding: '2px 8px' }}>{w.productName}</td>
-                      <td style={{ padding: '2px 8px', textAlign: 'right', fontWeight: 700, color: w.stockQty < 0 ? 'var(--color-danger)' : 'var(--color-warning)' }}>{w.stockQty}</td>
-                      <td style={{ padding: '2px 8px', textAlign: 'right', color: 'var(--color-neutral-600)' }}>{w.minStock ?? '—'}</td>
+                      <td data-label="Produto" style={{ padding: '2px 8px' }}>{w.productName}</td>
+                      <td data-label="Estoque atual" style={{ padding: '2px 8px', textAlign: 'right', fontWeight: 700, color: w.stockQty < 0 ? 'var(--color-danger)' : 'var(--color-warning)' }}>{w.stockQty}</td>
+                      <td data-label="Mínimo" style={{ padding: '2px 8px', textAlign: 'right', color: 'var(--color-neutral-600)' }}>{w.minStock ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <button onClick={() => setStockWarnings([])} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-warning)', fontWeight: 700, fontSize: '1rem', marginLeft: 'var(--space-2)', flexShrink: 0 }}>OK, entendi</button>
+            <button onClick={() => setStockWarnings([])} className="no-print" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-warning)', fontWeight: 700, fontSize: '1rem', marginLeft: 'var(--space-2)', flexShrink: 0 }}>OK, entendi</button>
           </div>
         </div>
       )}

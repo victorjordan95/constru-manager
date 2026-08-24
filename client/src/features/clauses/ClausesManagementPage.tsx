@@ -77,7 +77,7 @@ export function ClausesManagementPage() {
             <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', fontWeight: 500 }}>Ordem de exibição</span>
             <input type="number" min={0} style={inputStyle} value={form.order} onChange={(e) => setForm({ ...form, order: e.target.value })} />
           </label>
-          <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+          <div className="no-print" style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
             <button type="submit" disabled={isPending} style={{ background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: isPending ? 'not-allowed' : 'pointer', fontWeight: 600, opacity: isPending ? 0.7 : 1 }}>
               {isPending ? 'Salvando...' : editing ? 'Salvar Alterações' : 'Adicionar Cláusula'}
             </button>
@@ -98,12 +98,12 @@ export function ClausesManagementPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
           {clauses?.map((clause) => (
             <div key={clause.id} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, padding: 'var(--space-2) var(--space-3)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-2)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1 }}>
                   <p style={{ fontWeight: 600, marginBottom: 4 }}>{clause.order}. {clause.title}</p>
                   <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{clause.body}</p>
                 </div>
-                <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                <div className="no-print" style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
                   <button onClick={() => startEdit(clause)} style={{ background: 'var(--color-primary-bg)', color: 'var(--color-primary)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}>
                     Editar
                   </button>

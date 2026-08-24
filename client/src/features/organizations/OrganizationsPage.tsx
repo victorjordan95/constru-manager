@@ -55,7 +55,7 @@ export function OrganizationsPage() {
     <div style={{ maxWidth: 720 }}>
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Organizações</h1>
 
-      <form onSubmit={handleCreateOrg} style={{ display: 'flex', gap: 'var(--space-1)', marginBottom: 'var(--space-3)' }}>
+      <form onSubmit={handleCreateOrg} style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <input
           style={{ ...inputStyle, flex: 1 }}
           placeholder="Nome da organização"
@@ -74,13 +74,13 @@ export function OrganizationsPage() {
       {orgError && <p style={{ color: 'var(--color-danger)', marginBottom: 'var(--space-2)' }}>{orgError}</p>}
 
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, border: '1px solid var(--color-neutral-300)', overflow: 'hidden' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)' }}>
               <th style={{ padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }}>Nome</th>
               <th style={{ padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }}>Status</th>
               <th style={{ padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }}>Criada em</th>
-              <th style={{ padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }}>Ações</th>
+              <th className="no-print" style={{ padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }}>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -89,14 +89,14 @@ export function OrganizationsPage() {
             )}
             {orgs?.map((org, i) => (
               <tr key={org.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td style={{ padding: 'var(--space-1) var(--space-2)' }}>{org.name}</td>
-                <td style={{ padding: 'var(--space-1) var(--space-2)', color: org.isActive ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                <td data-label="Nome" style={{ padding: 'var(--space-1) var(--space-2)' }}>{org.name}</td>
+                <td data-label="Status" style={{ padding: 'var(--space-1) var(--space-2)', color: org.isActive ? 'var(--color-success)' : 'var(--color-danger)' }}>
                   {org.isActive ? 'Ativa' : 'Inativa'}
                 </td>
-                <td style={{ padding: 'var(--space-1) var(--space-2)', color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>
+                <td data-label="Criada em" style={{ padding: 'var(--space-1) var(--space-2)', color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>
                   {new Date(org.createdAt).toLocaleDateString('pt-BR')}
                 </td>
-                <td style={{ padding: 'var(--space-1) var(--space-2)' }}>
+                <td data-label="Ações" className="responsive-table__actions no-print" style={{ padding: 'var(--space-1) var(--space-2)' }}>
                   <button
                     onClick={() => setAdminModal({ orgId: org.id, orgName: org.name })}
                     style={{ background: 'var(--color-primary-bg)', color: 'var(--color-primary)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}
@@ -114,7 +114,7 @@ export function OrganizationsPage() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <form
             onSubmit={handleCreateAdmin}
-            style={{ background: 'var(--color-surface)', padding: 'var(--space-4)', borderRadius: 8, width: 380, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
+            style={{ background: 'var(--color-surface)', padding: 'var(--space-4)', borderRadius: 8, width: 'min(380px, calc(100vw - 24px))', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
           >
             <h2 style={{ fontSize: '1.1rem', margin: 0 }}>Criar Admin — {adminModal.orgName}</h2>
             {adminError && <p style={{ color: 'var(--color-danger)', margin: 0, fontSize: '0.875rem' }}>{adminError}</p>}

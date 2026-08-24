@@ -162,7 +162,7 @@ export function ExpensesListPage() {
   return (
     <div>
       {modal}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Despesas</h1>
         {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
         <Link to={'/expenses/new' as any}>
@@ -202,7 +202,7 @@ export function ExpensesListPage() {
                 </span>
               )}
             </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: 'var(--color-primary-bg)', textAlign: 'left' }}>
                   <SortableHeader label="Nome" sortKey="name" currentSort={sort} onSort={handleSort} />
@@ -210,26 +210,26 @@ export function ExpensesListPage() {
                   <th style={thStyle}>Categoria</th>
                   <SortableHeader label="Vencimento" sortKey="dueDay" currentSort={sort} onSort={handleSort} />
                   <th style={thStyle}>Válida até</th>
-                  <th style={thStyle}>Ações</th>
+                  <th className="no-print" style={thStyle}>Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {displayExpenses.map((e, i) => (
                   <tr key={e.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                    <td style={{ padding: '8px 12px' }}>
+                    <td data-label="Nome" style={{ padding: '8px 12px' }}>
                       {e.name}
                       <TypeBadge isRecurring={e.isRecurring} />
                     </td>
-                    <td style={{ padding: '8px 12px' }}>{formatCurrency(e.amount)}</td>
-                    <td style={{ padding: '8px 12px', color: 'var(--color-neutral-600)' }}>{e.category ?? '—'}</td>
-                    <td style={{ padding: '8px 12px' }}>
+                    <td data-label="Valor" style={{ padding: '8px 12px' }}>{formatCurrency(e.amount)}</td>
+                    <td data-label="Categoria" style={{ padding: '8px 12px', color: 'var(--color-neutral-600)' }}>{e.category ?? '—'}</td>
+                    <td data-label="Vencimento" style={{ padding: '8px 12px' }}>
                       {e.isRecurring ? `Dia ${e.dueDay ?? '—'}` : e.dueDate ? formatDueDate(e.dueDate) : '—'}
                     </td>
-                    <td style={{ padding: '8px 12px' }}>
+                    <td data-label="Válida até" style={{ padding: '8px 12px' }}>
                       {e.isRecurring ? <EndsAtBadge endsAt={e.endsAt} /> : <span style={{ color: 'var(--color-neutral-400)' }}>—</span>}
                     </td>
-                    <td style={{ padding: '8px 12px' }}>
-                      <div style={{ display: 'flex', gap: 6 }}>
+                    <td data-label="Ações" className="responsive-table__actions no-print" style={{ padding: '8px 12px' }}>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                         <Link to={'/expenses/$id/edit' as any} params={{ id: e.id } as any}>
                           <button style={btnEdit}>Editar</button>

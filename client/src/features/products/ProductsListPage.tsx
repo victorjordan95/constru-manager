@@ -56,7 +56,7 @@ export function ProductsListPage() {
   return (
     <div>
       {modal}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Produtos</h1>
         {user?.role === 'ADMIN' && (
           <Link to="/products/new"><button style={btnPrimary}>+ Novo Produto</button></Link>
@@ -69,7 +69,7 @@ export function ProductsListPage() {
         style={{ width: '100%', padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', marginBottom: 'var(--space-2)', fontSize: '0.9rem', boxSizing: 'border-box' }}
       />
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-neutral-300)' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)' }}>
               <th style={thL}>Nome</th>
@@ -79,7 +79,7 @@ export function ProductsListPage() {
               <th style={thR}>Preço Final</th>
               <th style={thR}>Estoque Atual</th>
               <th style={thR}>Est. Mínimo</th>
-              {user?.role === 'ADMIN' && <th style={thL}>Ações</th>}
+              {user?.role === 'ADMIN' && <th className="no-print" style={thL}>Ações</th>}
             </tr>
           </thead>
           <tbody>
@@ -94,21 +94,21 @@ export function ProductsListPage() {
             )}
             {paginated.map((product, i) => (
               <tr key={product.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td style={tdL}>{product.name}</td>
-                <td style={{ ...tdL, color: 'var(--color-neutral-600)' }}>{product.unit ?? '—'}</td>
-                <td style={{ ...tdR, fontFamily: 'monospace' }}>{formatCurrency(product.basePrice)}</td>
-                <td style={tdR}>{product.markupPercent}%</td>
-                <td style={{ ...tdR, fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-success)' }}>{formatCurrency(product.finalPrice)}</td>
-                <td style={{ ...tdR, fontWeight: product.minStock > 0 && product.stockQty < product.minStock ? 700 : undefined, color: product.minStock > 0 && product.stockQty < product.minStock ? 'var(--color-danger)' : undefined }}>
+                <td data-label="Nome" style={tdL}>{product.name}</td>
+                <td data-label="Un." style={{ ...tdL, color: 'var(--color-neutral-600)' }}>{product.unit ?? '—'}</td>
+                <td data-label="Custo" style={{ ...tdR, fontFamily: 'monospace' }}>{formatCurrency(product.basePrice)}</td>
+                <td data-label="Markup" style={tdR}>{product.markupPercent}%</td>
+                <td data-label="Preço Final" style={{ ...tdR, fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-success)' }}>{formatCurrency(product.finalPrice)}</td>
+                <td data-label="Estoque Atual" style={{ ...tdR, fontWeight: product.minStock > 0 && product.stockQty < product.minStock ? 700 : undefined, color: product.minStock > 0 && product.stockQty < product.minStock ? 'var(--color-danger)' : undefined }}>
                   {product.stockQty}
                   {product.minStock > 0 && product.stockQty < product.minStock && (
                     <Tooltip text="Estoque abaixo do mínimo"><span style={{ marginLeft: 4, fontSize: '0.75rem', cursor: 'default' }}>⚠️</span></Tooltip>
                   )}
                 </td>
-                <td style={{ ...tdR, color: 'var(--color-neutral-600)' }}>{product.minStock}</td>
+                <td data-label="Est. Mínimo" style={{ ...tdR, color: 'var(--color-neutral-600)' }}>{product.minStock}</td>
                 {user?.role === 'ADMIN' && (
-                  <td style={tdL}>
-                    <div style={{ display: 'flex', gap: 8 }}>
+                  <td data-label="Ações" className="responsive-table__actions no-print" style={tdL}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       <Link to="/products/$id/edit" params={{ id: product.id }}>
                         <button style={btnEdit}>Editar</button>
                       </Link>

@@ -41,7 +41,7 @@ export function UsersListPage() {
   return (
     <div>
       {modal}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-3)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Usuários</h1>
         <Link to="/users/new">
           <button style={btnPrimary}>+ Novo Usuário</button>
@@ -52,11 +52,11 @@ export function UsersListPage() {
           <EmptyState iconPath={ICON_USERS} title="Nenhum usuário cadastrado"
             action={<Link to="/users/new"><button style={btnPrimary}>+ Novo Usuário</button></Link>} />
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--color-primary-bg)' }}>
                 {['Email', 'Papel', 'Status', 'Cadastrado em', 'Ações'].map((h) => (
-                  <th key={h} style={thStyle}>{h}</th>
+                  <th key={h} className={h === 'Ações' ? 'no-print' : undefined} style={thStyle}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -68,17 +68,17 @@ export function UsersListPage() {
 
                 return (
                   <tr key={u.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                    <td style={tdStyle}>{u.email}</td>
-                    <td style={tdStyle}>{ROLE_LABEL[u.role] ?? u.role}</td>
-                    <td style={tdStyle}>
+                    <td data-label="Email" style={tdStyle}>{u.email}</td>
+                    <td data-label="Papel" style={tdStyle}>{ROLE_LABEL[u.role] ?? u.role}</td>
+                    <td data-label="Status" style={tdStyle}>
                       <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 12, fontSize: '0.8rem', fontWeight: 600, background: u.isActive ? 'var(--color-success-bg, #dcfce7)' : 'var(--color-neutral-200)', color: u.isActive ? 'var(--color-success, #16a34a)' : 'var(--color-neutral-500)' }}>
                         {u.isActive ? 'Ativo' : 'Inativo'}
                       </span>
                     </td>
-                    <td style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>
+                    <td data-label="Cadastrado em" style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>
                       {new Date(u.createdAt).toLocaleDateString('pt-BR')}
                     </td>
-                    <td style={tdStyle}>
+                    <td data-label="Ações" className="responsive-table__actions no-print" style={tdStyle}>
                       <button
                         disabled={!canDeactivate || isDeactivating}
                         onClick={() => void handleDeactivate(u.id, u.email)}

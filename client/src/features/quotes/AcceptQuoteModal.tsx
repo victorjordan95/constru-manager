@@ -102,12 +102,13 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
       }}
     >
       <div
+        className="quote-accept-modal"
         style={{
           background: 'var(--color-surface)',
           borderRadius: 8,
           padding: 'var(--space-3)',
           width: '100%',
-          maxWidth: 560,
+          maxWidth: 'min(560px, calc(100vw - 24px))',
           maxHeight: '90vh',
           overflowY: 'auto',
           border: '1px solid var(--color-neutral-300)',
@@ -182,7 +183,7 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
           {/* Installments section */}
           {paymentType === 'INSTALLMENTS' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-1)' }}>
+              <div className="quote-accept__installments-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-1)' }}>
                 <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', fontWeight: 500 }}>
                     Nº de parcelas
@@ -220,7 +221,7 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
                   <p style={{ fontSize: '0.875rem', fontWeight: 500, marginBottom: 6, color: 'var(--color-neutral-600)' }}>
                     Previsão de parcelas
                   </p>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                  <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                     <thead>
                       <tr style={{ background: 'var(--color-neutral-100)' }}>
                         <th style={{ textAlign: 'left', padding: '4px 8px', color: 'var(--color-neutral-600)' }}>#</th>
@@ -231,11 +232,11 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
                     <tbody>
                       {preview.map((row) => (
                         <tr key={row.index} style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
-                          <td style={{ padding: '4px 8px', color: 'var(--color-neutral-600)' }}>{row.index}</td>
-                          <td style={{ padding: '4px 8px' }}>
+                          <td data-label="#" style={{ padding: '4px 8px', color: 'var(--color-neutral-600)' }}>{row.index}</td>
+                          <td data-label="Vencimento" style={{ padding: '4px 8px' }}>
                             {new Date(`${row.dueDate}T12:00:00`).toLocaleDateString('pt-BR')}
                           </td>
-                          <td style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 600 }}>
+                          <td data-label="Valor" style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 600 }}>
                             {formatCurrency(row.amount)}
                           </td>
                         </tr>
