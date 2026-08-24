@@ -24,4 +24,16 @@ describe('PrintButton', () => {
     expect(element.props.className).toContain('no-print')
     expect(element.props.children).toBe('Imprimir')
   })
+
+  it('wires button clicks to window.print', () => {
+    const print = vi.fn()
+    vi.stubGlobal('window', { print })
+
+    const element = PrintButton({})
+    element.props.onClick()
+
+    expect(print).toHaveBeenCalledTimes(1)
+
+    vi.unstubAllGlobals()
+  })
 })

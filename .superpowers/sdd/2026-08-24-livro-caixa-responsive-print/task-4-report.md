@@ -109,3 +109,40 @@ Result:
 
 - The mobile and print CSS was kept inside the global shell entrypoint because the brief limited the implementation surface to shared shell files; feature pages were not refactored to add more specific utility classes.
 - Print mode intentionally hides shell buttons and links globally under `.app-shell` so control chrome does not leak into printed output; if the product later needs printable in-content links or actions surfaced as text, that should be scoped in a follow-up.
+
+## Review fix round 1
+
+Date: 2026-08-24
+
+### Findings addressed
+
+- High: narrowed print-only hiding so routed content links and buttons inside `app-shell__main` remain printable unless explicitly marked `no-print`.
+- Medium: removed `overflow-wrap: anywhere` from the global `body` rule and scoped it to mobile authenticated shell content.
+- Low: strengthened `PrintButton.test.tsx` to exercise the button click wiring to `window.print()`.
+
+### Fix details
+
+- Added explicit shell chrome hooks in `AppLayout`:
+  - `app-shell__topbar`
+  - `app-shell__sidebar`
+  - `app-shell__backdrop`
+- Updated `@media print` selectors in `client/src/index.css` to hide shell chrome and shell navigation controls specifically instead of all `.app-shell button` and `.app-shell a`.
+- Kept print hiding for elements explicitly marked `.no-print`.
+- Moved the responsive wrapping behavior to the mobile `app-shell__main` selectors, including table cells/headers where long content can still overflow on narrow screens.
+- Added a third focused test that invokes the rendered button’s `onClick` handler and verifies it reaches `window.print()`.
+
+### Verification for fix round
+
+Commands:
+
+```powershell
+npm test -- src/components/PrintButton.test.tsx
+npm test
+npm run build
+```
+
+Results:
+
+- Focused print button test passed: `1` file, `3` tests
+- Full client tests passed: `4` files, `22` tests
+- Client build passed

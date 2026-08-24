@@ -112,7 +112,7 @@ export function AppLayout() {
   return (
     <div className="app-shell" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', fontFamily: 'var(--font-family)' }}>
       {/* Mobile topbar */}
-      <div className="app-topbar no-print">
+      <div className="app-topbar app-shell__topbar no-print">
         <button className="hamburger" onClick={() => setIsOpen((v) => !v)} aria-label={isOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={isOpen}>
           {isOpen ? '✕' : '☰'}
         </button>
@@ -137,7 +137,7 @@ export function AppLayout() {
       <div className="app-shell__body" style={{ display: 'flex', flex: 1 }}>
         {/* Sidebar */}
         <nav
-          className={`sidebar no-print${isOpen ? ' sidebar--open' : ''}`}
+          className={`sidebar app-shell__sidebar no-print${isOpen ? ' sidebar--open' : ''}`}
           style={{ width: 'var(--sidebar-width)', flexShrink: 0, background: 'var(--color-primary)', color: 'var(--color-surface)', padding: 'var(--space-3)', display: 'flex', flexDirection: 'column' }}
         >
           {/* Logo / org name */}
@@ -237,7 +237,7 @@ export function AppLayout() {
           </div>
         </nav>
 
-        {isOpen && <div className="sidebar-backdrop no-print" onClick={close} />}
+        {isOpen && <div className="sidebar-backdrop app-shell__backdrop no-print" onClick={close} />}
 
         <main
           className="app-shell__main"
