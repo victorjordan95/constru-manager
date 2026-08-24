@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildCashBookQueryString,
+  calculateCashBookTotals,
+  canManageCashBookTransaction,
+} from './cashBook.utils'
+import type { CashBookFilters, CashBookTransaction } from './cashBook.types'
+
+function makeTransaction(overrides: Partial<CashBookTransaction>): CashBookTransaction {
+  return {
+    id: 'tx-1',
+    type: 'INCOME',
+    amount: 10000,
+    date: '2026-08-24',
+    origin: 'MANUAL',
+    description: 'Recebimento',
+    category: 'Servicos',
+    createdAt: '2026-08-24T12:00:00.000Z',
+    editable: true,
+    ...overrides,
+  }
+}
+
+describe('buildCashBookQueryString', () => {
+  it('builds ordered date range and optional filters', () => {
+    const filters: CashBookFilters = {
+      startDate: '2026-08-01',
+      endDate: '2026-08-31',
+      type: 'EXPENSE',
+      origin: 'MANUAL',
+    }
+
+    expect(buildCashBookQueryString(filters)).toBe(
+      'startDate=2026-08-01&endDate=2026-08-31&type=EXPENSE&origin=MANUAL',
+    )
+  })
+
+  it('omits empty optional filters', () => {
+    const filters: CashBookFilters = {
+      startDate: '2026-08-01',
+      endDate: '2026-08-31',
+      type: 'ALL',
+      origin: 'ALL',
+    }
+
+    expect(buildCashBookQueryString(filters)).toBe(
+      'startDate=2026-08-01&endDate=2026-08-31',
+    )
+  })
+})
+
+describe('calculateCashBookTotals', () => {
+  it('sums income, expense, and balance in cents', () => {
+    const totals = calculateCashBookTotals([
+      makeTransaction({ id: 'income-1', type: 'INCOME', amount: 150000 }),
+      makeTransaction({ id: 'expense-1', type: 'EXPENSE', amount: 42500 }),
+      makeTransaction({ id: 'income-2', type: 'INCOME', amount: 9900 }),
+    ])
+
+    expect(totals).toEqual({
+      income: 159900,
+      expense: 42500,
+      balance: 117400,
+    })
+  })
+
+  it('returns zeroed totals for an empty list', () => {
+    expect(calculateCashBookTotals([])).toEqual({
+      income: 0,
+      expense: 0,
+      balance: 0,
+    })
+  })
+})
+
+describe('canManageCashBookTransaction', () => {
+  it('allows manual editable transactions only', () => {
+    expect(
+      canManageCashBookTransaction(
+        makeTransaction({ origin: 'MANUAL', editable: true }),
+      ),
+    ).toBe(true)
+
+    expect(
+      canManageCashBookTransaction(
+        makeTransaction({ origin: 'INSTALLMENT', editable: false }),
+      ),
+    ).toBe(false)
+
+    expect(
+      canManageCashBookTransaction(
+        makeTransaction({ origin: 'MANUAL', editable: false }),
+      ),
+    ).toBe(false)
+  })
+})

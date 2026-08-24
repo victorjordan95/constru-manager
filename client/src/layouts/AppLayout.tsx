@@ -23,6 +23,7 @@ const icons = {
   users:        'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   quotes:       'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M12 12h.01M12 16h.01M8 12h.01M8 16h.01M16 12h.01',
   finance:      'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+  cashBook:     'M4 4h16v16H4zM8 2v4M16 2v4M4 10h16M8 14h3M8 18h8',
   dre:          'M18 20V10M12 20V4M6 20v-6',
   expenses:     'M2 17 12 2l10 15H2zM12 12v4M12 17v.01',
   settings:     'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
@@ -162,6 +163,9 @@ export function AppLayout() {
                 )}
                 {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
                   <NavItem to="/finance" label="Painel" iconPath={icons.finance} onClick={close} currentPath={path} />
+                )}
+                {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
+                  <NavItem to="/cash-book" label="Livro caixa" iconPath={icons.cashBook} onClick={close} currentPath={path} />
                 )}
                 {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
                   <NavItem to="/dre" label="DRE" iconPath={icons.dre} onClick={close} currentPath={path} />

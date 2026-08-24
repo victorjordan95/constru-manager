@@ -1,0 +1,541 @@
+import { useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { EmptyState } from '@/components/EmptyState'
+import { PageLoading } from '@/components/PageLoading'
+import { useConfirm } from '@/components/ConfirmModal'
+import { usePageTitle } from '@/hooks/usePageTitle'
+import { formatCurrency } from '@/lib/format'
+import { useToast } from '@/stores/toastStore'
+import { CashBookForm } from './CashBookForm'
+import { getCashBookRequestErrorMessage } from './cashBook.errors'
+import {
+  useCashBookTransactions,
+  useCreateCashBookTransaction,
+  useDeleteCashBookTransaction,
+  useUpdateCashBookTransaction,
+} from './cashBook.hooks'
+import type {
+  CashBookFilters,
+  CashBookOriginFilter,
+  CashBookTransaction,
+  CashBookTransactionPayload,
+  CashBookTypeFilter,
+} from './cashBook.types'
+import {
+  calculateCashBookTotals,
+  canManageCashBookTransaction,
+  filterCashBookTransactions,
+  formatCashBookDate,
+  getCurrentMonthCashBookFilters,
+} from './cashBook.utils'
+
+const ICON_CASH_BOOK = 'M4 4h16v16H4zM8 2v4M16 2v4M4 10h16M8 14h3M8 18h8'
+
+const ORIGIN_LABEL: Record<CashBookTransaction['origin'], string> = {
+  MANUAL: 'Manual',
+  INSTALLMENT: 'Parcela',
+  FIXED_EXPENSE: 'Despesa fixa',
+}
+
+const TYPE_LABEL: Record<CashBookTransaction['type'], string> = {
+  INCOME: 'Entrada',
+  EXPENSE: 'Saída',
+}
+
+const ORIGIN_TONE: Record<CashBookTransaction['origin'], { bg: string; color: string }> = {
+  MANUAL: { bg: 'var(--color-primary-bg)', color: 'var(--color-primary)' },
+  INSTALLMENT: { bg: 'rgba(34, 197, 94, 0.14)', color: 'var(--color-success)' },
+  FIXED_EXPENSE: { bg: 'rgba(245, 158, 11, 0.14)', color: 'var(--color-warning)' },
+}
+
+export function CashBookPage() {
+  usePageTitle('Livro caixa')
+
+  const [filters, setFilters] = useState<CashBookFilters>(() => getCurrentMonthCashBookFilters())
+  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [editingTransaction, setEditingTransaction] = useState<CashBookTransaction | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  const toast = useToast()
+  const { confirm, modal } = useConfirm()
+  const { data, isLoading, error, refetch } = useCashBookTransactions(filters)
+  const createMutation = useCreateCashBookTransaction()
+  const updateMutation = useUpdateCashBookTransaction()
+  const deleteMutation = useDeleteCashBookTransaction()
+
+  const transactions = useMemo(
+    () => filterCashBookTransactions(data ?? [], filters),
+    [data, filters],
+  )
+  const totals = useMemo(
+    () => calculateCashBookTotals(transactions),
+    [transactions],
+  )
+
+  const isSubmitting = createMutation.isPending || updateMutation.isPending
+
+  function handleFilterChange<K extends keyof CashBookFilters>(
+    field: K,
+    value: CashBookFilters[K],
+  ) {
+    setFilters((prev) => ({ ...prev, [field]: value }))
+  }
+
+  function openCreateForm() {
+    setEditingTransaction(null)
+    setFormError(null)
+    setIsFormOpen(true)
+  }
+
+  function openEditForm(transaction: CashBookTransaction) {
+    setEditingTransaction(transaction)
+    setFormError(null)
+    setIsFormOpen(true)
+  }
+
+  function closeForm() {
+    setIsFormOpen(false)
+    setEditingTransaction(null)
+    setFormError(null)
+  }
+
+  async function handleSubmit(payload: CashBookTransactionPayload) {
+    setFormError(null)
+
+    try {
+      if (editingTransaction) {
+        await updateMutation.mutateAsync({ id: editingTransaction.id, payload })
+        toast.success('Lançamento atualizado.')
+      } else {
+        await createMutation.mutateAsync(payload)
+        toast.success('Lançamento criado.')
+      }
+
+      closeForm()
+    } catch (submitError) {
+      setFormError(getCashBookRequestErrorMessage(submitError))
+    }
+  }
+
+  async function handleDelete(transaction: CashBookTransaction) {
+    const confirmed = await confirm({
+      title: 'Excluir lançamento',
+      message: `Excluir "${transaction.description ?? 'Lançamento sem descrição'}"?`,
+      confirmLabel: 'Excluir',
+      danger: true,
+    })
+
+    if (!confirmed) {
+      return
+    }
+
+    setDeletingId(transaction.id)
+
+    try {
+      await deleteMutation.mutateAsync(transaction.id)
+      toast.success('Lançamento removido.')
+    } catch (deleteError) {
+      toast.error(getCashBookRequestErrorMessage(deleteError))
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  if (isLoading) {
+    return <PageLoading />
+  }
+
+  if (error) {
+    return (
+      <section style={errorCardStyle}>
+        <h1 style={{ marginTop: 0, fontSize: '1.4rem' }}>Livro caixa</h1>
+        <p style={{ color: 'var(--color-danger)', marginBottom: 16 }}>
+          Erro ao carregar lançamentos.
+        </p>
+        <button type="button" onClick={() => void refetch()} style={primaryButtonStyle}>
+          Tentar novamente
+        </button>
+      </section>
+    )
+  }
+
+  return (
+    <div>
+      {modal}
+      <CashBookForm
+        key={`${editingTransaction?.id ?? 'new'}-${isFormOpen ? 'open' : 'closed'}`}
+        open={isFormOpen}
+        transaction={editingTransaction}
+        isPending={isSubmitting}
+        serverError={formError}
+        onClose={closeForm}
+        onSubmit={handleSubmit}
+      />
+
+      <div style={headerStyle}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: '1.6rem' }}>Livro caixa</h1>
+          <p style={{ margin: '6px 0 0', color: 'var(--color-neutral-600)' }}>
+            Entradas e saídas consolidadas do financeiro, com edição liberada apenas para lançamentos manuais.
+          </p>
+        </div>
+        <button type="button" onClick={openCreateForm} style={primaryButtonStyle}>
+          + Novo lançamento
+        </button>
+      </div>
+
+      <section style={filterCardStyle}>
+        <div style={filterGridStyle}>
+          <div>
+            <label htmlFor="cash-book-start-date" style={labelStyle}>De</label>
+            <input
+              id="cash-book-start-date"
+              type="date"
+              value={filters.startDate}
+              onChange={(event) => handleFilterChange('startDate', event.target.value)}
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="cash-book-end-date" style={labelStyle}>Até</label>
+            <input
+              id="cash-book-end-date"
+              type="date"
+              value={filters.endDate}
+              onChange={(event) => handleFilterChange('endDate', event.target.value)}
+              style={inputStyle}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="cash-book-type-filter" style={labelStyle}>Tipo</label>
+            <select
+              id="cash-book-type-filter"
+              value={filters.type}
+              onChange={(event) => handleFilterChange('type', event.target.value as CashBookTypeFilter)}
+              style={inputStyle}
+            >
+              <option value="ALL">Todos</option>
+              <option value="INCOME">Entradas</option>
+              <option value="EXPENSE">Saídas</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="cash-book-origin-filter" style={labelStyle}>Origem</label>
+            <select
+              id="cash-book-origin-filter"
+              value={filters.origin}
+              onChange={(event) => handleFilterChange('origin', event.target.value as CashBookOriginFilter)}
+              style={inputStyle}
+            >
+              <option value="ALL">Todas</option>
+              <option value="MANUAL">Manual</option>
+              <option value="INSTALLMENT">Parcela</option>
+              <option value="FIXED_EXPENSE">Despesa fixa</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section style={summaryGridStyle}>
+        <SummaryCard
+          label="Entradas"
+          value={formatCurrency(totals.income)}
+          tone="var(--color-success)"
+          help="Total filtrado de recebimentos"
+        />
+        <SummaryCard
+          label="Saídas"
+          value={formatCurrency(totals.expense)}
+          tone="var(--color-danger)"
+          help="Total filtrado de pagamentos"
+        />
+        <SummaryCard
+          label="Saldo do período"
+          value={formatCurrency(totals.balance)}
+          tone={totals.balance >= 0 ? 'var(--color-primary)' : 'var(--color-danger)'}
+          help={`${transactions.length} lançamento${transactions.length === 1 ? '' : 's'} no recorte`}
+        />
+      </section>
+
+      {transactions.length === 0 ? (
+        <div style={listCardStyle}>
+          <EmptyState
+            iconPath={ICON_CASH_BOOK}
+            title="Nenhum lançamento encontrado"
+            description="Ajuste os filtros ou registre um lançamento manual para começar."
+            action={<button type="button" onClick={openCreateForm} style={primaryButtonStyle}>+ Novo lançamento</button>}
+          />
+        </div>
+      ) : (
+        <section style={listGridStyle}>
+          {transactions.map((transaction) => {
+            const manageable = canManageCashBookTransaction(transaction)
+            const isDeleting = deletingId === transaction.id
+
+            return (
+              <article key={transaction.id} style={transactionCardStyle}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', marginBottom: 12 }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <strong style={{ fontSize: '1rem' }}>
+                        {transaction.description ?? 'Sem descrição'}
+                      </strong>
+                      <span
+                        style={{
+                          ...badgeStyle,
+                          background: ORIGIN_TONE[transaction.origin].bg,
+                          color: ORIGIN_TONE[transaction.origin].color,
+                        }}
+                      >
+                        {ORIGIN_LABEL[transaction.origin]}
+                      </span>
+                    </div>
+                    <p style={{ margin: '6px 0 0', color: 'var(--color-neutral-600)', fontSize: '0.9rem' }}>
+                      {formatCashBookDate(transaction.date)}
+                      {transaction.category ? ` · ${transaction.category}` : ''}
+                    </p>
+                  </div>
+
+                  <div style={{ textAlign: 'right' }}>
+                    <div
+                      style={{
+                        fontSize: '1.15rem',
+                        fontWeight: 700,
+                        color: transaction.type === 'INCOME' ? 'var(--color-success)' : 'var(--color-danger)',
+                      }}
+                    >
+                      {transaction.type === 'INCOME' ? '+' : '-'}
+                      {formatCurrency(transaction.amount)}
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--color-neutral-500)' }}>
+                      {TYPE_LABEL[transaction.type]}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={metaGridStyle}>
+                  <MetaItem label="Criado em" value={new Date(transaction.createdAt).toLocaleDateString('pt-BR')} />
+                  <MetaItem label="Editável" value={manageable ? 'Sim' : 'Não'} />
+                  <MetaItem label="Origem técnica" value={transaction.origin} mono />
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 16, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.82rem', color: manageable ? 'var(--color-neutral-600)' : 'var(--color-warning)' }}>
+                    {manageable ? 'Lançamento manual disponível para ajuste.' : 'Lançamento automático mantido apenas para consulta.'}
+                  </span>
+
+                  {manageable ? (
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button type="button" onClick={() => openEditForm(transaction)} style={secondaryButtonStyle}>
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(transaction)}
+                        disabled={isDeleting}
+                        style={{ ...dangerButtonStyle, opacity: isDeleting ? 0.7 : 1 }}
+                      >
+                        {isDeleting ? 'Excluindo...' : 'Excluir'}
+                      </button>
+                    </div>
+                  ) : (
+                    <span style={autoLockStyle}>Sem ações manuais</span>
+                  )}
+                </div>
+              </article>
+            )
+          })}
+        </section>
+      )}
+
+      <div style={{ marginTop: 18 }}>
+        <Link to="/finance" style={{ color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'none' }}>
+          ← Voltar ao painel financeiro
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+function SummaryCard({
+  label,
+  value,
+  tone,
+  help,
+}: {
+  label: string
+  value: string
+  tone: string
+  help: string
+}) {
+  return (
+    <div style={summaryCardStyle}>
+      <p style={{ margin: 0, color: 'var(--color-neutral-600)', fontSize: '0.82rem' }}>{label}</p>
+      <p style={{ margin: '8px 0 4px', fontSize: '1.45rem', fontWeight: 700, color: tone }}>{value}</p>
+      <p style={{ margin: 0, color: 'var(--color-neutral-500)', fontSize: '0.78rem' }}>{help}</p>
+    </div>
+  )
+}
+
+function MetaItem({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string
+  value: string
+  mono?: boolean
+}) {
+  return (
+    <div style={metaItemStyle}>
+      <span style={{ color: 'var(--color-neutral-500)', fontSize: '0.78rem' }}>{label}</span>
+      <strong style={{ fontSize: '0.9rem', fontFamily: mono ? 'monospace' : 'inherit' }}>{value}</strong>
+    </div>
+  )
+}
+
+const headerStyle: React.CSSProperties = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: 16,
+  flexWrap: 'wrap',
+  marginBottom: 20,
+}
+
+const filterCardStyle: React.CSSProperties = {
+  background: 'var(--color-surface)',
+  border: '1px solid var(--color-neutral-300)',
+  borderRadius: 10,
+  padding: 16,
+  marginBottom: 16,
+}
+
+const filterGridStyle: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+  gap: 12,
+}
+
+const summaryGridStyle: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+  gap: 12,
+  marginBottom: 16,
+}
+
+const summaryCardStyle: React.CSSProperties = {
+  background: 'var(--color-surface)',
+  border: '1px solid var(--color-neutral-300)',
+  borderRadius: 10,
+  padding: 16,
+}
+
+const listCardStyle: React.CSSProperties = {
+  background: 'var(--color-surface)',
+  border: '1px solid var(--color-neutral-300)',
+  borderRadius: 10,
+  overflow: 'hidden',
+}
+
+const listGridStyle: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+  gap: 14,
+}
+
+const transactionCardStyle: React.CSSProperties = {
+  background: 'var(--color-surface)',
+  border: '1px solid var(--color-neutral-300)',
+  borderRadius: 10,
+  padding: 16,
+}
+
+const metaGridStyle: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+  gap: 10,
+}
+
+const metaItemStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 3,
+}
+
+const badgeStyle: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  borderRadius: 999,
+  padding: '4px 10px',
+  fontSize: '0.75rem',
+  fontWeight: 700,
+}
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  marginBottom: 6,
+  fontSize: '0.83rem',
+  fontWeight: 600,
+}
+
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  boxSizing: 'border-box',
+  border: '1px solid var(--color-neutral-300)',
+  borderRadius: 6,
+  padding: '10px 12px',
+  fontSize: '0.92rem',
+  background: 'var(--color-surface)',
+}
+
+const primaryButtonStyle: React.CSSProperties = {
+  border: 'none',
+  borderRadius: 6,
+  cursor: 'pointer',
+  padding: '10px 14px',
+  background: 'var(--color-primary)',
+  color: 'var(--color-surface)',
+  fontWeight: 600,
+}
+
+const secondaryButtonStyle: React.CSSProperties = {
+  border: '1px solid var(--color-neutral-300)',
+  borderRadius: 6,
+  cursor: 'pointer',
+  padding: '8px 12px',
+  background: 'var(--color-neutral-100)',
+  color: 'var(--color-neutral-900)',
+  fontWeight: 600,
+}
+
+const dangerButtonStyle: React.CSSProperties = {
+  border: 'none',
+  borderRadius: 6,
+  cursor: 'pointer',
+  padding: '8px 12px',
+  background: 'var(--color-danger)',
+  color: '#fff',
+  fontWeight: 600,
+}
+
+const autoLockStyle: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  border: '1px dashed var(--color-neutral-300)',
+  borderRadius: 999,
+  padding: '6px 10px',
+  fontSize: '0.78rem',
+  color: 'var(--color-neutral-600)',
+}
+
+const errorCardStyle: React.CSSProperties = {
+  background: 'var(--color-surface)',
+  border: '1px solid var(--color-neutral-300)',
+  borderRadius: 10,
+  padding: 20,
+}

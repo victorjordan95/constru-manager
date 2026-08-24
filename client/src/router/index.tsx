@@ -21,6 +21,7 @@ import { QuoteVersionFormPage } from '@/features/quotes/QuoteVersionFormPage'
 import { ExpensesListPage } from '@/features/expenses/ExpensesListPage'
 import { ExpenseFormPage } from '@/features/expenses/ExpenseFormPage'
 import { FinanceDashboardPage } from '@/features/finance/FinanceDashboardPage'
+import { CashBookPage } from '@/features/finance/CashBookPage'
 import { DrePage } from '@/features/finance/DrePage'
 import { UsersListPage } from '@/features/users/UsersListPage'
 import { UserFormPage } from '@/features/users/UserFormPage'
@@ -225,6 +226,18 @@ const financeDashboardRoute = createRoute({
   component: FinanceDashboardPage,
 })
 
+const cashBookRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/cash-book',
+  component: CashBookPage,
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState()
+    if (user?.role !== 'ADMIN' && user?.role !== 'FINANCE') {
+      throw redirect({ to: '/home' })
+    }
+  },
+})
+
 const dreRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/dre',
@@ -314,6 +327,7 @@ const routeTree = rootRoute.addChildren([
     expenseCreateRoute,
     expenseEditRoute,
     financeDashboardRoute,
+    cashBookRoute,
     dreRoute,
     usersRoute,
     userCreateRoute,
