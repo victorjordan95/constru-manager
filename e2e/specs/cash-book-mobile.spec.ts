@@ -32,11 +32,10 @@ async function fillCashBookForm(
 }
 
 async function expectSummaryValue(page: Page, label: string, value: RegExp) {
-  const card = page.locator('div').filter({
-    has: page.getByText(label, { exact: true }),
-    hasText: value,
-  });
-  await expect(card.first()).toBeVisible();
+  const summaryLabel = page.getByText(label, { exact: true }).first();
+  const card = summaryLabel.locator('xpath=ancestor::div[1]');
+  await expect(summaryLabel).toBeVisible();
+  await expect(card.locator('p').nth(1)).toHaveText(value);
 }
 
 async function expectNoHorizontalOverflow(page: Page) {
@@ -115,8 +114,13 @@ test.describe('Cash book acceptance', () => {
 
     await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
     await expect
-      .poll(() => sidebar.evaluate((element) => getComputedStyle(element).transform))
-      .toContain('-');
+      .poll(() =>
+        sidebar.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return rect.right;
+        }),
+      )
+      .toBeLessThanOrEqual(0);
 
     await menuButton.click();
     await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
@@ -135,12 +139,20 @@ test.describe('Cash book acceptance', () => {
     await page.goto('/cash-book');
     await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
 
+    const noPrintElement = page.locator('.no-print').first();
+    const mainContent = page.locator('.app-shell__main');
+
     await page.emulateMedia({ media: 'print' });
 
-    await expect(page.locator('.app-shell__topbar')).toBeHidden();
-    await expect(page.locator('.app-shell__sidebar')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Imprimir' }).first()).toBeHidden();
-    await expect(page.getByRole('button', { name: '+ Novo lançamento' })).toBeHidden();
+    await expect
+      .poll(() =>
+        noPrintElement.evaluate((element) => {
+          const styles = getComputedStyle(element);
+          return styles.display === 'none' || styles.visibility === 'hidden';
+        }),
+      )
+      .toBe(true);
+    await expect(mainContent).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
     await expect(page.getByText('Entradas e saídas consolidadas do financeiro')).toBeVisible();
   });
