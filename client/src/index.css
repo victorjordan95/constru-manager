@@ -168,6 +168,10 @@ a:focus-visible {
   min-width: 0;
 }
 
+.responsive-table__mobile-sort {
+  display: none;
+}
+
 .quote-detail__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
@@ -361,6 +365,10 @@ a:focus-visible {
     padding: 6px 8px !important;
     white-space: normal;
     word-break: break-word;
+  }
+
+  .responsive-table__mobile-sort {
+    display: block;
   }
 
   .quote-detail__layout {

@@ -20,6 +20,79 @@ type SortDir = 'asc' | 'desc'
 const ICON_QUOTES = 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2'
 
 const PAGE_SIZE = 15
+const QUOTE_SORT_OPTIONS: Array<{ key: SortKey; label: string }> = [
+  { key: 'client', label: 'Cliente' },
+  { key: 'status', label: 'Status' },
+  { key: 'total', label: 'Total' },
+  { key: 'date', label: 'Data' },
+]
+
+function renderSortIndicator(active: boolean, dir: SortDir) {
+  return active ? (dir === 'asc' ? '↑' : '↓') : '↕'
+}
+
+function QuoteSortHeader({
+  label,
+  sortKey,
+  activeSortKey,
+  sortDir,
+  onSort,
+}: {
+  label: string
+  sortKey: SortKey
+  activeSortKey: SortKey
+  sortDir: SortDir
+  onSort: (key: SortKey) => void
+}) {
+  const active = activeSortKey === sortKey
+
+  return (
+    <th style={{ ...thStyle, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }} onClick={() => onSort(sortKey)}>
+      {label} <span style={{ opacity: active ? 1 : 0.3, fontSize: '0.75rem' }}>{renderSortIndicator(active, sortDir)}</span>
+    </th>
+  )
+}
+
+function QuoteMobileSortControls({
+  sortKey,
+  sortDir,
+  onSortKeyChange,
+  onSortDirectionToggle,
+}: {
+  sortKey: SortKey
+  sortDir: SortDir
+  onSortKeyChange: (key: SortKey) => void
+  onSortDirectionToggle: () => void
+}) {
+  return (
+    <div className="responsive-table__mobile-sort no-print" style={mobileSortWrapStyle}>
+      <label htmlFor="quotes-mobile-sort-key" style={mobileSortLabelStyle}>Ordenar orçamentos por</label>
+      <div style={mobileSortControlsStyle}>
+        <select
+          id="quotes-mobile-sort-key"
+          aria-label="Ordenar orçamentos por"
+          value={sortKey}
+          onChange={(event) => onSortKeyChange(event.target.value as SortKey)}
+          style={mobileSortSelectStyle}
+        >
+          {QUOTE_SORT_OPTIONS.map((option) => (
+            <option key={option.key} value={option.key}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          aria-label={sortDir === 'asc' ? 'Alternar para ordem decrescente' : 'Alternar para ordem crescente'}
+          onClick={onSortDirectionToggle}
+          style={mobileSortButtonStyle}
+        >
+          {sortDir === 'asc' ? 'Crescente ↑' : 'Decrescente ↓'}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 export function QuotesListPage() {
   usePageTitle('Orçamentos')
@@ -129,6 +202,18 @@ export function QuotesListPage() {
     setPage(1)
   }
 
+  function handleMobileSortKeyChange(key: SortKey) {
+    if (sortKey === key) return
+    setSortKey(key)
+    setSortDir('asc')
+    setPage(1)
+  }
+
+  function toggleMobileSortDirection() {
+    setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'))
+    setPage(1)
+  }
+
   async function handleDelete(id: string, quoteNumber: number, clientName: string, status: QuoteStatus) {
     const isAccepted = status === 'ACCEPTED'
     const ok = await confirm({
@@ -153,15 +238,6 @@ export function QuotesListPage() {
 
   function canShowStatusActions(status: QuoteStatus): boolean {
     return isAdmin && status !== 'ACCEPTED' && status !== 'DRAFT'
-  }
-
-  function SortTh({ label, sk }: { label: string; sk: SortKey }) {
-    const active = sortKey === sk
-    return (
-      <th style={{ ...thStyle, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }} onClick={() => toggleSort(sk)}>
-        {label} <span style={{ opacity: active ? 1 : 0.3, fontSize: '0.75rem' }}>{active ? (sortDir === 'asc' ? '↑' : '↓') : '↕'}</span>
-      </th>
-    )
   }
 
   return (
@@ -217,16 +293,22 @@ export function QuotesListPage() {
           )}
         </div>
       </div>
+      <QuoteMobileSortControls
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSortKeyChange={handleMobileSortKeyChange}
+        onSortDirectionToggle={toggleMobileSortDirection}
+      />
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-neutral-300)' }}>
         <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)' }}>
               <th style={thStyle}>N°</th>
-              <SortTh label="Cliente" sk="client" />
-              <SortTh label="Status" sk="status" />
+              <QuoteSortHeader label="Cliente" sortKey="client" activeSortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+              <QuoteSortHeader label="Status" sortKey="status" activeSortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
               <th style={thStyle}>Versão</th>
-              <SortTh label="Total" sk="total" />
-              <SortTh label="Data" sk="date" />
+              <QuoteSortHeader label="Total" sortKey="total" activeSortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+              <QuoteSortHeader label="Data" sortKey="date" activeSortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
               <th className="no-print" style={{ ...thStyle, width: 120 }}>Ações</th>
             </tr>
           </thead>
@@ -421,3 +503,8 @@ const menuDivider: React.CSSProperties = { height: 1, background: 'var(--color-n
 const btnEditName: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-neutral-400)', fontSize: '0.85rem', padding: '0 2px', lineHeight: 1, opacity: 0.7 }
 const inputInlineStyle: React.CSSProperties = { border: '1px solid var(--color-primary)', borderRadius: 4, padding: '2px 6px', fontSize: '0.875rem', width: '100%', outline: 'none' }
 const btnPrimarySmall: React.CSSProperties = { background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: '7px 16px', borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }
+const mobileSortWrapStyle: React.CSSProperties = { marginBottom: 'var(--space-2)' }
+const mobileSortLabelStyle: React.CSSProperties = { display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-neutral-600)', marginBottom: 6 }
+const mobileSortControlsStyle: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }
+const mobileSortSelectStyle: React.CSSProperties = { flex: '1 1 180px', minWidth: 180, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-neutral-300)', background: 'var(--color-surface)' }
+const mobileSortButtonStyle: React.CSSProperties = { border: '1px solid var(--color-neutral-300)', background: 'var(--color-neutral-100)', color: 'var(--color-neutral-900)', borderRadius: 6, padding: '8px 12px', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }

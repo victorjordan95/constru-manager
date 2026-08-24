@@ -123,3 +123,41 @@ Error: [e2e] Admin login failed: 404
 
 - The Playwright regression is committed but remains blocked by the existing E2E auth/environment issue above.
 - Client lint is still red for the long-standing repo-wide issues already present before Task 5.
+
+## Fix round 1
+
+Date: 2026-08-24
+
+### Findings addressed
+
+- High: added explicit mobile-only sort controls for `QuotesListPage` and `ExpensesListPage` so sorting remains available after non-report table headers are hidden on small screens.
+- Medium: expanded `e2e/specs/mobile-layout.spec.ts` to visit `/clients`, `/quotes`, `/finance`, and `/cash-book` at `390px`, assert drawer navigation/close behavior, and check overflow plus responsive-cell coverage where applicable.
+
+### Implementation details
+
+- `QuotesListPage` now renders a mobile sort bar with an accessible sort-key `<select>` and direction toggle button, wired to the same `sortKey` / `sortDir` state used by the desktop header sorting.
+- `ExpensesListPage` now exposes the same pattern for its `name` / `dueDay` sort keys.
+- `client/src/index.css` now keeps `.responsive-table__mobile-sort` hidden on desktop and visible below `768px`.
+- The mobile Playwright spec now walks the route sequence through the authenticated drawer instead of jumping directly with `goto()` after the first page.
+- The `td[data-label]` assertion now runs only when responsive table rows are present on the current route, which preserves coverage on list pages without inventing a table contract for the cash-book card layout from Task 3.
+
+### Verification for fix round
+
+Commands:
+
+```powershell
+npm test
+npm run build
+npm run e2e -- e2e/specs/mobile-layout.spec.ts
+```
+
+Results:
+
+- Client tests passed: `4` files, `22` tests.
+- Client build passed with the same non-blocking large-chunk warning.
+- Focused Playwright remained blocked before spec execution by the existing auth/environment issue:
+
+```text
+Error: [e2e] Admin login failed: 404
+  at e2e/global-setup.ts:119
+```

@@ -34,6 +34,42 @@ function SortableHeader({
   )
 }
 
+function ExpenseMobileSortControls({
+  sort,
+  onSortKeyChange,
+  onSortDirectionToggle,
+}: {
+  sort: { key: SortKey; dir: SortDir }
+  onSortKeyChange: (key: SortKey) => void
+  onSortDirectionToggle: () => void
+}) {
+  return (
+    <div className="responsive-table__mobile-sort no-print" style={mobileSortWrapStyle}>
+      <label htmlFor="expenses-mobile-sort-key" style={mobileSortLabelStyle}>Ordenar despesas por</label>
+      <div style={mobileSortControlsStyle}>
+        <select
+          id="expenses-mobile-sort-key"
+          aria-label="Ordenar despesas por"
+          value={sort.key}
+          onChange={(event) => onSortKeyChange(event.target.value as SortKey)}
+          style={mobileSortSelectStyle}
+        >
+          <option value="name">Nome</option>
+          <option value="dueDay">Vencimento</option>
+        </select>
+        <button
+          type="button"
+          aria-label={sort.dir === 'asc' ? 'Alternar para ordem decrescente' : 'Alternar para ordem crescente'}
+          onClick={onSortDirectionToggle}
+          style={mobileSortButtonStyle}
+        >
+          {sort.dir === 'asc' ? 'Crescente ↑' : 'Decrescente ↓'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function TypeBadge({ isRecurring }: { isRecurring: boolean }) {
   return (
     <span style={{
@@ -89,6 +125,16 @@ export function ExpensesListPage() {
 
   function handleSort(key: SortKey) {
     setSort((prev) => prev.key === key ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' })
+    setPage(1)
+  }
+
+  function handleMobileSortKeyChange(key: SortKey) {
+    setSort((prev) => (prev.key === key ? prev : { key, dir: 'asc' }))
+    setPage(1)
+  }
+
+  function toggleMobileSortDirection() {
+    setSort((prev) => ({ ...prev, dir: prev.dir === 'asc' ? 'desc' : 'asc' }))
     setPage(1)
   }
 
@@ -202,6 +248,11 @@ export function ExpensesListPage() {
                 </span>
               )}
             </div>
+            <ExpenseMobileSortControls
+              sort={sort}
+              onSortKeyChange={handleMobileSortKeyChange}
+              onSortDirectionToggle={toggleMobileSortDirection}
+            />
             <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ background: 'var(--color-primary-bg)', textAlign: 'left' }}>
@@ -281,3 +332,8 @@ const btnDelete: React.CSSProperties = { background: 'var(--color-danger)', colo
 const btnPage: React.CSSProperties = { background: 'transparent', border: '1px solid var(--color-neutral-300)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--color-neutral-600)', minWidth: 28 }
 const thStyle: React.CSSProperties = { padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }
 const selectStyle: React.CSSProperties = { padding: '5px 8px', border: '1px solid var(--color-neutral-300)', borderRadius: 4, fontSize: '0.85rem', background: 'var(--color-surface)' }
+const mobileSortWrapStyle: React.CSSProperties = { margin: '12px', marginTop: 0 }
+const mobileSortLabelStyle: React.CSSProperties = { display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-neutral-600)', marginBottom: 6 }
+const mobileSortControlsStyle: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }
+const mobileSortSelectStyle: React.CSSProperties = { flex: '1 1 180px', minWidth: 180, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-neutral-300)', background: 'var(--color-surface)' }
+const mobileSortButtonStyle: React.CSSProperties = { border: '1px solid var(--color-neutral-300)', background: 'var(--color-neutral-100)', color: 'var(--color-neutral-900)', borderRadius: 6, padding: '8px 12px', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }
