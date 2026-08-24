@@ -196,6 +196,100 @@ describe('GET /finance/summary', () => {
     expect(logs).toHaveLength(1); // idempotent — no duplicates
   });
 
+  it('includes manual transactions in summary, cashflow, and DRE while excluding other organizations', async () => {
+    const now = new Date();
+    const month = now.getMonth() + 1;
+    const year = now.getFullYear();
+    const transactionDate = new Date(Date.UTC(year, now.getMonth(), 15, 12, 0, 0));
+
+    await prisma.financeSettings.upsert({
+      where: { organizationId: testOrgId },
+      create: { organizationId: testOrgId, openingBalance: 10000 },
+      update: { openingBalance: 10000 },
+    });
+
+    const [manualIncome, manualExpense] = await Promise.all([
+      prisma.cashTransaction.create({
+        data: {
+          organizationId: testOrgId,
+          type: 'INCOME',
+          amount: 7000,
+          date: transactionDate,
+          origin: 'MANUAL',
+          description: 'Route manual income',
+        },
+      }),
+      prisma.cashTransaction.create({
+        data: {
+          organizationId: testOrgId,
+          type: 'EXPENSE',
+          amount: 2500,
+          date: transactionDate,
+          origin: 'MANUAL',
+          description: 'Route manual expense',
+          category: 'Manual Ops',
+        },
+      }),
+    ]);
+
+    const otherOrgTransaction = await prisma.cashTransaction.create({
+      data: {
+        organizationId: otherOrgId,
+        type: 'INCOME',
+        amount: 9900,
+        date: transactionDate,
+        origin: 'MANUAL',
+        description: 'Other org hidden income',
+      },
+    });
+
+    const [summaryRes, cashflowRes, dreRes] = await Promise.all([
+      request(app)
+        .get(`/finance/summary?month=${month}&year=${year}`)
+        .set('Authorization', `Bearer ${adminToken}`),
+      request(app)
+        .get('/finance/cashflow?months=1')
+        .set('Authorization', `Bearer ${adminToken}`),
+      request(app)
+        .get(`/finance/dre?month=${month}&year=${year}`)
+        .set('Authorization', `Bearer ${adminToken}`),
+    ]);
+
+    expect(summaryRes.status).toBe(200);
+    expect(summaryRes.body.balance).toBe(14500);
+    expect(summaryRes.body.realized.netProfit).toBe(4500);
+
+    expect(cashflowRes.status).toBe(200);
+    expect(cashflowRes.body).toEqual([
+      {
+        month,
+        year,
+        income: 7000,
+        expense: 2500,
+      },
+    ]);
+
+    expect(dreRes.status).toBe(200);
+    expect(dreRes.body.receitaRealizada).toBe(7000);
+    expect(dreRes.body.despesaRealizada).toBe(2500);
+    expect(dreRes.body.resultadoRealizado).toBe(4500);
+    expect(dreRes.body.expensesByCategory).toEqual(
+      expect.arrayContaining([
+        {
+          category: 'Manual Ops',
+          previsto: 0,
+          realizado: 2500,
+        },
+      ]),
+    );
+
+    await prisma.cashTransaction.deleteMany({
+      where: {
+        id: { in: [manualIncome.id, manualExpense.id, otherOrgTransaction.id] },
+      },
+    });
+  });
+
   it('returns 400 VALIDATION_ERROR for missing month', async () => {
     const res = await request(app)
       .get('/finance/summary?year=2026')
