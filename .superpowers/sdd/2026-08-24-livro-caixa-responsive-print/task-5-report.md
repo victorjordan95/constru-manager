@@ -119,6 +119,35 @@ Error: [e2e] Admin login failed: 404
   at e2e/global-setup.ts:119
 ```
 
+## Fix round 2
+
+Date: 2026-08-24
+
+### Findings addressed
+
+- Removed the conditional responsive-cell helper so clients, quotes, and finance now require a known seeded table row and a visible `td[data-label]` cell.
+- Cash-book is asserted against its actual Task 3 contract: a known accepted-quote transaction card. The page intentionally renders responsive cards, not a table, so it has no `td[data-label]` markup to assert.
+- Added explicit drawer-open (`aria-expanded="true"`) and drawer-closed (`aria-expanded="false"`) assertions around each drawer navigation.
+- Kept the per-route `scrollWidth <= 390` assertion for clients, quotes, finance, and cash-book.
+
+### Verification
+
+Commands:
+
+```powershell
+npx tsc --noEmit -p e2e/tsconfig.json
+npm test                         # client
+npm run build                    # client
+npm run e2e -- e2e/specs/mobile-layout.spec.ts
+```
+
+Results:
+
+- E2E TypeScript check passed with exit code 0.
+- Client tests passed: `4` files, `22` tests.
+- Client build passed; Vite emitted the existing non-blocking large-chunk warning.
+- Focused Playwright setup still failed before the spec body ran because `POST http://localhost:3001/auth/login` returned `404` in `e2e/global-setup.ts:119` after the test server became ready. The validation session was stopped and its Postgres/test-server teardown completed.
+
 ## Concerns / follow-up
 
 - The Playwright regression is committed but remains blocked by the existing E2E auth/environment issue above.
