@@ -82,3 +82,25 @@ Warnings also remain in:
 - The backend `GET /finance/transactions` currently returns the org-scoped list without server-side filtering, so the page applies the selected date/type/origin filters on the client after fetching.
 - Mutation success invalidates both `['cash-book']` and `['finance']` query trees as requested.
 - Automatic rows remain visible and non-editable through the `editable` contract returned by the backend.
+
+## Round 1 finding fix: local cash-book entry date
+
+### Finding
+
+`CashBookForm.tsx` used `new Date().toISOString().slice(0, 10)` for both new-entry initialization paths. Because `toISOString()` converts the value to UTC, a late local evening could prefill the next calendar day.
+
+### Fix
+
+- Added `formatLocalDateInputValue` in `client/src/features/finance/cashBook.utils.ts`.
+- The helper builds `YYYY-MM-DD` from local `getFullYear()`, `getMonth()`, and `getDate()` values.
+- Updated both new-entry date defaults in `CashBookForm.tsx` to use the helper.
+- Added a regression test covering a local `23:45` date and asserting that its local calendar date is preserved.
+
+### TDD / verification
+
+1. Added the regression test before the production change.
+2. Confirmed the red state: the focused test failed because `formatLocalDateInputValue` was not implemented.
+3. Added the helper and wired it into the form.
+4. Confirmed the green state: focused test passed with `6` tests.
+5. Full client test suite passed: `3` files, `19` tests.
+6. Client production build passed. The existing Vite large-chunk warning remains.

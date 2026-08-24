@@ -3,6 +3,7 @@ import {
   buildCashBookQueryString,
   calculateCashBookTotals,
   canManageCashBookTransaction,
+  formatLocalDateInputValue,
 } from './cashBook.utils'
 import type { CashBookFilters, CashBookTransaction } from './cashBook.types'
 
@@ -46,6 +47,14 @@ describe('buildCashBookQueryString', () => {
     expect(buildCashBookQueryString(filters)).toBe(
       'startDate=2026-08-01&endDate=2026-08-31',
     )
+  })
+})
+
+describe('formatLocalDateInputValue', () => {
+  it('keeps the local calendar date for late local times', () => {
+    const lateLocalDate = new Date(2026, 7, 24, 23, 45, 0)
+
+    expect(formatLocalDateInputValue(lateLocalDate)).toBe('2026-08-24')
   })
 })
 

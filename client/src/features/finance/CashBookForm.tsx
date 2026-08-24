@@ -5,6 +5,7 @@ import type {
   CashBookTransactionPayload,
   CashBookTransactionType,
 } from './cashBook.types'
+import { formatLocalDateInputValue } from './cashBook.utils'
 
 interface CashBookFormProps {
   open: boolean
@@ -26,7 +27,7 @@ type FormState = {
 const emptyForm: FormState = {
   type: 'INCOME',
   amount: '',
-  date: new Date().toISOString().slice(0, 10),
+  date: formatLocalDateInputValue(),
   description: '',
   category: '',
 }
@@ -35,7 +36,7 @@ function getInitialFormState(transaction: CashBookTransaction | null): FormState
   if (!transaction) {
     return {
       ...emptyForm,
-      date: new Date().toISOString().slice(0, 10),
+      date: formatLocalDateInputValue(),
     }
   }
 
