@@ -20,6 +20,7 @@ import {
   cashflowQuerySchema,
   dreQuerySchema,
   cashTransactionBodySchema,
+  cashTransactionQuerySchema,
   cashTransactionParamsSchema,
 } from './finance.types';
 import { AuthenticatedRequest } from '../auth/auth.types';
@@ -123,7 +124,9 @@ export async function handleGetDRE(req: Request, res: Response, next: NextFuncti
 export async function handleListTransactions(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { organizationId } = (req as AuthenticatedRequest).user;
-    const transactions = await listCashTransactions(organizationId!);
+    const parsed = cashTransactionQuerySchema.safeParse(req.query);
+    if (!parsed.success) { res.status(400).json({ error: 'Invalid query params', code: 'VALIDATION_ERROR' }); return; }
+    const transactions = await listCashTransactions(organizationId!, parsed.data);
     res.json(transactions);
   } catch (err) { next(err); }
 }

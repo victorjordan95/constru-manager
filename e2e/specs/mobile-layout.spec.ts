@@ -68,5 +68,11 @@ test.describe('Authenticated mobile layout', () => {
     await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
     await expectCashBookResponsiveCard(page, acceptedQuote.clientName);
     await expectNoHorizontalOverflow(page);
+
+    await page.goto('/home');
+    await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
+    await expect(page.getByText(acceptedQuote.clientName)).toBeVisible();
+    await expectResponsiveCells(page, acceptedQuote.clientName);
+    await expectNoHorizontalOverflow(page);
   });
 });

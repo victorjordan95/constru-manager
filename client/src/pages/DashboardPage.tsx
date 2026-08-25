@@ -113,27 +113,27 @@ export function DashboardPage() {
             <h2 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Orçamentos Recentes</h2>
             <Link to="/quotes" style={{ fontSize: '0.8rem', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>Ver todos →</Link>
           </div>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <tbody>
               {stats.recent.map((q) => {
                 const c = STATUS_COLOR[q.status] ?? { bg: 'var(--color-neutral-100)', text: 'var(--color-neutral-600)' }
                 return (
                   <tr key={q.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-100)' }}>
-                    <td style={{ padding: '10px 20px' }}>
+                    <td data-label="Orçamento" style={{ padding: '10px 20px' }}>
                       <Link to="/quotes/$id" params={{ id: q.id }} style={{ color: 'var(--color-neutral-900)', textDecoration: 'none', fontWeight: 500, fontSize: '0.875rem' }}>
                         {q.name ?? q.client.name}
                       </Link>
                       <div style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)', marginTop: 2 }}>#{q.quoteNumber}</div>
                     </td>
-                    <td style={{ padding: '10px 12px' }}>
+                    <td data-label="Status" style={{ padding: '10px 12px' }}>
                       <span style={{ background: c.bg, color: c.text, padding: '2px 8px', borderRadius: 10, fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
                         {STATUS_LABEL[q.status] ?? q.status}
                       </span>
                     </td>
-                    <td style={{ padding: '10px 20px', textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }}>
+                    <td data-label="Valor" style={{ padding: '10px 20px', textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }}>
                       {q.activeVersion ? formatCurrency(q.activeVersion.total) : '—'}
                     </td>
-                    <td style={{ padding: '10px 20px', color: 'var(--color-neutral-500)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                    <td data-label="Criado em" style={{ padding: '10px 20px', color: 'var(--color-neutral-500)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                       {new Date(q.createdAt).toLocaleDateString('pt-BR')}
                     </td>
                   </tr>
@@ -151,12 +151,12 @@ export function DashboardPage() {
             <h2 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Próximos Vencimentos (15 dias)</h2>
             <Link to="/finance" style={{ fontSize: '0.8rem', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>Ver financeiro →</Link>
           </div>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <tbody>
               {upcoming.map((inst) => (
                 <tr key={inst.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-100)' }}>
-                  <td style={{ padding: '10px 20px', fontWeight: 500, fontSize: '0.875rem' }}>{inst.clientName}</td>
-                  <td style={{ padding: '10px 20px', color: 'var(--color-neutral-500)', fontSize: '0.8rem' }}>
+                  <td data-label="Cliente" style={{ padding: '10px 20px', fontWeight: 500, fontSize: '0.875rem' }}>{inst.clientName}</td>
+                  <td data-label="Vencimento" style={{ padding: '10px 20px', color: 'var(--color-neutral-500)', fontSize: '0.8rem' }}>
                     {new Date(inst.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
                     {inst.daysUntilDue <= 3 && (
                       <span style={{ marginLeft: 6, background: 'var(--color-warning-bg)', color: 'var(--color-warning)', padding: '1px 6px', borderRadius: 8, fontSize: '0.7rem', fontWeight: 600 }}>
@@ -164,7 +164,7 @@ export function DashboardPage() {
                       </span>
                     )}
                   </td>
-                  <td style={{ padding: '10px 20px', textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }}>
+                  <td data-label="Valor" style={{ padding: '10px 20px', textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }}>
                     {formatCurrency(inst.amount)}
                   </td>
                 </tr>

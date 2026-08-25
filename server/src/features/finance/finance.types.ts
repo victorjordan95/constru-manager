@@ -44,19 +44,40 @@ export interface DREResponse {
   expensesByCategory: DRECategoryRow[];
 }
 
+const dateOnlySchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  })
+  .transform((value) => new Date(`${value}T00:00:00.000Z`));
+
+const cashTransactionOriginSchema = z.enum(['MANUAL', 'INSTALLMENT', 'FIXED_EXPENSE']);
+
 export const cashTransactionBodySchema = z.object({
   type: z.nativeEnum(TransactionType),
   amount: z.number().int().positive(),
-  date: z.coerce.date(),
-  description: z.string().trim().min(1).max(255).optional(),
+  date: dateOnlySchema,
+  description: z.string().trim().min(1).max(255),
   category: z.string().trim().min(1).max(120).optional(),
 });
+
+export const cashTransactionQuerySchema = z
+  .object({
+    from: dateOnlySchema.optional(),
+    to: dateOnlySchema.optional(),
+    type: z.nativeEnum(TransactionType).optional(),
+    origin: cashTransactionOriginSchema.optional(),
+  })
+  .refine(({ from, to }) => !from || !to || from <= to, { path: ['to'] });
 
 export const cashTransactionParamsSchema = z.object({
   id: z.string().min(1),
 });
 
 export type CashTransactionInput = z.infer<typeof cashTransactionBodySchema>;
+export type CashTransactionQuery = z.infer<typeof cashTransactionQuerySchema>;
 export type CashTransactionParams = z.infer<typeof cashTransactionParamsSchema>;
 
 export interface CashTransactionResponse {

@@ -180,20 +180,20 @@ export function CashBookPage() {
             Entradas e saídas consolidadas do financeiro, com edição liberada apenas para lançamentos manuais.
           </p>
         </div>
-        <button type="button" onClick={openCreateForm} style={primaryButtonStyle}>
+        <button className="no-print" type="button" onClick={openCreateForm} style={primaryButtonStyle}>
           + Novo lançamento
         </button>
       </div>
 
-      <section style={filterCardStyle}>
+      <section className="no-print" style={filterCardStyle}>
         <div style={filterGridStyle}>
           <div>
             <label htmlFor="cash-book-start-date" style={labelStyle}>De</label>
             <input
               id="cash-book-start-date"
               type="date"
-              value={filters.startDate}
-              onChange={(event) => handleFilterChange('startDate', event.target.value)}
+              value={filters.from}
+              onChange={(event) => handleFilterChange('from', event.target.value)}
               style={inputStyle}
             />
           </div>
@@ -203,8 +203,8 @@ export function CashBookPage() {
             <input
               id="cash-book-end-date"
               type="date"
-              value={filters.endDate}
-              onChange={(event) => handleFilterChange('endDate', event.target.value)}
+              value={filters.to}
+              onChange={(event) => handleFilterChange('to', event.target.value)}
               style={inputStyle}
             />
           </div>
@@ -267,7 +267,7 @@ export function CashBookPage() {
             iconPath={ICON_CASH_BOOK}
             title="Nenhum lançamento encontrado"
             description="Ajuste os filtros ou registre um lançamento manual para começar."
-            action={<button type="button" onClick={openCreateForm} style={primaryButtonStyle}>+ Novo lançamento</button>}
+            action={<button className="no-print" type="button" onClick={openCreateForm} style={primaryButtonStyle}>+ Novo lançamento</button>}
           />
         </div>
       ) : (
@@ -329,7 +329,7 @@ export function CashBookPage() {
                   </span>
 
                   {manageable ? (
-                    <div style={{ display: 'flex', gap: 8 }}>
+                    <div className="no-print" style={{ display: 'flex', gap: 8 }}>
                       <button type="button" onClick={() => openEditForm(transaction)} style={secondaryButtonStyle}>
                         Editar
                       </button>

@@ -108,9 +108,9 @@ describe('financial aggregates', () => {
 
   it('includes manual transactions in summary, cashflow, and DRE while excluding other organizations', async () => {
     const now = new Date();
-    const month = now.getMonth() + 1;
-    const year = now.getFullYear();
-    const transactionDate = new Date(Date.UTC(year, now.getMonth(), 15, 12, 0, 0));
+    const month = now.getUTCMonth() + 1;
+    const year = now.getUTCFullYear();
+    const transactionDate = new Date(Date.UTC(year, now.getUTCMonth(), 1, 0, 0, 0));
 
     await prisma.financeSettings.upsert({
       where: { organizationId },

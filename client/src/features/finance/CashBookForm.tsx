@@ -99,7 +99,7 @@ export function CashBookForm({
   }
 
   return (
-    <div style={overlayStyle}>
+    <div className="no-print" style={overlayStyle}>
       <div style={modalStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <div>

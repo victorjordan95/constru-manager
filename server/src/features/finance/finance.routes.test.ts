@@ -397,6 +397,7 @@ describe('POST /finance/transactions', () => {
     expect(stored).not.toBeNull();
     expect(stored!.organizationId).toBe(testOrgId);
     expect(stored!.origin).toBe('MANUAL');
+    expect(stored!.date.toISOString()).toBe('2026-08-24T00:00:00.000Z');
   });
 
   it('returns 400 VALIDATION_ERROR for invalid amount', async () => {
@@ -407,7 +408,23 @@ describe('POST /finance/transactions', () => {
         type: 'EXPENSE',
         amount: 0,
         date: '2026-08-24',
+        description: 'Invalid zero amount',
       });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+
+  it.each([
+    ['missing description', { type: 'EXPENSE', amount: 1000, date: '2026-08-24' }],
+    ['blank description', { type: 'EXPENSE', amount: 1000, date: '2026-08-24', description: '   ' }],
+    ['datetime date', { type: 'EXPENSE', amount: 1000, date: '2026-08-24T00:00:00.000Z', description: 'Invalid date' }],
+    ['impossible date', { type: 'EXPENSE', amount: 1000, date: '2026-02-30', description: 'Invalid date' }],
+  ])('returns 400 VALIDATION_ERROR for %s', async (_caseName, body) => {
+    const res = await request(app)
+      .post('/finance/transactions')
+      .set('Authorization', `Bearer ${financeToken}`)
+      .send(body);
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
@@ -436,6 +453,107 @@ describe('GET /finance/transactions', () => {
     expect(res.body.some((tx: { id: string }) => tx.id === manualTransactionId)).toBe(true);
     expect(res.body.some((tx: { id: string }) => tx.id === automaticExpenseTransactionId)).toBe(true);
     expect(res.body.some((tx: { description: string }) => tx.description === 'Other org receipt')).toBe(false);
+  });
+
+  it('applies approved from, to, type, and origin filters within the authenticated organization', async () => {
+    const [included, includedAtEnd, beforeRange, afterRange, wrongType, wrongOrigin] = await Promise.all([
+      prisma.cashTransaction.create({
+        data: {
+          organizationId: testOrgId,
+          type: 'EXPENSE',
+          amount: 1100,
+          date: new Date('2031-02-10T00:00:00.000Z'),
+          origin: 'MANUAL',
+          description: 'Included filtered expense',
+        },
+      }),
+      prisma.cashTransaction.create({
+        data: {
+          organizationId: testOrgId,
+          type: 'EXPENSE',
+          amount: 1150,
+          date: new Date('2031-02-28T23:59:59.999Z'),
+          origin: 'MANUAL',
+          description: 'Included at filtered end',
+        },
+      }),
+      prisma.cashTransaction.create({
+        data: {
+          organizationId: testOrgId,
+          type: 'EXPENSE',
+          amount: 1200,
+          date: new Date('2031-01-31T23:59:59.999Z'),
+          origin: 'MANUAL',
+          description: 'Before filtered range',
+        },
+      }),
+      prisma.cashTransaction.create({
+        data: {
+          organizationId: testOrgId,
+          type: 'EXPENSE',
+          amount: 1250,
+          date: new Date('2031-03-01T00:00:00.000Z'),
+          origin: 'MANUAL',
+          description: 'After filtered range',
+        },
+      }),
+      prisma.cashTransaction.create({
+        data: {
+          organizationId: testOrgId,
+          type: 'INCOME',
+          amount: 1300,
+          date: new Date('2031-02-10T00:00:00.000Z'),
+          origin: 'MANUAL',
+          description: 'Wrong filtered type',
+        },
+      }),
+      prisma.cashTransaction.create({
+        data: {
+          organizationId: testOrgId,
+          type: 'EXPENSE',
+          amount: 1400,
+          date: new Date('2031-02-28T23:59:59.999Z'),
+          origin: 'FIXED_EXPENSE',
+          description: 'Wrong filtered origin',
+        },
+      }),
+      prisma.cashTransaction.create({
+        data: {
+          organizationId: otherOrgId,
+          type: 'EXPENSE',
+          amount: 1500,
+          date: new Date('2031-02-10T00:00:00.000Z'),
+          origin: 'MANUAL',
+          description: 'Other org filtered expense',
+        },
+      }),
+    ]);
+
+    const res = await request(app)
+      .get('/finance/transactions?from=2031-02-01&to=2031-02-28&type=EXPENSE&origin=MANUAL')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((tx: { id: string }) => tx.id)).toEqual([includedAtEnd.id, included.id]);
+    expect(res.body.some((tx: { id: string }) => tx.id === beforeRange.id)).toBe(false);
+    expect(res.body.some((tx: { id: string }) => tx.id === afterRange.id)).toBe(false);
+    expect(res.body.some((tx: { id: string }) => tx.id === wrongType.id)).toBe(false);
+    expect(res.body.some((tx: { id: string }) => tx.id === wrongOrigin.id)).toBe(false);
+  });
+
+  it.each([
+    'from=2031-2-01',
+    'to=2031-02-30',
+    'type=UNKNOWN',
+    'origin=UNKNOWN',
+    'from=2031-03-01&to=2031-02-28',
+  ])('returns 400 VALIDATION_ERROR for invalid filters: %s', async (query) => {
+    const res = await request(app)
+      .get(`/finance/transactions?${query}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 });
 
@@ -467,6 +585,7 @@ describe('PUT /finance/transactions/:id', () => {
         type: 'EXPENSE',
         amount: 40000,
         date: '2026-08-25',
+        description: 'Automatic transaction update attempt',
       });
 
     expect(res.status).toBe(400);

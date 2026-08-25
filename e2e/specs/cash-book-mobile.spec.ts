@@ -136,22 +136,38 @@ test.describe('Cash book acceptance', () => {
   test('cash book print hides no-print controls while preserving the main content', async ({
     financePage: page,
   }) => {
+    const description = uniqueLabel('E2E Impressão Manual');
+
     await page.goto('/cash-book');
     await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
 
-    const noPrintElement = page.locator('.no-print').first();
+    await page.getByRole('button', { name: '+ Novo lançamento' }).click();
+    await fillCashBookForm(page, {
+      type: 'Entrada',
+      amountDigits: '10000',
+      description,
+      category: 'Impressão',
+    });
+    await page.getByRole('button', { name: 'Criar lançamento' }).click();
+
+    const newEntryButton = page.getByRole('button', { name: '+ Novo lançamento' }).first();
+    const fromFilter = page.getByLabel('De');
+    const toFilter = page.getByLabel('Até');
+    const typeFilter = page.getByLabel('Tipo');
+    const originFilter = page.getByLabel('Origem');
+    const editButton = transactionCard(page, description).getByRole('button', { name: 'Editar' });
+    const deleteButton = transactionCard(page, description).getByRole('button', { name: 'Excluir' });
     const mainContent = page.locator('.app-shell__main');
 
     await page.emulateMedia({ media: 'print' });
 
-    await expect
-      .poll(() =>
-        noPrintElement.evaluate((element) => {
-          const styles = getComputedStyle(element);
-          return styles.display === 'none' || styles.visibility === 'hidden';
-        }),
-      )
-      .toBe(true);
+    await expect(newEntryButton).toBeHidden();
+    await expect(fromFilter).toBeHidden();
+    await expect(toFilter).toBeHidden();
+    await expect(typeFilter).toBeHidden();
+    await expect(originFilter).toBeHidden();
+    await expect(editButton).toBeHidden();
+    await expect(deleteButton).toBeHidden();
     await expect(mainContent).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
     await expect(page.getByText('Entradas e saídas consolidadas do financeiro')).toBeVisible();

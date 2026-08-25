@@ -25,27 +25,27 @@ function makeTransaction(overrides: Partial<CashBookTransaction>): CashBookTrans
 describe('buildCashBookQueryString', () => {
   it('builds ordered date range and optional filters', () => {
     const filters: CashBookFilters = {
-      startDate: '2026-08-01',
-      endDate: '2026-08-31',
+      from: '2026-08-01',
+      to: '2026-08-31',
       type: 'EXPENSE',
       origin: 'MANUAL',
     }
 
     expect(buildCashBookQueryString(filters)).toBe(
-      'startDate=2026-08-01&endDate=2026-08-31&type=EXPENSE&origin=MANUAL',
+      'from=2026-08-01&to=2026-08-31&type=EXPENSE&origin=MANUAL',
     )
   })
 
   it('omits empty optional filters', () => {
     const filters: CashBookFilters = {
-      startDate: '2026-08-01',
-      endDate: '2026-08-31',
+      from: '2026-08-01',
+      to: '2026-08-31',
       type: 'ALL',
       origin: 'ALL',
     }
 
     expect(buildCashBookQueryString(filters)).toBe(
-      'startDate=2026-08-01&endDate=2026-08-31',
+      'from=2026-08-01&to=2026-08-31',
     )
   })
 })

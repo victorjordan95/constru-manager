@@ -7,8 +7,8 @@ import type {
 export function buildCashBookQueryString(filters: CashBookFilters): string {
   const params = new URLSearchParams()
 
-  params.set('startDate', filters.startDate)
-  params.set('endDate', filters.endDate)
+  params.set('from', filters.from)
+  params.set('to', filters.to)
 
   if (filters.type !== 'ALL') {
     params.set('type', filters.type)
@@ -50,8 +50,8 @@ export function filterCashBookTransactions(
   transactions: CashBookTransaction[],
   filters: CashBookFilters,
 ): CashBookTransaction[] {
-  const start = filters.startDate ? `${filters.startDate}T00:00:00` : null
-  const end = filters.endDate ? `${filters.endDate}T23:59:59` : null
+  const start = filters.from ? `${filters.from}T00:00:00` : null
+  const end = filters.to ? `${filters.to}T23:59:59` : null
 
   return transactions.filter((transaction) => {
     const transactionDate = `${transaction.date}T12:00:00`
@@ -94,8 +94,8 @@ export function getCurrentMonthCashBookFilters(now = new Date()): CashBookFilter
   const lastDay = new Date(year, now.getMonth() + 1, 0).getDate()
 
   return {
-    startDate: `${year}-${month}-01`,
-    endDate: `${year}-${month}-${String(lastDay).padStart(2, '0')}`,
+    from: `${year}-${month}-01`,
+    to: `${year}-${month}-${String(lastDay).padStart(2, '0')}`,
     type: 'ALL',
     origin: 'ALL',
   }

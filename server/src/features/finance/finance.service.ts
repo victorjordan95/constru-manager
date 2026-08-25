@@ -1,6 +1,11 @@
-import { TransactionType } from '@prisma/client';
+import { Prisma, TransactionType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import type { CashTransactionInput, CashTransactionResponse, DREResponse } from './finance.types';
+import type {
+  CashTransactionInput,
+  CashTransactionQuery,
+  CashTransactionResponse,
+  DREResponse,
+} from './finance.types';
 
 const MANUAL_TRANSACTION_ORIGIN = 'MANUAL';
 
@@ -16,6 +21,19 @@ type CashTransactionResponseSource = {
 };
 
 type CashTransactionMutationResult<T> = T | { error: 'NOT_FOUND' | 'AUTOMATIC_TRANSACTION' };
+
+function getUtcMonthRange(year: number, month: number): { start: Date; end: Date } {
+  return {
+    start: new Date(Date.UTC(year, month - 1, 1)),
+    end: new Date(Date.UTC(year, month, 1)),
+  };
+}
+
+function addUtcDays(date: Date, days: number): Date {
+  const result = new Date(date);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result;
+}
 
 // ─── Pure helper ──────────────────────────────────────────────────────────────
 
@@ -64,8 +82,7 @@ export async function updateOpeningBalance(openingBalance: number, organizationI
 // ─── Summary ──────────────────────────────────────────────────────────────────
 
 export async function getFinanceSummary(month: number, year: number, organizationId: string) {
-  const monthStart = new Date(year, month - 1, 1);
-  const monthEnd = new Date(year, month, 1);
+  const { start: monthStart, end: monthEnd } = getUtcMonthRange(year, month);
 
   const activeExpenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
   for (const expense of activeExpenses) {
@@ -76,7 +93,7 @@ export async function getFinanceSummary(month: number, year: number, organizatio
     if (!expense.isRecurring) {
       if (!expense.dueDate) continue;
       const d = expense.dueDate;
-      if (d.getFullYear() !== year || d.getMonth() + 1 !== month) continue;
+      if (d.getUTCFullYear() !== year || d.getUTCMonth() + 1 !== month) continue;
     }
     await prisma.expenseLog.upsert({
       where: { expenseId_month_year: { expenseId: expense.id, month, year } },
@@ -189,11 +206,10 @@ export async function getCashflow(months: number, organizationId: string) {
   const results: Array<{ month: number; year: number; income: number; expense: number }> = [];
 
   for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const month = d.getMonth() + 1;
-    const year = d.getFullYear();
-    const start = new Date(year, month - 1, 1);
-    const end = new Date(year, month, 1);
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const month = d.getUTCMonth() + 1;
+    const year = d.getUTCFullYear();
+    const { start, end } = getUtcMonthRange(year, month);
 
     const transactions = await prisma.cashTransaction.findMany({
       where: {
@@ -299,9 +315,23 @@ export async function payExpenseLog(id: string, organizationId: string) {
 
 export async function listCashTransactions(
   organizationId: string,
+  query: CashTransactionQuery = {},
 ): Promise<CashTransactionResponse[]> {
+  const dateFilter = query.from || query.to
+    ? {
+        ...(query.from ? { gte: query.from } : {}),
+        ...(query.to ? { lt: addUtcDays(query.to, 1) } : {}),
+      }
+    : undefined;
+  const where: Prisma.CashTransactionWhereInput = {
+    organizationId,
+    ...(dateFilter ? { date: dateFilter } : {}),
+    ...(query.type ? { type: query.type } : {}),
+    ...(query.origin ? { origin: query.origin } : {}),
+  };
+
   const transactions = await prisma.cashTransaction.findMany({
-    where: { organizationId },
+    where,
     orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
     select: {
       id: true,
@@ -329,7 +359,7 @@ export async function createManualCashTransaction(
       amount: input.amount,
       date: input.date,
       origin: MANUAL_TRANSACTION_ORIGIN,
-      description: input.description?.trim() || null,
+      description: input.description,
       category: input.category?.trim() || null,
     },
     select: {
@@ -366,7 +396,7 @@ export async function updateManualCashTransaction(
         type: input.type,
         amount: input.amount,
         date: input.date,
-        description: input.description?.trim() || null,
+        description: input.description,
         category: input.category?.trim() || null,
       },
     });
@@ -415,8 +445,7 @@ export async function deleteManualCashTransaction(
 // ─── DRE ──────────────────────────────────────────────────────────────────────
 
 export async function getDRE(month: number, year: number, organizationId: string): Promise<DREResponse> {
-  const monthStart = new Date(year, month - 1, 1);
-  const monthEnd   = new Date(year, month,     1);
+  const { start: monthStart, end: monthEnd } = getUtcMonthRange(year, month);
 
   const activeExpenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
   for (const expense of activeExpenses) {
@@ -427,7 +456,7 @@ export async function getDRE(month: number, year: number, organizationId: string
     if (!expense.isRecurring) {
       if (!expense.dueDate) continue;
       const d = expense.dueDate;
-      if (d.getFullYear() !== year || d.getMonth() + 1 !== month) continue;
+      if (d.getUTCFullYear() !== year || d.getUTCMonth() + 1 !== month) continue;
     }
     await prisma.expenseLog.upsert({
       where: { expenseId_month_year: { expenseId: expense.id, month, year } },

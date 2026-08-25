@@ -19,8 +19,8 @@ export interface CashBookTransaction {
 }
 
 export interface CashBookFilters {
-  startDate: string
-  endDate: string
+  from: string
+  to: string
   type: CashBookTypeFilter
   origin: CashBookOriginFilter
 }
