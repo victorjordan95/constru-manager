@@ -175,7 +175,7 @@ Recorded durable knowledge:
 The feature baseline remains documented and mostly verified, but Task 7 does not end with a clean all-green matrix because:
 
 - the completed server full-suite run failed while the expected test database was absent
-- the reachable-DB rerun was intentionally stopped at user checkpoint before completion
+- the completed reachable-DB rerun recorded `2 failed, 18 passed` suites and `21 failed, 188 passed` tests
 - full E2E still stops in global setup at `POST /auth/login -> 404`
 - client lint remains red on unrelated pre-existing files outside this feature
 
@@ -195,3 +195,7 @@ Review findings were addressed on 2026-08-24:
 - retained the existing durable wiki page, index entry, and session log entry created for the handoff
 
 The resulting verification matrix is not all-green: server tests remain red on unrelated suites, client lint remains red on unrelated files, and full E2E still stops in global setup before specs execute.
+
+## Fix round 2 — stale checkpoint wording removed
+
+The obsolete checkpoint wording was removed on 2026-08-24. All report sections now consistently describe the completed rerun and retain its exact totals: `2 failed, 18 passed` suites and `21 failed, 188 passed` tests. No verification evidence was changed.
