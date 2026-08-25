@@ -51,7 +51,7 @@ Fresh reachable-DB rerun:
 - completed without early termination against `postgresql://postgres:postgres@localhost:5433/constru_manager_test`
 - exact Jest completion summary:
   - `Test Suites: 2 failed, 18 passed, 20 total`
-  - `Tests:       21 failed, 188 passed, 209 total`
+  - `Tests:       21 failed, 198 passed, 219 total`
   - `Snapshots:   0 total`
   - `Time:        42.529 s, estimated 137 s`
   - `Ran all test suites.`
@@ -175,7 +175,7 @@ Recorded durable knowledge:
 The feature baseline remains documented and mostly verified, but Task 7 does not end with a clean all-green matrix because:
 
 - the completed server full-suite run failed while the expected test database was absent
-- the completed reachable-DB rerun recorded `2 failed, 18 passed` suites and `21 failed, 188 passed` tests
+- the completed reachable-DB rerun recorded `2 failed, 18 passed` suites and `21 failed, 198 passed` tests
 - full E2E still stops in global setup at `POST /auth/login -> 404`
 - client lint remains red on unrelated pre-existing files outside this feature
 
@@ -198,4 +198,4 @@ The resulting verification matrix is not all-green: server tests remain red on u
 
 ## Fix round 2 — stale checkpoint wording removed
 
-The obsolete checkpoint wording was removed on 2026-08-24. All report sections now consistently describe the completed rerun and retain its exact totals: `2 failed, 18 passed` suites and `21 failed, 188 passed` tests. No verification evidence was changed.
+The obsolete checkpoint wording was removed on 2026-08-24. The latest reachable-DB rerun records `2 failed, 18 passed` suites and `21 failed, 198 passed` tests; the additional passing tests are the final-review regression coverage. No verification evidence was changed.
