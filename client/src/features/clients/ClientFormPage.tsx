@@ -37,6 +37,7 @@ export function ClientFormPage() {
   const [form, setForm] = useState<FormState>(empty)
   const [serverError, setServerError] = useState<string | null>(null)
 
+  /* eslint-disable react-hooks/set-state-in-effect -- hydrate the local form after the async client loads */
   useEffect(() => {
     if (existing) {
       setForm({
@@ -53,6 +54,7 @@ export function ClientFormPage() {
       setServerError(null)
     }
   }, [existing, isEdit])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

@@ -95,7 +95,8 @@ api.interceptors.response.use(
     } catch (e) {
       processQueue(e, null)
       useAuthStore.getState().clearAuth()
-      _navigateToLogin ? _navigateToLogin() : (window.location.href = '/login')
+      if (_navigateToLogin) _navigateToLogin()
+      else window.location.href = '/login'
       return Promise.reject(e)
     } finally {
       isRefreshing = false

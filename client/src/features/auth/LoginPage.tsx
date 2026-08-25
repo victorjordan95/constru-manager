@@ -18,7 +18,7 @@ export function LoginPage() {
     if (search?.registered) {
       void navigate({ to: '/login', search: {}, replace: true })
     }
-  }, [])
+  }, [navigate, search?.registered])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

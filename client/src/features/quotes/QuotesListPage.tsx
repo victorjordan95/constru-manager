@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
 import { Pagination } from '@/components/Pagination'
 import { EmptyState } from '@/components/EmptyState'
-import { useConfirm } from '@/components/ConfirmModal'
+import { useConfirm } from '@/components/useConfirm'
 import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
@@ -20,6 +20,7 @@ type SortDir = 'asc' | 'desc'
 const ICON_QUOTES = 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2'
 
 const PAGE_SIZE = 15
+const thStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }
 const QUOTE_SORT_OPTIONS: Array<{ key: SortKey; label: string }> = [
   { key: 'client', label: 'Cliente' },
   { key: 'status', label: 'Status' },
@@ -492,7 +493,6 @@ export function QuotesListPage() {
   )
 }
 
-const thStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }
 const tdStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)' }
 const btnSuccess: React.CSSProperties = { background: 'var(--color-success)', color: 'var(--color-surface)', border: 'none', padding: '4px 12px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }
 const btnKebab: React.CSSProperties = { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-300)', padding: '3px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '1rem', fontWeight: 700, lineHeight: 1, letterSpacing: 1 }

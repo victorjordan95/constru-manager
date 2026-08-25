@@ -15,6 +15,8 @@ const validEnv = {
   STRIPE_PRICE_ID: 'price_fake',
   STRIPE_WEBHOOK_SECRET: 'whsec_fakefakefakefakefakefakefake',
   FRONTEND_URL: 'http://localhost:5173',
+  GMAIL_USER: 'test@example.com',
+  GMAIL_APP_PASSWORD: 'test-app-password',
 };
 
 describe('envSchema', () => {

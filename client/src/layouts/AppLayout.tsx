@@ -96,8 +96,9 @@ export function AppLayout() {
   const { data: currentOrg } = useCurrentOrganization()
   const [isOpen, setIsOpen] = useState(false)
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
+  /* eslint-disable react-hooks/set-state-in-effect -- close the mobile menu when navigation changes */
   useEffect(() => { setIsOpen(false) }, [location.href])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   async function handleLogout() {
     try { await apiLogout() } catch { /* ignore */ }
