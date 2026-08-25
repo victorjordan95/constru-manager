@@ -46,12 +46,18 @@ Follow-up environment recovery:
 - applied migrations successfully with:
   - `npx prisma migrate deploy`
 
-Checkpoint constraint:
+Fresh reachable-DB rerun:
 
-- a second full `npm test -- --runInBand` run against the now-reachable test database was started
-- the user requested checkpoint/stop before it completed
-- the leftover Jest process was terminated with `Stop-Process`
-- because that rerun never completed, there is no fresh full-suite pass/fail claim for the reachable-DB rerun
+- completed without early termination against `postgresql://postgres:postgres@localhost:5433/constru_manager_test`
+- exact Jest completion summary:
+  - `Test Suites: 2 failed, 18 passed, 20 total`
+  - `Tests:       21 failed, 188 passed, 209 total`
+  - `Snapshots:   0 total`
+  - `Time:        42.529 s, estimated 137 s`
+  - `Ran all test suites.`
+- failed suites were `src/features/quotes/quotes.routes.test.ts` and `src/config/env.schema.test.ts`
+- the quotes failures were pre-existing unrelated API/Prisma behavior (400/404 expectations, undefined quote IDs during cleanup, and stock deduction assertions); the env-schema failure was also outside this feature
+- no failed suite was in the Livro Caixa or responsive-print Task 7 surface, and the database was reachable for this run, so these are not environment/database startup failures
 
 Build:
 
@@ -60,7 +66,10 @@ Command:
 
 Result:
 
-- passed
+- passed with exit code `0`
+- exact npm output:
+  - `> server@1.0.0 build`
+  - `> tsc`
 
 ### Client
 
@@ -78,19 +87,18 @@ Command:
 
 Result:
 
-- failed on pre-existing repo-wide issues outside the Livro Caixa/responsive-print slice
-- ESLint summary:
-  - `6 errors`
-  - `5 warnings`
-- files reported:
-  - `src/components/ConfirmModal.tsx`
-  - `src/features/auth/LoginPage.tsx`
-  - `src/features/clients/ClientFormPage.tsx`
-  - `src/features/expenses/ExpenseFormPage.tsx`
-  - `src/features/kits/KitFormPage.tsx`
-  - `src/features/products/ProductFormPage.tsx`
-  - `src/features/quotes/SectionCard.tsx`
-  - `src/lib/axios.ts`
+- failed with exit code `1` on pre-existing repo-wide issues outside the Livro Caixa/responsive-print slice
+- exact ESLint findings:
+  - `src/components/ConfirmModal.tsx:49:17` — error `react-refresh/only-export-components`
+  - `src/features/auth/LoginPage.tsx:21:6` — warning `react-hooks/exhaustive-deps` (missing `navigate` and `search?.registered`)
+  - `src/features/clients/ClientFormPage.tsx:42:7` — error `react-hooks/set-state-in-effect`
+  - `src/features/expenses/ExpenseFormPage.tsx:43:7` — error `react-hooks/set-state-in-effect`
+  - `src/features/kits/KitFormPage.tsx:34:7` — error `react-hooks/set-state-in-effect`
+  - `src/features/products/ProductFormPage.tsx:41:7` — error `react-hooks/set-state-in-effect`
+  - `src/features/quotes/SectionCard.tsx:35:3, 38:3, 41:3, 44:3` — warnings for unused `eslint-disable` directives
+  - `src/lib/axios.ts:98:7` — error `@typescript-eslint/no-unused-expressions`
+- exact summary: `✖ 11 problems (6 errors, 5 warnings)`
+- none of these findings is in the Task 7 implementation surface
 
 Command:
 `cd C:/freela/constru-manager/client && npm run build`
@@ -173,4 +181,17 @@ The feature baseline remains documented and mostly verified, but Task 7 does not
 
 ## Commit handoff
 
-This report, together with the wiki/index/log updates, is intended to ship as a docs-only handoff commit separate from unrelated workspace changes.
+The original docs-only handoff was committed as `cf0397b` (`docs: record task 7 verification handoff`). This report fix is a follow-up documentation commit; unrelated workspace changes remain outside its scope.
+
+## Fix round 1 — fresh verification correction
+
+Review findings were addressed on 2026-08-24:
+
+- completed the full server suite against the reachable test database before recording the result
+- ran the server build after the suite; `tsc` completed with exit code `0`
+- reran client lint and recorded every error/warning with file, line, and rule
+- classified the two failing server suites and all client lint findings as outside the Livro Caixa/responsive-print feature surface
+- retained the known full-E2E blocker exactly as emitted: `Error: [e2e] Admin login failed: 404` at `e2e/global-setup.ts:119`
+- retained the existing durable wiki page, index entry, and session log entry created for the handoff
+
+The resulting verification matrix is not all-green: server tests remain red on unrelated suites, client lint remains red on unrelated files, and full E2E still stops in global setup before specs execute.
