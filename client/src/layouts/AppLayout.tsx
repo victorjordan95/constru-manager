@@ -5,6 +5,7 @@ import { queryClient } from '@/lib/queryClient'
 import { logout as apiLogout } from '@/features/auth/api'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
 import { Toaster } from '@/components/Toaster'
+import { MobileRowSheet } from '@/components/MobileRowSheet'
 
 // ── Inline SVG icons ─────────────────────────────────────────────────────────
 function Icon({ d, size = 16 }: { d: string; size?: number }) {
@@ -219,6 +220,7 @@ export function AppLayout() {
         </main>
       </div>
       <Toaster />
+      <MobileRowSheet />
     </div>
   )
 }

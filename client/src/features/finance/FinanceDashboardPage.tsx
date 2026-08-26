@@ -187,12 +187,12 @@ export function FinanceDashboardPage() {
                     background: i % 2 === 1 ? 'rgba(220,38,38,0.04)' : 'transparent',
                   }}
                 >
-                  <td data-label="Cliente" style={{ padding: '6px 10px' }}>{inst.clientName}</td>
-                  <td data-label="Vencimento" style={{ padding: '6px 10px' }}>{new Date(inst.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}</td>
+                  <td data-label="Cliente" data-mobile-title style={{ padding: '6px 10px' }}>{inst.clientName}</td>
+                  <td data-label="Vencimento" data-mobile-summary style={{ padding: '6px 10px' }}>{new Date(inst.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}</td>
                   <td data-label="Dias em atraso" style={{ padding: '6px 10px', color: 'var(--color-danger)', fontWeight: 600 }}>
                     {inst.daysOverdue} dia{inst.daysOverdue !== 1 ? 's' : ''}
                   </td>
-                  <td data-label="Valor" style={{ padding: '6px 10px', fontWeight: 600 }}>{formatCurrency(inst.amount)}</td>
+                  <td data-label="Valor" data-mobile-summary style={{ padding: '6px 10px', fontWeight: 600 }}>{formatCurrency(inst.amount)}</td>
                   <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '6px 10px' }}>
                     <button
                       onClick={() => void handlePayInstallment(inst.id)}
@@ -335,10 +335,10 @@ export function FinanceDashboardPage() {
           <tbody>
             {data.installments.map((inst, i) => (
               <tr key={inst.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td data-label="Cliente" style={{ padding: '8px 12px' }}>{inst.clientName}</td>
+                <td data-label="Cliente" data-mobile-title style={{ padding: '8px 12px' }}>{inst.clientName}</td>
                 <td data-label="Vencimento" style={{ padding: '8px 12px' }}>{inst.dueDate}</td>
-                <td data-label="Valor" style={{ padding: '8px 12px' }}>{formatCurrency(inst.amount)}</td>
-                <td data-label="Status" style={{ padding: '8px 12px' }}>
+                <td data-label="Valor" data-mobile-summary style={{ padding: '8px 12px' }}>{formatCurrency(inst.amount)}</td>
+                <td data-label="Status" data-mobile-summary style={{ padding: '8px 12px' }}>
                   <span style={{ color: STATUS_COLOR[inst.status], fontWeight: 600, fontSize: '0.85rem' }}>
                     {STATUS_LABEL[inst.status]}
                   </span>
@@ -385,7 +385,7 @@ export function FinanceDashboardPage() {
           <tbody>
             {data.expenseLogs.map((log, i) => (
               <tr key={log.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td data-label="Despesa" style={{ padding: '8px 12px' }}>{log.expenseName}</td>
+                <td data-label="Despesa" data-mobile-title style={{ padding: '8px 12px' }}>{log.expenseName}</td>
                 <td data-label="Categoria" style={{ padding: '8px 12px', color: 'var(--color-neutral-600)' }}>{log.category ?? '—'}</td>
                 <td data-label="Dia" style={{ padding: '8px 12px' }}>
                   {log.isRecurring
@@ -394,8 +394,8 @@ export function FinanceDashboardPage() {
                       ? new Date(log.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')
                       : '—'}
                 </td>
-                <td data-label="Valor" style={{ padding: '8px 12px' }}>{formatCurrency(log.amount)}</td>
-                <td data-label="Status" style={{ padding: '8px 12px' }}>
+                <td data-label="Valor" data-mobile-summary style={{ padding: '8px 12px' }}>{formatCurrency(log.amount)}</td>
+                <td data-label="Status" data-mobile-summary style={{ padding: '8px 12px' }}>
                   <span style={{ color: STATUS_COLOR[log.status], fontWeight: 600, fontSize: '0.85rem' }}>
                     {STATUS_LABEL[log.status]}
                   </span>

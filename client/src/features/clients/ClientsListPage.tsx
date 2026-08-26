@@ -94,7 +94,7 @@ export function ClientsListPage() {
             )}
             {paginated.map((client, i) => (
               <tr key={client.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td data-label="Nome" style={tdStyle}>{client.name}</td>
+                <td data-label="Nome" data-mobile-title style={tdStyle}>{client.name}</td>
                 <td data-label="CPF/CNPJ" style={{ ...tdStyle, fontFamily: 'monospace', color: client.taxId ? 'inherit' : 'var(--color-neutral-400)' }}>{client.taxId ?? '—'}</td>
                 <td data-label="Email" style={{ ...tdStyle, color: client.email ? 'inherit' : 'var(--color-neutral-400)' }}>{client.email ?? '—'}</td>
                 <td data-label="Telefone" style={{ ...tdStyle, color: client.phone ? 'inherit' : 'var(--color-neutral-400)' }}>{client.phone ?? '—'}</td>

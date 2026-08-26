@@ -89,8 +89,8 @@ export function OrganizationsPage() {
             )}
             {orgs?.map((org, i) => (
               <tr key={org.id} style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td data-label="Nome" style={{ padding: 'var(--space-1) var(--space-2)' }}>{org.name}</td>
-                <td data-label="Status" style={{ padding: 'var(--space-1) var(--space-2)', color: org.isActive ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                <td data-label="Nome" data-mobile-title style={{ padding: 'var(--space-1) var(--space-2)' }}>{org.name}</td>
+                <td data-label="Status" data-mobile-summary style={{ padding: 'var(--space-1) var(--space-2)', color: org.isActive ? 'var(--color-success)' : 'var(--color-danger)' }}>
                   {org.isActive ? 'Ativa' : 'Inativa'}
                 </td>
                 <td data-label="Criada em" style={{ padding: 'var(--space-1) var(--space-2)', color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>

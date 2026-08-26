@@ -96,12 +96,12 @@ export function ProductsListPage() {
             )}
             {paginated.map((product, i) => (
               <tr key={product.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                <td data-label="Nome" style={tdL}>{product.name}</td>
+                <td data-label="Nome" data-mobile-title style={tdL}>{product.name}</td>
                 <td data-label="Un." style={{ ...tdL, color: 'var(--color-neutral-600)' }}>{product.unit ?? '—'}</td>
                 <td data-label="Custo" style={{ ...tdR, fontFamily: 'monospace' }}>{formatCurrency(product.basePrice)}</td>
                 <td data-label="Markup" style={tdR}>{product.markupPercent}%</td>
-                <td data-label="Preço Final" style={{ ...tdR, fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-success)' }}>{formatCurrency(product.finalPrice)}</td>
-                <td data-label="Estoque Atual" style={{ ...tdR, fontWeight: product.minStock > 0 && product.stockQty < product.minStock ? 700 : undefined, color: product.minStock > 0 && product.stockQty < product.minStock ? 'var(--color-danger)' : undefined }}>
+                <td data-label="Preço Final" data-mobile-summary style={{ ...tdR, fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-success)' }}>{formatCurrency(product.finalPrice)}</td>
+                <td data-label="Estoque Atual" data-mobile-summary style={{ ...tdR, fontWeight: product.minStock > 0 && product.stockQty < product.minStock ? 700 : undefined, color: product.minStock > 0 && product.stockQty < product.minStock ? 'var(--color-danger)' : undefined }}>
                   {product.stockQty}
                   {product.minStock > 0 && product.stockQty < product.minStock && (
                     <Tooltip text="Estoque abaixo do mínimo"><span style={{ marginLeft: 4, fontSize: '0.75rem', cursor: 'default' }}>⚠️</span></Tooltip>

@@ -224,13 +224,13 @@ export function ExpensesListPage() {
             action={<Link to={'/expenses/new' as any}><button style={btnPrimary}>+ Nova Despesa</button></Link>} />
         ) : (
           <>
-            <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--color-neutral-200)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="list-filter-bar" style={{ padding: '10px 12px', borderBottom: '1px solid var(--color-neutral-200)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <input
                 type="text" placeholder="Buscar por nome..." value={search}
                 onChange={(e) => handleSearch(e.target.value)}
                 style={{ width: 220, padding: '6px 10px', border: '1px solid var(--color-neutral-300)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box' }}
               />
-              <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginLeft: 8 }}>
+              <div className="list-filter-bar__group" style={{ display: 'flex', gap: 4, alignItems: 'center', marginLeft: 8 }}>
                 <select value={filterMonth} onChange={(e) => setFilterMonth(e.target.value)} style={selectStyle}>
                   {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                 </select>
@@ -269,13 +269,13 @@ export function ExpensesListPage() {
               <tbody>
                 {displayExpenses.map((e, i) => (
                   <tr key={e.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                    <td data-label="Nome" style={{ padding: '8px 12px' }}>
+                    <td data-label="Nome" data-mobile-title style={{ padding: '8px 12px' }}>
                       {e.name}
                       <TypeBadge isRecurring={e.isRecurring} />
                     </td>
-                    <td data-label="Valor" style={{ padding: '8px 12px' }}>{formatCurrency(e.amount)}</td>
+                    <td data-label="Valor" data-mobile-summary style={{ padding: '8px 12px' }}>{formatCurrency(e.amount)}</td>
                     <td data-label="Categoria" style={{ padding: '8px 12px', color: 'var(--color-neutral-600)' }}>{e.category ?? '—'}</td>
-                    <td data-label="Vencimento" style={{ padding: '8px 12px' }}>
+                    <td data-label="Vencimento" data-mobile-summary style={{ padding: '8px 12px' }}>
                       {e.isRecurring ? `Dia ${e.dueDay ?? '—'}` : e.dueDate ? formatDueDate(e.dueDate) : '—'}
                     </td>
                     <td data-label="Válida até" style={{ padding: '8px 12px' }}>
@@ -334,7 +334,7 @@ const btnDelete: React.CSSProperties = { background: 'var(--color-danger)', colo
 const btnPage: React.CSSProperties = { background: 'transparent', border: '1px solid var(--color-neutral-300)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--color-neutral-600)', minWidth: 28 }
 const thStyle: React.CSSProperties = { padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }
 const selectStyle: React.CSSProperties = { padding: '5px 8px', border: '1px solid var(--color-neutral-300)', borderRadius: 4, fontSize: '0.85rem', background: 'var(--color-surface)' }
-const mobileSortWrapStyle: React.CSSProperties = { margin: '12px', marginTop: 0 }
+const mobileSortWrapStyle: React.CSSProperties = { padding: 12, borderBottom: '1px solid var(--color-neutral-200)' }
 const mobileSortLabelStyle: React.CSSProperties = { display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-neutral-600)', marginBottom: 6 }
 const mobileSortControlsStyle: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }
 const mobileSortSelectStyle: React.CSSProperties = { flex: '1 1 180px', minWidth: 180, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-neutral-300)', background: 'var(--color-surface)' }
