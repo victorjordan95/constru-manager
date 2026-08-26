@@ -59,9 +59,11 @@ export function ClientsListPage() {
       {modal}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-2)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Clientes</h1>
-        <Link to="/clients/new">
-          <button style={btnPrimary}>+ Novo Cliente</button>
-        </Link>
+        <div className="page-actions">
+          <Link to="/clients/new">
+            <button style={btnPrimary}>+ Novo Cliente</button>
+          </Link>
+        </div>
       </div>
       <input
         placeholder="Buscar por nome, CPF/CNPJ ou email..."

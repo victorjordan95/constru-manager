@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { useFinanceDRE } from './hooks'
 import { formatCurrency } from '@/lib/format'
 import { PageLoading } from '@/components/PageLoading'
+import { PrintButton } from '@/components/PrintButton'
 
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -35,7 +36,10 @@ export function DrePage() {
     <div style={{ maxWidth: 640 }}>
       {/* Cabeçalho */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
-        <h1 style={{ fontSize: '1.5rem' }}>DRE</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <h1 style={{ fontSize: '1.5rem' }}>DRE</h1>
+          <PrintButton className="page-actions" label="Baixar / imprimir" style={{ padding: '7px 10px', border: '1px solid var(--color-neutral-300)', borderRadius: 6, background: 'var(--color-surface)', color: 'var(--color-primary)', fontWeight: 600 }} />
+        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button onClick={prevMonth} style={navBtnStyle}>◄</button>
           <span style={{ fontWeight: 600, minWidth: 0, textAlign: 'center' }}>

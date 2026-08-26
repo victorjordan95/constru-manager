@@ -8,6 +8,7 @@ import {
   blacklistRefreshToken,
   isRefreshTokenBlacklisted,
 } from './auth.service';
+import jwt from 'jsonwebtoken';
 
 const payload = { userId: 'user-123', role: 'ADMIN' as const, organizationId: null, subscriptionStatus: null };
 
@@ -31,6 +32,8 @@ describe('signAccessToken / verifyAccessToken', () => {
     const decoded = verifyAccessToken(token);
     expect(decoded.userId).toBe(payload.userId);
     expect(decoded.role).toBe(payload.role);
+    const tokenTimes = jwt.decode(token) as { exp: number; iat: number };
+    expect(tokenTimes.exp - tokenTimes.iat).toBe(4 * 60 * 60);
   });
 
   it('throws on invalid token', () => {

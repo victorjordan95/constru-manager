@@ -210,10 +210,12 @@ export function ExpensesListPage() {
       {modal}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Despesas</h1>
-        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-        <Link to={'/expenses/new' as any}>
-          <button style={btnPrimary}>+ Nova Despesa</button>
-        </Link>
+        <div className="page-actions">
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+          <Link to={'/expenses/new' as any}>
+            <button style={btnPrimary}>+ Nova Despesa</button>
+          </Link>
+        </div>
       </div>
       <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, overflow: 'hidden' }}>
         {expenses?.length === 0 ? (

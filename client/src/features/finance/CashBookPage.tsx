@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { PageLoading } from '@/components/PageLoading'
+import { PrintButton } from '@/components/PrintButton'
 import { useConfirm } from '@/components/useConfirm'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatCurrency } from '@/lib/format'
@@ -26,6 +27,7 @@ import {
   canManageCashBookTransaction,
   filterCashBookTransactions,
   formatCashBookDate,
+  getCashBookPrintRows,
   getCurrentMonthCashBookFilters,
 } from './cashBook.utils'
 
@@ -70,6 +72,10 @@ export function CashBookPage() {
   )
   const totals = useMemo(
     () => calculateCashBookTotals(transactions),
+    [transactions],
+  )
+  const printRows = useMemo(
+    () => getCashBookPrintRows(transactions),
     [transactions],
   )
 
@@ -180,9 +186,12 @@ export function CashBookPage() {
             Entradas e saídas consolidadas do financeiro, com edição liberada apenas para lançamentos manuais.
           </p>
         </div>
-        <button className="no-print" type="button" onClick={openCreateForm} style={primaryButtonStyle}>
-          + Novo lançamento
-        </button>
+        <div className="page-actions no-print" style={{ gap: 8 }}>
+          <PrintButton label="Baixar / imprimir" style={secondaryButtonStyle} />
+          <button type="button" onClick={openCreateForm} style={primaryButtonStyle}>
+            + Novo lançamento
+          </button>
+        </div>
       </div>
 
       <section className="no-print" style={filterCardStyle}>
@@ -240,7 +249,7 @@ export function CashBookPage() {
         </div>
       </section>
 
-      <section style={summaryGridStyle}>
+      <section className="cash-book-summary" style={summaryGridStyle}>
         <SummaryCard
           label="Entradas"
           value={formatCurrency(totals.income)}
@@ -262,7 +271,7 @@ export function CashBookPage() {
       </section>
 
       {transactions.length === 0 ? (
-        <div style={listCardStyle}>
+        <div className="cash-book-screen-list" style={listCardStyle}>
           <EmptyState
             iconPath={ICON_CASH_BOOK}
             title="Nenhum lançamento encontrado"
@@ -271,7 +280,7 @@ export function CashBookPage() {
           />
         </div>
       ) : (
-        <section style={listGridStyle}>
+        <section className="cash-book-screen-list" style={listGridStyle}>
           {transactions.map((transaction) => {
             const manageable = canManageCashBookTransaction(transaction)
             const isDeleting = deletingId === transaction.id
@@ -352,7 +361,43 @@ export function CashBookPage() {
         </section>
       )}
 
-      <div style={{ marginTop: 18 }}>
+      <section className="cash-book-print-only" aria-label="Impressão do Livro caixa">
+        <h2 style={{ margin: '0 0 6px', fontSize: '1.2rem' }}>Livro caixa</h2>
+        <p style={{ margin: '0 0 14px', color: 'var(--color-neutral-600)', fontSize: '0.9rem' }}>
+          Período: {filters.from || '—'} a {filters.to || '—'} · Tipo: {filters.type === 'ALL' ? 'Todos' : TYPE_LABEL[filters.type]} · Origem: {filters.origin === 'ALL' ? 'Todas' : ORIGIN_LABEL[filters.origin]}
+        </p>
+        <table className="cash-book-print-table">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Tipo</th>
+              <th>Descrição</th>
+              <th>Categoria</th>
+              <th>Origem</th>
+              <th>Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {printRows.map((row, index) => (
+              <tr key={`${row.date}-${row.description}-${index}`}>
+                <td>{row.date}</td>
+                <td>{row.type}</td>
+                <td>{row.description}</td>
+                <td>{row.category}</td>
+                <td>{row.origin}</td>
+                <td className="cash-book-print-table__amount">{row.amount}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr><th colSpan={5}>Entradas</th><td>{formatCurrency(totals.income)}</td></tr>
+            <tr><th colSpan={5}>Saídas</th><td>{formatCurrency(totals.expense)}</td></tr>
+            <tr><th colSpan={5}>Saldo do período</th><td>{formatCurrency(totals.balance)}</td></tr>
+          </tfoot>
+        </table>
+      </section>
+
+      <div className="no-print" style={{ marginTop: 18 }}>
         <Link to="/finance" style={{ color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'none' }}>
           ← Voltar ao painel financeiro
         </Link>

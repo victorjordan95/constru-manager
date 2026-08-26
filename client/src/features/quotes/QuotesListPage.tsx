@@ -247,11 +247,13 @@ export function QuotesListPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-2)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Orçamentos</h1>
         {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
-          <Link to="/quotes/new">
-            <button style={{ background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: 'pointer', fontWeight: 600 }}>
-              + Novo Orçamento
-            </button>
-          </Link>
+          <div className="page-actions">
+            <Link to="/quotes/new">
+              <button style={{ background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: 'pointer', fontWeight: 600 }}>
+                + Novo Orçamento
+              </button>
+            </Link>
+          </div>
         )}
       </div>
       <div style={{ display: 'flex', gap: 'var(--space-1)', marginBottom: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>

@@ -4,6 +4,7 @@ import { useFinanceSummary, useUpdateOpeningBalance, usePayInstallment, usePayEx
 import { formatCurrency } from '@/lib/format';
 import { CashFlowChart } from './CashFlowChart';
 import { PageLoading } from '@/components/PageLoading';
+import { PrintButton } from '@/components/PrintButton';
 
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -102,7 +103,10 @@ export function FinanceDashboardPage() {
     <div>
       {/* Header + Month selector */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
-        <h1 style={{ fontSize: '1.5rem' }}>Financeiro</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <h1 style={{ fontSize: '1.5rem' }}>Financeiro</h1>
+          <PrintButton className="page-actions" label="Baixar / imprimir" style={{ padding: '7px 10px', border: '1px solid var(--color-neutral-300)', borderRadius: 6, background: 'var(--color-surface)', color: 'var(--color-primary)', fontWeight: 600 }} />
+        </div>
         <div
           style={{
             display: 'flex',

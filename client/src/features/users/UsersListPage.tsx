@@ -43,9 +43,11 @@ export function UsersListPage() {
       {modal}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Usuários</h1>
-        <Link to="/users/new">
-          <button style={btnPrimary}>+ Novo Usuário</button>
-        </Link>
+        <div className="page-actions">
+          <Link to="/users/new">
+            <button style={btnPrimary}>+ Novo Usuário</button>
+          </Link>
+        </div>
       </div>
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-neutral-300)' }}>
         {users?.length === 0 ? (

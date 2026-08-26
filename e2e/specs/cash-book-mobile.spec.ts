@@ -52,6 +52,9 @@ test.describe('Cash book acceptance', () => {
 
     await page.goto('/cash-book');
     await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Baixar / imprimir' })).toBeVisible();
+    await expect(page.locator('.app-shell__topbar').getByRole('button', { name: 'Baixar / imprimir' })).toHaveCount(0);
+    await expect(page.locator('.app-shell__sidebar').getByRole('button', { name: 'Baixar / imprimir' })).toHaveCount(0);
 
     await page.getByRole('button', { name: '+ Novo lançamento' }).click();
     await fillCashBookForm(page, {
@@ -171,5 +174,8 @@ test.describe('Cash book acceptance', () => {
     await expect(mainContent).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
     await expect(page.getByText('Entradas e saídas consolidadas do financeiro')).toBeVisible();
+    await expect(page.locator('.cash-book-print-table')).toBeVisible();
+    await expect(page.locator('.cash-book-screen-list')).toBeHidden();
+    await expect(page.locator('.cash-book-print-table').getByText(description)).toBeVisible();
   });
 });

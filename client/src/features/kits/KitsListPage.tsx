@@ -53,7 +53,9 @@ export function KitsListPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Kits</h1>
         {user?.role === 'ADMIN' && (
-          <Link to="/kits/new"><button style={btnPrimary}>+ Novo Kit</button></Link>
+          <div className="page-actions">
+            <Link to="/kits/new"><button style={btnPrimary}>+ Novo Kit</button></Link>
+          </div>
         )}
       </div>
       <input

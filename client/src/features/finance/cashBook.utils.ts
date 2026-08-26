@@ -3,6 +3,22 @@ import type {
   CashBookTotals,
   CashBookTransaction,
 } from './cashBook.types'
+import { formatCurrency } from '@/lib/format'
+
+export interface CashBookPrintRow {
+  date: string
+  type: string
+  description: string
+  category: string
+  origin: string
+  amount: string
+}
+
+const PRINT_ORIGIN_LABEL: Record<CashBookTransaction['origin'], string> = {
+  MANUAL: 'Manual',
+  INSTALLMENT: 'Parcela',
+  FIXED_EXPENSE: 'Despesa fixa',
+}
 
 export function buildCashBookQueryString(filters: CashBookFilters): string {
   const params = new URLSearchParams()
@@ -44,6 +60,19 @@ export function canManageCashBookTransaction(
   transaction: CashBookTransaction,
 ): boolean {
   return transaction.editable && transaction.origin === 'MANUAL'
+}
+
+export function getCashBookPrintRows(
+  transactions: CashBookTransaction[],
+): CashBookPrintRow[] {
+  return transactions.map((transaction) => ({
+    date: formatCashBookDate(transaction.date),
+    type: transaction.type === 'INCOME' ? 'Entrada' : 'Saída',
+    description: transaction.description ?? 'Sem descrição',
+    category: transaction.category ?? '—',
+    origin: PRINT_ORIGIN_LABEL[transaction.origin],
+    amount: `${transaction.type === 'INCOME' ? '+' : '-'}${formatCurrency(transaction.amount)}`,
+  }))
 }
 
 export function filterCashBookTransactions(

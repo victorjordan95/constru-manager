@@ -172,6 +172,10 @@ a:focus-visible {
   display: none;
 }
 
+.cash-book-print-only {
+  display: none;
+}
+
 .quote-detail__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
@@ -407,6 +411,7 @@ a:focus-visible {
   }
 
   .no-print,
+  .page-actions,
   .app-shell__topbar,
   .app-shell__sidebar,
   .app-shell__backdrop,
@@ -456,5 +461,109 @@ a:focus-visible {
 
   .app-shell__main tfoot {
     display: table-footer-group;
+  }
+
+  .cash-book-screen-list,
+  .cash-book-summary {
+    display: none !important;
+  }
+
+  .cash-book-print-only {
+    display: block !important;
+  }
+
+  .cash-book-print-table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: fixed;
+    font-size: 0.82rem;
+  }
+
+  .cash-book-print-table thead,
+  .cash-book-print-table tbody,
+  .cash-book-print-table tfoot {
+    display: table-row-group !important;
+  }
+
+  .cash-book-print-table thead {
+    display: table-header-group !important;
+  }
+
+  .cash-book-print-table tr {
+    display: table-row !important;
+    border: 0 !important;
+  }
+
+  .cash-book-print-table th,
+  .cash-book-print-table td {
+    display: table-cell !important;
+    padding: 7px 8px !important;
+    border: 1px solid #cbd5e1 !important;
+    text-align: left !important;
+    vertical-align: top;
+    white-space: normal;
+  }
+
+  .cash-book-print-table th {
+    font-weight: 700;
+    background: #f1f5f9 !important;
+  }
+
+  .cash-book-print-table__amount,
+  .cash-book-print-table td:last-child,
+  .cash-book-print-table tfoot td {
+    text-align: right !important;
+    white-space: nowrap;
+  }
+}
+
+/* ── Sidebar: sticks to the viewport so the footer stays reachable ─────────── */
+.app-shell__sidebar > ul {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (min-width: 768px) {
+  .app-shell__sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow: hidden;
+  }
+}
+
+/* ── Page header actions ───────────────────────────────────────────────────── */
+.page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* On small screens the header actions detach into an extended FAB stack.
+   ponytail: labels kept (extended FAB) instead of icon-only circles — no guessing. */
+@media (max-width: 767px) {
+  .page-actions {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 120;
+    margin: 0;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .page-actions button,
+  .page-actions a > button,
+  button.page-actions {
+    border-radius: 999px !important;
+    padding: 12px 18px !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+    white-space: nowrap;
   }
 }

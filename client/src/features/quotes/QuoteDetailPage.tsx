@@ -3,6 +3,7 @@ import { EditClausesModal } from './EditClausesModal'
 import { Link, useParams, useNavigate } from '@tanstack/react-router'
 import { useQuote, useUpdateStatus, useDuplicateQuote, useShareQuote } from './hooks'
 import { generateQuotePDF } from './QuotePDF'
+import { PrintButton } from '@/components/PrintButton'
 import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
 import { formatCurrency } from '@/lib/format'
 import { useAuthStore } from '@/stores/authStore'
@@ -153,6 +154,7 @@ export function QuoteDetailPage() {
           >
             {STATUS_LABEL[quote.status] ?? quote.status}
           </span>
+          <PrintButton className="page-actions" label="Baixar / imprimir" style={{ marginLeft: 'auto', padding: '6px 10px', border: '1px solid var(--color-neutral-300)', borderRadius: 6, background: 'var(--color-surface)', color: 'var(--color-primary)', fontWeight: 600 }} />
         </div>
         <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', marginTop: 2 }}>
           Criado em {new Date(quote.createdAt).toLocaleDateString('pt-BR')}

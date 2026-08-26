@@ -4,6 +4,7 @@ import {
   calculateCashBookTotals,
   canManageCashBookTransaction,
   formatLocalDateInputValue,
+  getCashBookPrintRows,
 } from './cashBook.utils'
 import type { CashBookFilters, CashBookTransaction } from './cashBook.types'
 
@@ -101,5 +102,29 @@ describe('canManageCashBookTransaction', () => {
         makeTransaction({ origin: 'MANUAL', editable: false }),
       ),
     ).toBe(false)
+  })
+})
+
+describe('getCashBookPrintRows', () => {
+  it('maps the selected transactions to traditional list rows', () => {
+    expect(getCashBookPrintRows([
+      makeTransaction({
+        type: 'EXPENSE',
+        amount: 42500,
+        date: '2026-08-24',
+        origin: 'FIXED_EXPENSE',
+        description: 'Aluguel',
+        category: 'Operacional',
+      }),
+    ])).toEqual([
+      {
+        date: '24/08/2026',
+        type: 'Saída',
+        description: 'Aluguel',
+        category: 'Operacional',
+        origin: 'Despesa fixa',
+        amount: '-R$\u00a0425,00',
+      },
+    ])
   })
 })

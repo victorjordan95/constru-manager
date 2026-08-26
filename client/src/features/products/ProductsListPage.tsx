@@ -59,7 +59,9 @@ export function ProductsListPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <h1 style={{ fontSize: '1.5rem' }}>Produtos</h1>
         {user?.role === 'ADMIN' && (
-          <Link to="/products/new"><button style={btnPrimary}>+ Novo Produto</button></Link>
+          <div className="page-actions">
+            <Link to="/products/new"><button style={btnPrimary}>+ Novo Produto</button></Link>
+          </div>
         )}
       </div>
       <input
