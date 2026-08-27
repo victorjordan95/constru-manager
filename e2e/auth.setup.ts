@@ -28,11 +28,11 @@ for (const user of USERS) {
     // LoginPage uses <label><span>Email</span><input /></label>
     // getByLabel matches the label's text content (including nested spans)
     await page.getByLabel('Email').fill(user.email);
-    await page.getByLabel('Senha').fill(user.password);
+    await page.getByLabel('Senha', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: 'Entrar' }).click();
 
-    // After login, router redirects to '/'
-    await expect(page).toHaveURL('/');
+    // After login, LoginPage navigates to /home
+    await expect(page).toHaveURL('/home');
 
     await page.context().storageState({ path: user.file });
   });

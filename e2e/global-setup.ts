@@ -134,8 +134,11 @@ export default async function globalSetup() {
     }),
   });
   if (!registerRes.ok) {
+    // The seed already creates financeiro@constru.dev; only a different failure matters.
     const body = await registerRes.text();
-    throw new Error(`[e2e] FINANCE user registration failed: ${registerRes.status} ${body}`);
+    if (!body.includes('EMAIL_TAKEN')) {
+      throw new Error(`[e2e] FINANCE user registration failed: ${registerRes.status} ${body}`);
+    }
   }
 
   console.log('[e2e] Setup complete.');

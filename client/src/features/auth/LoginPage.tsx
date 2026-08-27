@@ -118,10 +118,13 @@ export function LoginPage() {
             style={inputStyle}
           />
         </label>
-        <label>
-          <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>Senha</span>
+        {/* The toggle can't live inside the <label>: its own label would leak into
+            the field's accessible name ("Senha Mostrar senha"). */}
+        <div>
+          <label htmlFor="login-password" style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>Senha</label>
           <div style={{ position: 'relative' }}>
             <input
+              id="login-password"
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -145,7 +148,6 @@ export function LoginPage() {
                 display: 'flex',
                 alignItems: 'center',
               }}
-              tabIndex={-1}
               aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
             >
               {showPassword ? (
@@ -161,7 +163,7 @@ export function LoginPage() {
               )}
             </button>
           </div>
-        </label>
+        </div>
         <div style={{ textAlign: 'right' }}>
           <Link
             to="/forgot-password"
