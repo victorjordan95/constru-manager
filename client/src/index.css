@@ -493,16 +493,16 @@ a:focus-visible {
     position: fixed;
     right: 12px;
     z-index: 302;
+    /* No chrome — just the glyph. The 36px box is the tap target, not a shape. */
     width: 36px;
     height: 36px;
+    padding: 0;
     border: none;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.94);
-    color: var(--color-neutral-900);
-    font-size: 1rem;
+    background: none;
+    color: var(--color-neutral-500);
+    font-size: 1.25rem;
     line-height: 1;
     cursor: pointer;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.35);
   }
 
   .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr[data-row-open] {
