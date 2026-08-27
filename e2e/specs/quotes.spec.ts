@@ -21,6 +21,9 @@ test.describe('Orçamentos', () => {
     ).toHaveCount(1);
     await page.getByLabel('Cliente *').selectOption(createdClient.id);
 
+    // Every quote needs at least one named section
+    await page.getByPlaceholder('Nome do serviço').fill('Serviços');
+
     // First item row has: [type select][product select][quantity input]
     // page.locator('select') at indices: 0=Cliente, 1=type (Produto/Kit), 2=product
     const itemTypeSelect = page.locator('select').nth(1);

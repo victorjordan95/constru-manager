@@ -21,16 +21,22 @@ test.describe('Financeiro', () => {
   }) => {
     await page.goto('/finance');
 
-    // The installment from acceptedQuote (dueDate = today) should appear in table
-    // "E2E Quote Client" is the clientName set in the fixture
-    await expect(page.getByText(acceptedQuote.clientName)).toBeVisible();
+    // The installment also shows in the overdue banner, so scope the lookup to
+    // the month table instead of matching the client name page-wide.
+    const monthTable = page
+      .getByRole('heading', { name: 'Parcelas do Mês' })
+      .locator('xpath=following::table[1]');
+    const row = monthTable.locator('tr', { hasText: acceptedQuote.clientName });
+    await expect(row).toBeVisible();
 
-    // Mark the installment as paid
-    const row = page.locator('tr', { hasText: acceptedQuote.clientName });
+    // Mark the installment as paid — the action is behind a confirm dialog
     await row.getByRole('button', { name: 'Marcar como pago' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Marcar como paga' }).click();
 
-    // After invalidation + refetch, status changes to "Pago"
-    await expect(row.getByText('Pago')).toBeVisible({ timeout: 8000 });
+    // The button only renders while the installment is pending, so its absence
+    // is the real proof — "Pago" alone also matches "Marcar como pago".
+    await expect(row.getByRole('button', { name: 'Marcar como pago' })).toHaveCount(0, { timeout: 8000 });
+    await expect(row.getByText('Pago', { exact: true })).toBeVisible();
   });
 
   test('exibe despesa fixa do mês e marca como paga', async ({
@@ -45,7 +51,9 @@ test.describe('Financeiro', () => {
 
     const row = page.locator('tr', { hasText: createdExpense.name });
     await row.getByRole('button', { name: 'Marcar como pago' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Marcar como paga' }).click();
 
-    await expect(row.getByText('Pago')).toBeVisible({ timeout: 8000 });
+    await expect(row.getByRole('button', { name: 'Marcar como pago' })).toHaveCount(0, { timeout: 8000 });
+    await expect(row.getByText('Pago', { exact: true })).toBeVisible();
   });
 });

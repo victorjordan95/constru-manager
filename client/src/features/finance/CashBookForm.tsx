@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { centsToMasked, maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
 import type {
   CashBookTransaction,
@@ -58,6 +58,7 @@ export function CashBookForm({
   onSubmit,
 }: CashBookFormProps) {
   const [form, setForm] = useState<FormState>(() => getInitialFormState(transaction))
+  const titleId = useId()
   const [localError, setLocalError] = useState<string | null>(null)
 
   if (!open) {
@@ -100,10 +101,10 @@ export function CashBookForm({
 
   return (
     <div className="no-print" style={overlayStyle}>
-      <div style={modalStyle}>
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} style={modalStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
+            <h2 id={titleId} style={{ margin: 0, fontSize: '1.1rem' }}>
               {transaction ? 'Editar lançamento' : 'Novo lançamento'}
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--color-neutral-600)' }}>

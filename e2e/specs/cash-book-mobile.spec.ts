@@ -25,14 +25,17 @@ async function fillCashBookForm(
     category: string;
   },
 ) {
-  await page.getByLabel('Tipo').selectOption({ label: type });
-  await page.getByLabel('Valor (R$)').fill(amountDigits);
-  await page.getByLabel('Categoria').fill(category);
-  await page.getByLabel('Descrição').fill(description);
+  // 'Tipo' also labels the filter select on the page behind the modal
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Tipo').selectOption({ label: type });
+  await dialog.getByLabel('Valor (R$)').fill(amountDigits);
+  await dialog.getByLabel('Categoria').fill(category);
+  await dialog.getByLabel('Descrição').fill(description);
 }
 
 async function expectSummaryValue(page: Page, label: string, value: RegExp) {
-  const summaryLabel = page.getByText(label, { exact: true }).first();
+  // The same words appear as <option>s in the filter selects — stay in the cards
+  const summaryLabel = page.locator('.cash-book-summary').getByText(label, { exact: true }).first();
   const card = summaryLabel.locator('xpath=ancestor::div[1]');
   await expect(summaryLabel).toBeVisible();
   await expect(card.locator('p').nth(1)).toHaveText(value);
@@ -47,16 +50,17 @@ async function expectNoHorizontalOverflow(page: Page) {
 test.describe('Cash book acceptance', () => {
   test('cash book CRUD keeps manual rows and totals in sync', async ({ financePage: page }) => {
     const incomeDescription = uniqueLabel('E2E Receita Manual');
-    const updatedIncomeDescription = `${incomeDescription} Editada`;
+    // Must not contain the original text: card lookups match by substring
+    const updatedIncomeDescription = uniqueLabel('E2E Receita Editada');
     const expenseDescription = uniqueLabel('E2E Saída Manual');
 
     await page.goto('/cash-book');
-    await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Livro caixa' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Baixar / imprimir' })).toBeVisible();
     await expect(page.locator('.app-shell__topbar').getByRole('button', { name: 'Baixar / imprimir' })).toHaveCount(0);
     await expect(page.locator('.app-shell__sidebar').getByRole('button', { name: 'Baixar / imprimir' })).toHaveCount(0);
 
-    await page.getByRole('button', { name: '+ Novo lançamento' }).click();
+    await page.locator('.page-actions').getByRole('button', { name: '+ Novo lançamento' }).click();
     await fillCashBookForm(page, {
       type: 'Entrada',
       amountDigits: '100000',
@@ -71,7 +75,7 @@ test.describe('Cash book acceptance', () => {
     await expectSummaryValue(page, 'Entradas', /R\$\s*1\.000,00/);
     await expectSummaryValue(page, 'Saldo do período', /R\$\s*1\.000,00/);
 
-    await page.getByRole('button', { name: '+ Novo lançamento' }).click();
+    await page.locator('.page-actions').getByRole('button', { name: '+ Novo lançamento' }).click();
     await fillCashBookForm(page, {
       type: 'Saída',
       amountDigits: '25000',
@@ -112,7 +116,8 @@ test.describe('Cash book acceptance', () => {
     await page.setViewportSize(MOBILE_VIEWPORT);
     await page.goto('/finance');
 
-    const menuButton = page.getByRole('button', { name: 'Abrir menu' });
+    // Locate by class: the accessible name flips to 'Fechar menu' once it opens
+    const menuButton = page.locator('.hamburger');
     const sidebar = page.locator('.app-shell__sidebar');
 
     await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
@@ -127,11 +132,12 @@ test.describe('Cash book acceptance', () => {
 
     await menuButton.click();
     await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+    await expect(menuButton).toHaveAttribute('aria-label', 'Fechar menu');
     await expect(page.getByRole('link', { name: 'Livro caixa' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Livro caixa' }).click();
     await expect(page).toHaveURL(/\/cash-book$/);
-    await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Livro caixa' })).toBeVisible();
     await expect(page.locator('.hamburger')).toHaveAttribute('aria-expanded', 'false');
     await expectNoHorizontalOverflow(page);
   });
@@ -142,9 +148,9 @@ test.describe('Cash book acceptance', () => {
     const description = uniqueLabel('E2E Impressão Manual');
 
     await page.goto('/cash-book');
-    await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Livro caixa' })).toBeVisible();
 
-    await page.getByRole('button', { name: '+ Novo lançamento' }).click();
+    await page.locator('.page-actions').getByRole('button', { name: '+ Novo lançamento' }).click();
     await fillCashBookForm(page, {
       type: 'Entrada',
       amountDigits: '10000',
@@ -172,7 +178,7 @@ test.describe('Cash book acceptance', () => {
     await expect(editButton).toBeHidden();
     await expect(deleteButton).toBeHidden();
     await expect(mainContent).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Livro caixa' })).toBeVisible();
     await expect(page.getByText('Entradas e saídas consolidadas do financeiro')).toBeVisible();
     await expect(page.locator('.cash-book-print-table')).toBeVisible();
     await expect(page.locator('.cash-book-screen-list')).toBeHidden();

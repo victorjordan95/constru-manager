@@ -20,9 +20,9 @@ async function getAdminToken(): Promise<string> {
   return _adminToken;
 }
 
-async function apiFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
+export async function apiFetch(endpoint: string, options: RequestInit = {}): Promise<Response> {
   const token = await getAdminToken();
-  return fetch(`${SERVER_URL}${endpoint}`, {
+  const res = await fetch(`${SERVER_URL}${endpoint}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -30,6 +30,12 @@ async function apiFetch(endpoint: string, options: RequestInit = {}): Promise<Re
       ...(options.headers ?? {}),
     },
   });
+  // Fail where the request failed: a swallowed error here resurfaces as an
+  // undefined property three steps later, in a fixture that looks unrelated.
+  if (!res.ok) {
+    throw new Error(`[fixture] ${options.method ?? 'GET'} ${endpoint} -> ${res.status} ${await res.text()}`);
+  }
+  return res;
 }
 
 // ─── Fixture types ───────────────────────────────────────────────────────────
@@ -137,8 +143,9 @@ export const test = base.extend<Fixtures>({
       method: 'POST',
       body: JSON.stringify({
         clientId: client.id,
-        items: [{ productId: product.id, quantity: 1 }],
-        laborCost: 0,
+        sections: [
+          { name: 'Serviços', laborCost: 0, items: [{ productId: product.id, quantity: 1 }] },
+        ],
         discount: 0,
       }),
     });

@@ -1,4 +1,4 @@
-import { test, expect } from '../fixtures/index';
+import { apiFetch, test, expect } from '../fixtures/index';
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 
@@ -13,7 +13,8 @@ async function openDrawerAndNavigate(
   linkName: string,
   expectedPath: RegExp,
 ) {
-  const menuButton = page.getByRole('button', { name: 'Abrir menu' });
+  // Locate by class: the accessible name flips to 'Fechar menu' once it opens
+  const menuButton = page.locator('.hamburger');
   await menuButton.click();
   await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('link', { name: linkName })).toBeVisible();
@@ -37,7 +38,8 @@ async function expectCashBookResponsiveCard(
 ) {
   const card = page.locator('article').filter({ hasText: description });
   await expect(card).toHaveCount(1);
-  await expect(card.locator('strong')).toContainText(description);
+  // The card has several <strong>s (date, origin…); the title is the first
+  await expect(card.locator('strong').first()).toContainText(description);
 }
 
 test.describe('Authenticated mobile layout', () => {
@@ -60,12 +62,21 @@ test.describe('Authenticated mobile layout', () => {
     await expectNoHorizontalOverflow(page);
 
     await openDrawerAndNavigate(page, 'Painel', /\/finance$/);
-    await expect(page.getByText(acceptedQuote.clientName)).toBeVisible();
-    await expectResponsiveCells(page, acceptedQuote.clientName);
+    // The installment also appears in the overdue banner, so pin the assertions
+    // to the month table.
+    const monthTable = page
+      .getByRole('heading', { name: 'Parcelas do Mês' })
+      .locator('xpath=following::table[1]');
+    const monthRow = monthTable.locator('tbody tr').filter({ hasText: acceptedQuote.clientName });
+    await expect(monthRow).toHaveCount(1);
+    await expect(monthRow.locator('td[data-label]').first()).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
+    // The cash book only records an installment once it is paid
+    await apiFetch(`/finance/installments/${acceptedQuote.installmentId}/pay`, { method: 'PATCH' });
+
     await openDrawerAndNavigate(page, 'Livro caixa', /\/cash-book$/);
-    await expect(page.getByRole('heading', { name: 'Livro caixa' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Livro caixa' })).toBeVisible();
     await expectCashBookResponsiveCard(page, acceptedQuote.clientName);
     await expectNoHorizontalOverflow(page);
 
