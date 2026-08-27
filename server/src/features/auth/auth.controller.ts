@@ -14,11 +14,25 @@ import {
 import { AuthenticatedRequest } from './auth.types';
 import { sendPasswordResetEmail } from '../../lib/email';
 
-const COOKIE_OPTIONS = {
+// In production the SPA and the API are on different origins, so the refresh
+// cookie is cross-site: SameSite=Strict makes the browser drop it and the user
+// is kicked to /login as soon as the access token expires.
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Deleting the cookie only works when the attributes match the ones it was set
+// with — a cross-site Set-Cookie without SameSite=None; Secure is rejected.
+const COOKIE_ATTRIBUTES = {
   httpOnly: true,
-  sameSite: 'strict' as const,
-  secure: process.env.NODE_ENV === 'production',
+  sameSite: isProduction ? ('none' as const) : ('strict' as const),
+  secure: isProduction,
   path: '/auth',
+};
+
+const COOKIE_OPTIONS = {
+  ...COOKIE_ATTRIBUTES,
+  // Without maxAge this is a session cookie: closing the browser logs the user
+  // out even though the refresh token itself is still valid for days.
+  maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
 const loginSchema = z.object({
@@ -149,7 +163,7 @@ export async function logout(
     if (token) {
       blacklistRefreshToken(token);
     }
-    res.clearCookie('refreshToken', { path: '/auth' });
+    res.clearCookie('refreshToken', COOKIE_ATTRIBUTES);
     res.status(204).send();
   } catch (err) {
     next(err);
