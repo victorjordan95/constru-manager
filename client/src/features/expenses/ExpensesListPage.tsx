@@ -7,6 +7,7 @@ import { useConfirm } from '@/components/useConfirm'
 import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
+import { usePagedList } from '@/components/usePagedList'
 
 const ICON_EXPENSES = 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'
 
@@ -115,7 +116,6 @@ export function ExpensesListPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: 'dueDay', dir: 'asc' })
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
   const [monthFilter, setMonthFilter] = useState<{ month: number; year: number } | null>(null)
   const PAGE_SIZE = 20
 
@@ -183,8 +183,7 @@ export function ExpensesListPage() {
     })
   }, [expenses, sort, search, monthFilter])
 
-  const totalPages = Math.max(1, Math.ceil(filteredExpenses.length / PAGE_SIZE))
-  const displayExpenses = filteredExpenses.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const { visible: displayExpenses, setPage, pager } = usePagedList(filteredExpenses, PAGE_SIZE)
 
   async function handleDelete(id: string, name: string) {
     const ok = await confirm({ title: 'Desativar despesa', message: `Desativar "${name}"?`, confirmLabel: 'Desativar', danger: true })
@@ -307,18 +306,10 @@ export function ExpensesListPage() {
                 )}
               </tbody>
             </table>
-            {totalPages > 1 && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderTop: '1px solid var(--color-neutral-200)', fontSize: '0.85rem', color: 'var(--color-neutral-600)' }}>
+            {filteredExpenses.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px', borderTop: '1px solid var(--color-neutral-200)', fontSize: '0.85rem', color: 'var(--color-neutral-600)' }}>
                 <span>{filteredExpenses.length} resultado{filteredExpenses.length !== 1 ? 's' : ''}</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1} style={btnPage}>‹</button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                    <button key={p} onClick={() => setPage(p)} style={{ ...btnPage, fontWeight: p === page ? 700 : 400, background: p === page ? 'var(--color-primary-bg)' : 'transparent', color: p === page ? 'var(--color-primary)' : 'var(--color-neutral-600)' }}>
-                      {p}
-                    </button>
-                  ))}
-                  <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages} style={btnPage}>›</button>
-                </div>
+                {pager}
               </div>
             )}
           </>
@@ -331,7 +322,6 @@ export function ExpensesListPage() {
 const btnPrimary: React.CSSProperties = { background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }
 const btnEdit: React.CSSProperties = { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-900)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }
 const btnDelete: React.CSSProperties = { background: 'var(--color-danger)', color: '#fff', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }
-const btnPage: React.CSSProperties = { background: 'transparent', border: '1px solid var(--color-neutral-300)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--color-neutral-600)', minWidth: 28 }
 const thStyle: React.CSSProperties = { padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }
 const selectStyle: React.CSSProperties = { padding: '5px 8px', border: '1px solid var(--color-neutral-300)', borderRadius: 4, fontSize: '0.85rem', background: 'var(--color-surface)' }
 const mobileSortWrapStyle: React.CSSProperties = { padding: 12, borderBottom: '1px solid var(--color-neutral-200)' }

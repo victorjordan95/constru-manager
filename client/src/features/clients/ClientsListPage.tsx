@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useClients, useDeleteClient } from './hooks'
 import { useAuthStore } from '@/stores/authStore'
-import { Pagination } from '@/components/Pagination'
+import { usePagedList } from '@/components/usePagedList'
 import { EmptyState } from '@/components/EmptyState'
 import { useConfirm } from '@/components/useConfirm'
 import { useToast } from '@/stores/toastStore'
@@ -21,7 +21,6 @@ export function ClientsListPage() {
   const { confirm, modal } = useConfirm()
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
@@ -33,10 +32,7 @@ export function ClientsListPage() {
     )
   }, [clients, search])
 
-  const paginated = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filtered.slice(start, start + PAGE_SIZE)
-  }, [filtered, page])
+  const { visible: paginated, setPage, pager } = usePagedList(filtered, PAGE_SIZE)
 
   function handleSearch(v: string) { setSearch(v); setPage(1) }
 
@@ -119,7 +115,7 @@ export function ClientsListPage() {
           </tbody>
         </table>
       </div>
-      <Pagination total={filtered.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+      {pager}
     </div>
   )
 }

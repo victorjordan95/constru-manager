@@ -5,6 +5,7 @@ import { formatCurrency } from '@/lib/format';
 import { CashFlowChart } from './CashFlowChart';
 import { PageLoading } from '@/components/PageLoading';
 import { PrintButton } from '@/components/PrintButton';
+import { useConfirm } from '@/components/useConfirm';
 
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -37,6 +38,7 @@ export function FinanceDashboardPage() {
   const payInstallmentMutation = usePayInstallment();
   const payExpenseLogMutation = usePayExpenseLog();
   const { data: overdueData } = useOverdueInstallments();
+  const { confirm, modal } = useConfirm();
 
   function prevMonth() {
     if (month === 1) { setMonth(12); setYear((y) => y - 1); }
@@ -61,6 +63,12 @@ export function FinanceDashboardPage() {
   }
 
   async function handlePayInstallment(id: string) {
+    const ok = await confirm({
+      title: 'Registrar recebimento',
+      message: 'Você deseja mesmo marcar esta parcela como paga?',
+      confirmLabel: 'Marcar como paga',
+    });
+    if (!ok) return;
     setPayingInstallmentId(id);
     try {
       await payInstallmentMutation.mutateAsync(id);
@@ -70,6 +78,12 @@ export function FinanceDashboardPage() {
   }
 
   async function handlePayExpenseLog(id: string) {
+    const ok = await confirm({
+      title: 'Registrar pagamento',
+      message: 'Você deseja mesmo marcar esta despesa como paga?',
+      confirmLabel: 'Marcar como paga',
+    });
+    if (!ok) return;
     setPayingExpenseLogId(id);
     try {
       await payExpenseLogMutation.mutateAsync(id);
@@ -101,6 +115,7 @@ export function FinanceDashboardPage() {
 
   return (
     <div>
+      {modal}
       {/* Header + Month selector */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

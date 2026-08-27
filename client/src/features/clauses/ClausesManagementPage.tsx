@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useClauses, useCreateClause, useUpdateClause, useDeleteClause } from './hooks'
 import { PageLoading } from '@/components/PageLoading'
+import { useConfirm } from '@/components/useConfirm'
 import type { Clause } from './types'
 
 type FormState = { title: string; body: string; order: string }
@@ -14,6 +15,17 @@ export function ClausesManagementPage() {
   const [form, setForm] = useState<FormState>(emptyForm)
   const [editing, setEditing] = useState<Clause | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
+  const { confirm, modal } = useConfirm()
+
+  async function handleDelete(clause: Clause) {
+    const ok = await confirm({
+      title: 'Excluir cláusula',
+      message: `Você deseja mesmo excluir "${clause.title}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: 'Excluir',
+      danger: true,
+    })
+    if (ok) deleteMutation.mutate(clause.id)
+  }
 
   function startEdit(clause: Clause) {
     setEditing(clause)
@@ -51,6 +63,7 @@ export function ClausesManagementPage() {
 
   return (
     <div style={{ maxWidth: 800 }}>
+      {modal}
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Cláusulas</h1>
 
       <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, padding: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
@@ -108,7 +121,7 @@ export function ClausesManagementPage() {
                     Editar
                   </button>
                   <button
-                    onClick={() => { if (confirm(`Excluir cláusula "${clause.title}"?`)) deleteMutation.mutate(clause.id) }}
+                    onClick={() => void handleDelete(clause)}
                     style={{ background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}
                   >
                     Excluir

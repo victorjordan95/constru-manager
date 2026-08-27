@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 
 const MOBILE_QUERY = '(max-width: 767px)'
 const INTERACTIVE = 'a, button, input, select, textarea, label'
+const CLOSE_SIZE = 36
 
 /**
  * Mobile-only: turns a list row into a compact card (title + a couple of summary
@@ -16,6 +17,7 @@ const INTERACTIVE = 'a, button, input, select, textarea, label'
  */
 export function MobileRowSheet() {
   const [row, setRow] = useState<HTMLTableRowElement | null>(null)
+  const [closeTop, setCloseTop] = useState(12)
 
   useEffect(() => {
     function handleClick(event: MouseEvent) {
@@ -68,6 +70,20 @@ export function MobileRowSheet() {
     }
   }, [row])
 
+  // The sheet is bottom-anchored, so its header sits at a content-dependent
+  // offset — measure it instead of guessing, and keep the close button on that line.
+  useEffect(() => {
+    if (!row) return
+    const header = row.querySelector<HTMLElement>('td[data-mobile-title]') ?? row
+    const measure = () => {
+      const rect = header.getBoundingClientRect()
+      setCloseTop(Math.round(rect.top + (rect.height - CLOSE_SIZE) / 2))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [row])
+
   if (!row) return null
 
   return createPortal(
@@ -76,6 +92,7 @@ export function MobileRowSheet() {
       <button
         type="button"
         className="row-sheet__close no-print"
+        style={{ top: closeTop }}
         aria-label="Fechar detalhes"
         onClick={() => setRow(null)}
       >

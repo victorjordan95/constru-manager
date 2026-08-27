@@ -6,6 +6,7 @@ import { logout as apiLogout } from '@/features/auth/api'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
 import { Toaster } from '@/components/Toaster'
 import { MobileRowSheet } from '@/components/MobileRowSheet'
+import { useConfirm } from '@/components/useConfirm'
 
 // ── Inline SVG icons ─────────────────────────────────────────────────────────
 function Icon({ d, size = 16 }: { d: string; size?: number }) {
@@ -95,12 +96,15 @@ export function AppLayout() {
   const location = useLocation()
   const { data: currentOrg } = useCurrentOrganization()
   const [isOpen, setIsOpen] = useState(false)
+  const { confirm, modal: confirmModal } = useConfirm()
 
   /* eslint-disable react-hooks/set-state-in-effect -- close the mobile menu when navigation changes */
   useEffect(() => { setIsOpen(false) }, [location.href])
   /* eslint-enable react-hooks/set-state-in-effect */
 
   async function handleLogout() {
+    const ok = await confirm({ title: 'Sair da conta', message: 'Você deseja mesmo encerrar a sessão?', confirmLabel: 'Sair' })
+    if (!ok) return
     try { await apiLogout() } catch { /* ignore */ }
     queryClient.clear()
     clearAuth()
@@ -112,6 +116,7 @@ export function AppLayout() {
 
   return (
     <div className="app-shell" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', fontFamily: 'var(--font-family)' }}>
+      {confirmModal}
       {/* Mobile topbar */}
       <div className="app-topbar app-shell__topbar no-print">
         <button className="hamburger" onClick={() => setIsOpen((v) => !v)} aria-label={isOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={isOpen}>

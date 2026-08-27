@@ -47,6 +47,19 @@ input, select, textarea {
   font-size: inherit;
 }
 
+/* iOS gives date/time inputs an intrinsic min-width that ignores `width: 100%`,
+   so they spill out of their container. Strip the native chrome sizing. */
+input[type='date'],
+input[type='month'],
+input[type='time'],
+input[type='datetime-local'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
 a {
   color: inherit;
 }
@@ -474,13 +487,14 @@ a:focus-visible {
     z-index: 300;
   }
 
+  /* `top` is set inline by MobileRowSheet so the button lines up with the
+     sheet header, whose offset depends on the sheet's content height. */
   .row-sheet__close {
     position: fixed;
-    top: 12px;
     right: 12px;
     z-index: 302;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border: none;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.94);

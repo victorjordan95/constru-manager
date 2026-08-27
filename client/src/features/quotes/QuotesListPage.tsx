@@ -6,7 +6,7 @@ import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
 import { formatCurrency } from '@/lib/format'
 import { useAuthStore } from '@/stores/authStore'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
-import { Pagination } from '@/components/Pagination'
+import { usePagedList } from '@/components/usePagedList'
 import { EmptyState } from '@/components/EmptyState'
 import { useConfirm } from '@/components/useConfirm'
 import { useToast } from '@/stores/toastStore'
@@ -110,7 +110,6 @@ export function QuotesListPage() {
   const [statusFilter, setStatusFilter] = useState<QuoteStatus | ''>('')
   const [sortKey, setSortKey] = useState<SortKey>('date')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
-  const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [editingNameId, setEditingNameId] = useState<string | null>(null)
   const [editingNameValue, setEditingNameValue] = useState('')
@@ -125,6 +124,12 @@ export function QuotesListPage() {
   const duplicateMutation = useDuplicateQuote()
 
   async function handleDuplicate(id: string) {
+    const ok = await confirm({
+      title: 'Duplicar orçamento',
+      message: 'Você deseja mesmo criar uma cópia deste orçamento?',
+      confirmLabel: 'Duplicar',
+    })
+    if (!ok) return
     const result = await duplicateMutation.mutateAsync(id)
     void navigate({ to: '/quotes/$id', params: { id: result.id } })
   }
@@ -186,10 +191,7 @@ export function QuotesListPage() {
     return list
   }, [quotes, search, statusFilter, dateFrom, dateTo, sortKey, sortDir])
 
-  const paginated = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filtered.slice(start, start + PAGE_SIZE)
-  }, [filtered, page])
+  const { visible: paginated, setPage, pager } = usePagedList(filtered, PAGE_SIZE)
 
   function handleSearch(v: string) { setSearch(v); setPage(1) }
   function handleStatusFilter(v: QuoteStatus | '') { setStatusFilter(v); setPage(1) }
@@ -213,6 +215,25 @@ export function QuotesListPage() {
   function toggleMobileSortDirection() {
     setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'))
     setPage(1)
+  }
+
+  async function handleChangeStatus(
+    id: string,
+    status: 'REJECTED' | 'NO_RESPONSE' | 'EXPIRED',
+    label: string,
+    successMessage: string,
+  ) {
+    const ok = await confirm({
+      title: `Marcar como ${label}`,
+      message: `Você deseja mesmo marcar este orçamento como "${label}"?`,
+      confirmLabel: 'Confirmar',
+      danger: status === 'REJECTED',
+    })
+    if (!ok) return
+    updateStatusMutation.mutate(
+      { id, payload: { status } },
+      { onSuccess: () => toast.info(successMessage), onError: () => toast.error('Erro ao atualizar status.') },
+    )
   }
 
   async function handleDelete(id: string, quoteNumber: number, clientName: string, status: QuoteStatus) {
@@ -405,7 +426,7 @@ export function QuotesListPage() {
           </tbody>
         </table>
       </div>
-      <Pagination total={filtered.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+      {pager}
 
       {stockWarnings.length > 0 && (
         <div style={{ position: 'fixed', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 200, background: 'var(--color-warning-bg)', border: '1px solid var(--color-warning)', borderRadius: 8, padding: 'var(--space-2)', width: 'min(560px, calc(100vw - 24px))', boxShadow: '0 4px 16px rgba(0,0,0,0.15)' }}>
@@ -458,17 +479,17 @@ export function QuotesListPage() {
             )}
             {(mqShowReject || mqShowNoResponse || mqShowExpired) && <div style={menuDivider} />}
             {mqShowReject && (
-              <button disabled={mqMutating} onClick={() => { closeMenu(); updateStatusMutation.mutate({ id: mq.id, payload: { status: 'REJECTED' } }, { onSuccess: () => toast.info('Orçamento recusado.'), onError: () => toast.error('Erro ao atualizar status.') }) }} style={{ ...menuItem, ...menuItemDanger, opacity: mqMutating ? 0.6 : 1 }}>
+              <button disabled={mqMutating} onClick={() => { closeMenu(); void handleChangeStatus(mq.id, 'REJECTED', 'Recusado', 'Orçamento recusado.') }} style={{ ...menuItem, ...menuItemDanger, opacity: mqMutating ? 0.6 : 1 }}>
                 Recusar
               </button>
             )}
             {mqShowNoResponse && (
-              <button disabled={mqMutating} onClick={() => { closeMenu(); updateStatusMutation.mutate({ id: mq.id, payload: { status: 'NO_RESPONSE' } }, { onSuccess: () => toast.info('Marcado como sem retorno.'), onError: () => toast.error('Erro ao atualizar status.') }) }} style={{ ...menuItem, opacity: mqMutating ? 0.6 : 1 }}>
+              <button disabled={mqMutating} onClick={() => { closeMenu(); void handleChangeStatus(mq.id, 'NO_RESPONSE', 'Sem Retorno', 'Marcado como sem retorno.') }} style={{ ...menuItem, opacity: mqMutating ? 0.6 : 1 }}>
                 Sem Retorno
               </button>
             )}
             {mqShowExpired && (
-              <button disabled={mqMutating} onClick={() => { closeMenu(); updateStatusMutation.mutate({ id: mq.id, payload: { status: 'EXPIRED' } }, { onSuccess: () => toast.info('Orçamento marcado como vencido.'), onError: () => toast.error('Erro ao atualizar status.') }) }} style={{ ...menuItem, opacity: mqMutating ? 0.6 : 1 }}>
+              <button disabled={mqMutating} onClick={() => { closeMenu(); void handleChangeStatus(mq.id, 'EXPIRED', 'Vencido', 'Orçamento marcado como vencido.') }} style={{ ...menuItem, opacity: mqMutating ? 0.6 : 1 }}>
                 Marcar como Vencido
               </button>
             )}

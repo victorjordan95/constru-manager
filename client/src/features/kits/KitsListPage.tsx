@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useKits, useDeleteKit } from './hooks'
 import { useAuthStore } from '@/stores/authStore'
 import { formatCurrency } from '@/lib/format'
-import { Pagination } from '@/components/Pagination'
+import { usePagedList } from '@/components/usePagedList'
 import { EmptyState } from '@/components/EmptyState'
 import { useConfirm } from '@/components/useConfirm'
 import { useToast } from '@/stores/toastStore'
@@ -21,17 +21,13 @@ export function KitsListPage() {
   const toast = useToast()
   const { confirm, modal } = useConfirm()
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase()
     return (kits ?? []).filter((k) => k.name.toLowerCase().includes(q))
   }, [kits, search])
 
-  const paginated = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filtered.slice(start, start + PAGE_SIZE)
-  }, [filtered, page])
+  const { visible: paginated, setPage, pager } = usePagedList(filtered, PAGE_SIZE)
 
   function handleSearch(v: string) { setSearch(v); setPage(1) }
 
@@ -111,7 +107,7 @@ export function KitsListPage() {
           </div>
         ))}
       </div>
-      <Pagination total={filtered.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
+      {pager}
     </div>
   )
 }

@@ -14,6 +14,7 @@ import { useCurrentOrganization } from '@/features/organizations/hooks'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
+import { useConfirm } from '@/components/useConfirm'
 
 export function QuoteDetailPage() {
   const params = useParams({ strict: false }) as { id: string }
@@ -30,6 +31,7 @@ export function QuoteDetailPage() {
   const duplicateMutation = useDuplicateQuote()
   const shareMutation = useShareQuote()
   const toast = useToast()
+  const { confirm, modal } = useConfirm()
 
   async function handleDownloadPDF() {
     if (quote?.activeVersion) await generateQuotePDF(quote, currentOrg)
@@ -56,7 +58,23 @@ export function QuoteDetailPage() {
     }
   }
 
+  async function handleChangeStatus(status: 'PENDING_REVIEW' | 'EXPIRED' | 'NO_RESPONSE' | 'REJECTED', label: string) {
+    const ok = await confirm({
+      title: `Marcar como ${label}`,
+      message: `Você deseja mesmo marcar este orçamento como "${label}"?`,
+      confirmLabel: 'Confirmar',
+      danger: status === 'REJECTED',
+    })
+    if (ok) updateStatusMutation.mutate({ id: quote!.id, payload: { status } })
+  }
+
   async function handleDuplicate() {
+    const ok = await confirm({
+      title: 'Duplicar orçamento',
+      message: 'Você deseja mesmo criar uma cópia deste orçamento?',
+      confirmLabel: 'Duplicar',
+    })
+    if (!ok) return
     const result = await duplicateMutation.mutateAsync(quote!.id)
     void navigate({ to: '/quotes/$id', params: { id: result.id } })
   }
@@ -74,6 +92,7 @@ export function QuoteDetailPage() {
 
   return (
     <div style={{ maxWidth: 1080, minWidth: 0 }}>
+      {modal}
       <Breadcrumb items={[{ label: 'Orçamentos', to: '/quotes' }, { label: `#${quote.quoteNumber} — ${quote.name ?? quote.client.name}` }]} />
       {stockWarnings.length > 0 && (
         <div
@@ -168,7 +187,7 @@ export function QuoteDetailPage() {
             {quote.status !== 'PENDING_REVIEW' && (
               <button
                 disabled={updateStatusMutation.isPending}
-                onClick={() => updateStatusMutation.mutate({ id: quote.id, payload: { status: 'PENDING_REVIEW' } })}
+                onClick={() => void handleChangeStatus('PENDING_REVIEW', 'Em Análise')}
                 style={statusBtnStyle('warning')}
               >
                 Em Análise
@@ -177,7 +196,7 @@ export function QuoteDetailPage() {
             {quote.status !== 'EXPIRED' && (
               <button
                 disabled={updateStatusMutation.isPending}
-                onClick={() => updateStatusMutation.mutate({ id: quote.id, payload: { status: 'EXPIRED' } })}
+                onClick={() => void handleChangeStatus('EXPIRED', 'Vencido')}
                 style={statusBtnStyle('expired')}
               >
                 Vencido
@@ -186,7 +205,7 @@ export function QuoteDetailPage() {
             {quote.status !== 'NO_RESPONSE' && (
               <button
                 disabled={updateStatusMutation.isPending}
-                onClick={() => updateStatusMutation.mutate({ id: quote.id, payload: { status: 'NO_RESPONSE' } })}
+                onClick={() => void handleChangeStatus('NO_RESPONSE', 'Sem Retorno')}
                 style={statusBtnStyle('neutral')}
               >
                 Sem Retorno
@@ -195,11 +214,7 @@ export function QuoteDetailPage() {
             {quote.status !== 'REJECTED' && (
               <button
                 disabled={updateStatusMutation.isPending}
-                onClick={() => {
-                  if (confirm('Rejeitar este orçamento?')) {
-                    updateStatusMutation.mutate({ id: quote.id, payload: { status: 'REJECTED' } })
-                  }
-                }}
+                onClick={() => void handleChangeStatus('REJECTED', 'Rejeitado')}
                 style={statusBtnStyle('danger')}
               >
                 Rejeitar
