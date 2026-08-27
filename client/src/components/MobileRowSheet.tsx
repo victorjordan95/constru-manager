@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 const MOBILE_QUERY = '(max-width: 767px)'
@@ -71,8 +71,10 @@ export function MobileRowSheet() {
   }, [row])
 
   // The sheet is bottom-anchored, so its header sits at a content-dependent
-  // offset — measure it instead of guessing, and keep the close button on that line.
-  useEffect(() => {
+  // offset — measure it instead of guessing, and keep the close button on that
+  // line. Layout effect: measuring after paint shows the button in the wrong
+  // spot for a frame.
+  useLayoutEffect(() => {
     if (!row) return
     const header = row.querySelector<HTMLElement>('td[data-mobile-title]') ?? row
     const measure = () => {

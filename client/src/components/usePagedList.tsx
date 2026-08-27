@@ -32,9 +32,13 @@ export function usePagedList<T>(items: T[], pageSize: number) {
     return () => mql.removeEventListener('change', onChange)
   }, [])
 
+  // The list can shrink under us (a filter, a delete, a refetch). Without this
+  // the page number outlives the pages and the user stares at an empty table.
+  const safePage = Math.min(page, Math.max(1, Math.ceil(items.length / pageSize)))
+
   const visible = useMemo(
-    () => sliceForPage(items, page, pageSize, isMobile),
-    [items, page, pageSize, isMobile],
+    () => sliceForPage(items, safePage, pageSize, isMobile),
+    [items, safePage, pageSize, isMobile],
   )
 
   const hasMore = isMobile && visible.length < items.length
@@ -55,8 +59,8 @@ export function usePagedList<T>(items: T[], pageSize: number) {
   const pager = isMobile ? (
     hasMore ? <div ref={sentinelRef} style={{ height: 1 }} aria-hidden /> : null
   ) : (
-    <Pagination total={items.length} page={page} pageSize={pageSize} onPageChange={setPage} />
+    <Pagination total={items.length} page={safePage} pageSize={pageSize} onPageChange={setPage} />
   )
 
-  return { visible, page, setPage, pager }
+  return { visible, page: safePage, setPage, pager }
 }

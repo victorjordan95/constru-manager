@@ -2,7 +2,6 @@ import { test, expect } from '../fixtures/index';
 
 test.describe('Clientes', () => {
   test('cria, edita e exclui um cliente', async ({ adminPage: page }) => {
-    page.on('dialog', (dialog) => dialog.accept());
     // ── CREATE ──────────────────────────────────────────────────────────────
     await page.goto('/clients');
     await page.getByRole('button', { name: '+ Novo Cliente' }).click();
@@ -29,6 +28,7 @@ test.describe('Clientes', () => {
 
     // ── DELETE ───────────────────────────────────────────────────────────────
     await page.getByRole('button', { name: 'Excluir' }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click();
     // After deletion + query invalidation the row disappears
     await expect(page.getByText('E2E Cliente Editado')).not.toBeVisible();
   });

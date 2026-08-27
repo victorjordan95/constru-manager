@@ -97,7 +97,7 @@ test.describe('Cash book acceptance', () => {
 
     await transactionCard(page, updatedIncomeDescription).getByRole('button', { name: 'Excluir' }).click();
     await expect(page.getByRole('heading', { name: 'Excluir lançamento' })).toBeVisible();
-    await page.getByRole('button', { name: 'Excluir' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click();
 
     await expect(transactionCard(page, updatedIncomeDescription)).toHaveCount(0);
     await expect(transactionCard(page, expenseDescription)).toHaveCount(1);

@@ -2,7 +2,6 @@ import { test, expect } from '../fixtures/index';
 
 test.describe('Produtos', () => {
   test('cria, edita e exclui um produto', async ({ adminPage: page }) => {
-    page.on('dialog', (dialog) => dialog.accept());
     // ── CREATE ──────────────────────────────────────────────────────────────
     await page.goto('/products');
     await page.getByRole('button', { name: '+ Novo Produto' }).click();
@@ -34,6 +33,7 @@ test.describe('Produtos', () => {
 
     // ── DELETE ───────────────────────────────────────────────────────────────
     await productRow.getByRole('button', { name: 'Excluir' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click();
     await expect(page.getByText('E2E Produto Teste')).not.toBeVisible();
   });
 });

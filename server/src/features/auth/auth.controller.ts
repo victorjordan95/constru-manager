@@ -13,11 +13,12 @@ import {
 } from './auth.service';
 import { AuthenticatedRequest } from './auth.types';
 import { sendPasswordResetEmail } from '../../lib/email';
+import { env } from '../../config/env';
 
 // In production the SPA and the API are on different origins, so the refresh
 // cookie is cross-site: SameSite=Strict makes the browser drop it and the user
 // is kicked to /login as soon as the access token expires.
-const isProduction = process.env.NODE_ENV === 'production';
+const isProduction = env.NODE_ENV === 'production';
 
 // Deleting the cookie only works when the attributes match the ones it was set
 // with — a cross-site Set-Cookie without SameSite=None; Secure is rejected.
@@ -31,7 +32,9 @@ const COOKIE_ATTRIBUTES = {
 const COOKIE_OPTIONS = {
   ...COOKIE_ATTRIBUTES,
   // Without maxAge this is a session cookie: closing the browser logs the user
-  // out even though the refresh token itself is still valid for days.
+  // out even though the refresh token itself is still valid. Mirrors the
+  // default JWT_REFRESH_EXPIRES_IN (7d) — a mismatch only costs an extra login,
+  // since the token inside is what actually decides validity.
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
