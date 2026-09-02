@@ -25,6 +25,26 @@ describe('envSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('accepts the complete non-secret test environment contract', () => {
+    const result = envSchema.safeParse({
+      ...validEnv,
+      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/constru_manager_test',
+      JWT_ACCESS_SECRET: 'test-access-secret-padding-padding-padding',
+      JWT_REFRESH_SECRET: 'test-refresh-secret-padding-padding-padding',
+      CLOUDINARY_CLOUD_NAME: 'test-cloud',
+      CLOUDINARY_API_KEY: 'test-api-key',
+      CLOUDINARY_API_SECRET: 'test-api-secret',
+      STRIPE_SECRET_KEY: 'sk_test_fake_key',
+      STRIPE_PRICE_ID: 'price_test_fake',
+      STRIPE_WEBHOOK_SECRET: 'whsec_test_secret_padding_padding_padding',
+      FRONTEND_URL: 'http://localhost:5173',
+      GMAIL_USER: 'test@example.com',
+      GMAIL_APP_PASSWORD: 'test-app-password',
+    });
+
+    expect(result.success).toBe(true);
+  });
+
   it('rejects when DATABASE_URL is missing', () => {
     const { DATABASE_URL: _, ...rest } = validEnv;
     const result = envSchema.safeParse(rest);

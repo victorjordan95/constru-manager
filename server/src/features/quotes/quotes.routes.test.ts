@@ -12,6 +12,7 @@ let productId: string
 let kitId: string
 let testOrgId: string
 const createdQuoteIds: string[] = []
+let setupCompleted = false
 
 type QuoteItemBody = { productId?: string; kitId?: string; quantity: number }
 
@@ -87,17 +88,25 @@ beforeAll(async () => {
     },
   })
   kitId = kit.id
+  setupCompleted = true
 })
 
 afterAll(async () => {
-  if (createdQuoteIds.length > 0) {
+  if (!setupCompleted) {
+    await prisma.$disconnect()
+    return
+  }
+
+  const quoteIds = createdQuoteIds.filter((id): id is string => Boolean(id))
+
+  if (quoteIds.length > 0) {
     await prisma.quote.updateMany({
-      where: { id: { in: createdQuoteIds } },
+      where: { id: { in: quoteIds } },
       data: { activeVersionId: null },
     })
     const saleIds = (
       await prisma.sale.findMany({
-        where: { quoteId: { in: createdQuoteIds } },
+        where: { quoteId: { in: quoteIds } },
         select: { id: true },
       })
     ).map((s) => s.id)
@@ -105,14 +114,14 @@ afterAll(async () => {
     await prisma.sale.deleteMany({ where: { id: { in: saleIds } } })
     const versionIds = (
       await prisma.quoteVersion.findMany({
-        where: { quoteId: { in: createdQuoteIds } },
+        where: { quoteId: { in: quoteIds } },
         select: { id: true },
       })
     ).map((v) => v.id)
     await prisma.quoteItem.deleteMany({ where: { quoteVersionId: { in: versionIds } } })
     await prisma.quoteSection.deleteMany({ where: { quoteVersionId: { in: versionIds } } })
     await prisma.quoteVersion.deleteMany({ where: { id: { in: versionIds } } })
-    await prisma.quote.deleteMany({ where: { id: { in: createdQuoteIds } } })
+    await prisma.quote.deleteMany({ where: { id: { in: quoteIds } } })
   }
   await prisma.kitItem.deleteMany({ where: { kitId } })
   await prisma.kit.delete({ where: { id: kitId } })

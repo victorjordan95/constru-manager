@@ -71,7 +71,7 @@ Criar `server/.env.test.example` com o contrato completo exigido pelo schema:
 DATABASE_URL=postgresql://postgres:postgres@localhost:5433/constru_manager_test
 JWT_ACCESS_SECRET=test-access-secret-padding-padding-padding
 JWT_REFRESH_SECRET=test-refresh-secret-padding-padding-padding
-JWT_ACCESS_EXPIRES_IN=15m
+JWT_ACCESS_EXPIRES_IN=4h
 JWT_REFRESH_EXPIRES_IN=7d
 CORS_ORIGIN=http://localhost:5173
 NODE_ENV=test
@@ -130,7 +130,7 @@ it('accepts the complete non-secret test environment contract', () => {
     DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/constru_manager_test',
     JWT_ACCESS_SECRET: 'test-access-secret-padding-padding-padding',
     JWT_REFRESH_SECRET: 'test-refresh-secret-padding-padding-padding',
-    JWT_ACCESS_EXPIRES_IN: '15m',
+      JWT_ACCESS_EXPIRES_IN: '4h',
     JWT_REFRESH_EXPIRES_IN: '7d',
     CORS_ORIGIN: 'http://localhost:5173',
     NODE_ENV: 'test',
@@ -167,7 +167,7 @@ config({ path: '.env.test' })
 process.env.DATABASE_URL ??= 'postgresql://postgres:postgres@localhost:5433/constru_manager_test'
 process.env.JWT_ACCESS_SECRET ??= 'test-access-secret-padding-padding-padding'
 process.env.JWT_REFRESH_SECRET ??= 'test-refresh-secret-padding-padding-padding'
-process.env.JWT_ACCESS_EXPIRES_IN ??= '15m'
+process.env.JWT_ACCESS_EXPIRES_IN ??= '4h'
 process.env.JWT_REFRESH_EXPIRES_IN ??= '7d'
 process.env.CORS_ORIGIN ??= 'http://localhost:5173'
 process.env.NODE_ENV ??= 'test'
@@ -299,7 +299,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/constru_manager_test
       JWT_ACCESS_SECRET: test-access-secret-padding-padding-padding
       JWT_REFRESH_SECRET: test-refresh-secret-padding-padding-padding
-      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_ACCESS_EXPIRES_IN: 4h
       JWT_REFRESH_EXPIRES_IN: 7d
       CORS_ORIGIN: http://localhost:5173
       NODE_ENV: test
