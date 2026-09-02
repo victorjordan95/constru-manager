@@ -7,11 +7,13 @@
 
 | Área | Comando | Resultado | Evidência |
 |---|---|---|---|
-| Cliente | `npm run test` | 26 testes aprovados na baseline inicial | Vitest, 5 arquivos |
+| Cliente | `npm run test` | 26 testes aprovados | Vitest, 5 arquivos |
 | Cliente | `npm run lint` | aprovado | código de saída 0 |
-| Cliente | `npm run build` | aprovado | Vite concluiu; warning de chunk acima de 500 kB |
-| Servidor | `npm run build` | aprovado | `tsc` concluiu |
-| Servidor | `npm test -- --runInBand` | bloqueado na baseline por PostgreSQL ausente em `localhost:5432` | a causa primária foi conexão; o teardown de quotes gerava erro secundário com IDs indefinidos |
+| Cliente | `npm run build` | aprovado | Vite concluiu; warning de chunk acima de 500 kB e aviso `configLoader: 'native'` |
+| Servidor | `npx prisma generate` | aprovado após workaround local temporário de certificado | Prisma Client v6.19.3 gerado |
+| Servidor | `npx prisma validate` | aprovado com `DATABASE_URL` explícita | schema Prisma válido |
+| Servidor | `npm run build` | aprovado | `tsc` concluiu após geração do Prisma Client |
+| Servidor | `npm test -- --runInBand` | 10 suites aprovadas e 10 bloqueadas | 50 testes passaram; 170 dependem de PostgreSQL em `localhost:5433` |
 | Servidor | testes de contrato/auth | aprovado | 15 testes após setup determinístico |
 | E2E | `npx tsc -p e2e/tsconfig.json --noEmit` | aprovado | TypeScript E2E |
 | E2E | `npm run e2e` | bloqueado antes das specs | Docker Desktop indisponível; preflight agora informa o comando de recuperação |
@@ -23,7 +25,7 @@
 - Criado `server/.env.test.example` com placeholders não sensíveis.
 - Jest prioriza `.env.test`, mantém access token de teste em 4 horas e fornece defaults para o schema completo.
 - Teardown de `quotes.routes.test.ts` não executa deleções quando o setup de banco falha e filtra IDs antes de queries `IN`.
-- CI criada em `.github/workflows/ci.yml` com PostgreSQL efêmero para o servidor e job E2E separado.
+- CI criada em `.github/workflows/ci.yml` com geração explícita do Prisma Client, PostgreSQL efêmero para o servidor e job E2E separado.
 - E2E valida Docker antes de iniciar Compose e passa variáveis fake exigidas pelo servidor.
 - Artefatos `*.tsbuildinfo`, `test-results`, `playwright-report`, `blob-report` e `.env.test` foram adicionados ao ignore; `test-results/.last-run.json` foi removido do controle de versão.
 
@@ -31,6 +33,7 @@
 
 1. Para concluir Jest de integração local, iniciar um PostgreSQL de teste compatível com a URL documentada em `localhost:5433`, ou executar o job `server` da CI.
 2. Para executar Playwright localmente, iniciar Docker Desktop antes de `npm run e2e`.
+3. Neste host, o download do engine Prisma falhou por certificado durante o primeiro `prisma generate`; o client foi gerado apenas com um workaround temporário local. A CI chama `prisma generate` explicitamente e não desabilita TLS.
 
 Esses bloqueios impedem declarar a suíte completa verde localmente, mas não representam falha funcional confirmada do produto.
 
@@ -49,6 +52,7 @@ Esses bloqueios impedem declarar a suíte completa verde localmente, mas não re
 - `f198a33` — CI cliente/servidor;
 - `ee61a00` — preflight E2E;
 - `e1fa1e5` — higiene de artefatos.
+- `7d50182` — geração explícita do Prisma Client na CI e no plano.
 
 ## Decisão
 
