@@ -1,5 +1,54 @@
 # Guia de Uso — Constru Manager
 
+## Setup reproduzível
+
+O projeto usa Node.js 22+, npm e PostgreSQL. Para executar a aplicação com o banco de desenvolvimento, copie `server/.env.example` para `server/.env`, preencha os valores necessários e execute:
+
+```powershell
+Push-Location server
+npm ci
+npx prisma generate
+npx prisma migrate deploy
+npx prisma db seed
+Pop-Location
+Push-Location client
+npm ci
+Pop-Location
+```
+
+Para os testes de integração, o banco isolado usa a porta `5433`. Com o Docker Desktop iniciado:
+
+```powershell
+docker compose -f e2e/docker-compose.test.yml up -d
+Push-Location server
+Copy-Item .env.test.example .env.test
+$env:DATABASE_URL = 'postgresql://postgres:postgres@localhost:5433/constru_manager_test'
+npx prisma migrate deploy
+Remove-Item Env:DATABASE_URL
+npm test -- --runInBand
+Pop-Location
+```
+
+O arquivo `server/.env.test` contém somente valores de teste e não deve receber credenciais reais.
+
+## Verificações locais
+
+```powershell
+Push-Location client
+npm run lint
+npm run test
+npm run build
+Pop-Location
+Push-Location server
+npm run build
+npm test -- --runInBand
+Pop-Location
+npx tsc -p e2e/tsconfig.json --noEmit
+npm run e2e
+```
+
+`npm run e2e` inicia um servidor Vite, um servidor Express e o PostgreSQL de teste via Docker Compose. O Docker Desktop precisa estar rodando antes do comando.
+
 ## Iniciando a aplicação
 
 **Backend** (porta 3000):
