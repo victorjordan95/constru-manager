@@ -320,6 +320,7 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      - run: npx prisma generate
       - run: npx prisma migrate deploy
       - run: npm run build
       - run: npm test -- --runInBand
@@ -337,7 +338,7 @@ Run from repository root:
 
 ```powershell
 Push-Location client; npm ci; npm run lint; npm run test; npm run build; Pop-Location
-Push-Location server; npm ci; npx prisma migrate deploy; npm run build; npm test -- --runInBand; Pop-Location
+Push-Location server; npm ci; npx prisma generate; npx prisma migrate deploy; npm run build; npm test -- --runInBand; Pop-Location
 ```
 
 Expected: cliente passa completamente; servidor passa quando `DATABASE_URL` aponta para um PostgreSQL de teste migrado. Sem banco, a falha deve ser a conexão, não erro de importação ou segredo ausente.
@@ -580,7 +581,7 @@ Run from repository root with Docker Desktop running and PostgreSQL de teste dis
 ```powershell
 docker compose -f e2e/docker-compose.test.yml up -d
 Push-Location client; npm run lint; npm run test; npm run build; Pop-Location
-Push-Location server; npx prisma validate; npx prisma migrate deploy; npm run build; npm test -- --runInBand; Pop-Location
+Push-Location server; npx prisma generate; npx prisma validate; npx prisma migrate deploy; npm run build; npm test -- --runInBand; Pop-Location
 npx tsc -p e2e/tsconfig.json --noEmit
 npm run e2e
 git diff --check
