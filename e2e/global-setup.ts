@@ -16,7 +16,26 @@ const testEnv = {
   JWT_REFRESH_EXPIRES_IN: '7d',
   CORS_ORIGIN: 'http://localhost:5173',
   NODE_ENV: 'test',
+  CLOUDINARY_CLOUD_NAME: 'e2e-test-cloud',
+  CLOUDINARY_API_KEY: 'e2e-test-api-key',
+  CLOUDINARY_API_SECRET: 'e2e-test-api-secret',
+  STRIPE_SECRET_KEY: 'sk_test_e2e_fake_key',
+  STRIPE_PRICE_ID: 'price_test_e2e_fake',
+  STRIPE_WEBHOOK_SECRET: 'whsec_test_e2e_secret_padding_padding_padding',
+  FRONTEND_URL: 'http://localhost:5173',
+  GMAIL_USER: 'e2e@example.com',
+  GMAIL_APP_PASSWORD: 'e2e-test-password',
 };
+
+function assertDockerAvailable(): void {
+  try {
+    execSync('docker info', { stdio: 'ignore' });
+  } catch {
+    throw new Error(
+      '[e2e] Docker Desktop is not available. Start Docker Desktop and rerun: npm run e2e',
+    );
+  }
+}
 
 async function waitForPort(port: number, maxMs = 30_000): Promise<void> {
   const start = Date.now();
@@ -52,6 +71,8 @@ async function waitForServer(url: string, maxMs = 30_000): Promise<void> {
 }
 
 export default async function globalSetup() {
+  assertDockerAvailable();
+
   // 1. Start Postgres container
   console.log('[e2e] Starting test Postgres...');
   execSync('docker compose -f e2e/docker-compose.test.yml up -d', {
