@@ -92,7 +92,7 @@ export async function updateKit(id: string, organizationId: string, data: Update
 
 export async function softDeleteKit(id: string, organizationId: string): Promise<boolean> {
   try {
-    await prisma.kit.update({ where: { id, organizationId }, data: { isActive: false } });
+    await prisma.kit.update({ where: { id, organizationId, isActive: true }, data: { isActive: false } });
     return true;
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') return false;

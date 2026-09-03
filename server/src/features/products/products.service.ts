@@ -31,7 +31,7 @@ export function createProduct(data: CreateProductInput & { organizationId: strin
 }
 
 export async function updateProduct(id: string, organizationId: string, data: UpdateProductInput) {
-  const current = await prisma.product.findFirst({ where: { id, organizationId } });
+  const current = await prisma.product.findFirst({ where: { id, organizationId, isActive: true } });
   if (!current) return null;
 
   const basePrice = data.basePrice ?? current.basePrice;
@@ -39,7 +39,7 @@ export async function updateProduct(id: string, organizationId: string, data: Up
   const finalPrice = computeFinalPrice(basePrice, markupPercent);
 
   try {
-    return await prisma.product.update({ where: { id, organizationId }, data: { ...data, markupPercent, finalPrice } });
+    return await prisma.product.update({ where: { id, organizationId, isActive: true }, data: { ...data, markupPercent, finalPrice } });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') return null;
     throw err;

@@ -19,7 +19,7 @@ export function createClient(data: CreateClientInput & { organizationId: string 
 
 export async function updateClient(id: string, organizationId: string, data: UpdateClientInput) {
   try {
-    return await prisma.client.update({ where: { id, organizationId }, data });
+    return await prisma.client.update({ where: { id, organizationId, isActive: true }, data });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') return null;
     throw err;

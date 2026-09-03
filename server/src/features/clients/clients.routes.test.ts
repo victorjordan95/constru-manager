@@ -104,6 +104,15 @@ describe('POST /clients', () => {
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
 
+  it('returns 400 VALIDATION_ERROR for a whitespace-only name', async () => {
+    const res = await request(app)
+      .post('/clients')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: '   ', taxId: `${UNIQUE}-spaces` });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+
   it('returns 409 DUPLICATE_TAX_ID on duplicate taxId', async () => {
     await request(app)
       .post('/clients')
@@ -178,6 +187,38 @@ describe('PUT /clients/:id', () => {
       .put('/clients/nonexistent-xyz')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'X' });
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('NOT_FOUND');
+  });
+
+  it('returns 409 DUPLICATE_TAX_ID when changing to another client taxId', async () => {
+    const first = await prisma.client.create({
+      data: { name: 'First tax owner', taxId: `${UNIQUE}-update-dupe`, organizationId: testOrgId },
+    });
+    const second = await prisma.client.create({
+      data: { name: 'Second tax owner', taxId: `${UNIQUE}-update-target`, organizationId: testOrgId },
+    });
+
+    const res = await request(app)
+      .put(`/clients/${second.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ taxId: first.taxId });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('DUPLICATE_TAX_ID');
+  });
+
+  it('returns 404 when updating an archived client', async () => {
+    const client = await prisma.client.create({
+      data: { name: 'Archived client', taxId: `${UNIQUE}-archived`, organizationId: testOrgId },
+    });
+    await request(app)
+      .delete(`/clients/${client.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    const res = await request(app)
+      .put(`/clients/${client.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Should remain archived' });
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('NOT_FOUND');
   });

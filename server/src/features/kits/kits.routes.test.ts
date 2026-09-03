@@ -120,6 +120,15 @@ describe('POST /kits', () => {
     expect(res.body.code).toBe('INVALID_PRODUCT');
   });
 
+  it('returns 400 VALIDATION_ERROR for a whitespace-only name', async () => {
+    const res = await request(app)
+      .post('/kits')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: '   ', items: [{ productId: productAId, quantity: 1 }] });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+
   it('returns 400 VALIDATION_ERROR when items is empty array', async () => {
     const res = await request(app)
       .post('/kits')
@@ -180,6 +189,27 @@ describe('PUT /kits/:id', () => {
       .put('/kits/nonexistent-xyz')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'X' });
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('NOT_FOUND');
+  });
+
+  it('returns 404 when updating an archived kit', async () => {
+    const kit = await prisma.kit.create({
+      data: {
+        name: `${UNIQUE} Archived`,
+        totalPrice: 100,
+        organizationId: testOrgId,
+        items: { create: [{ productId: productAId, quantity: 1 }] },
+      },
+    });
+    await request(app)
+      .delete(`/kits/${kit.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    const res = await request(app)
+      .put(`/kits/${kit.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: `${UNIQUE} Should remain archived` });
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('NOT_FOUND');
   });

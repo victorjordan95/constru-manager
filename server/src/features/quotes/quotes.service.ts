@@ -28,6 +28,10 @@ export function computeVersionTotals(
   return { subtotal, total: subtotal + laborCost - discount }
 }
 
+function hasFinalDecision(status: string): boolean {
+  return status === 'ACCEPTED' || status === 'CLIENT_ACCEPTED'
+}
+
 // ─── Shared Prisma includes ────────────────────────────────────────────────────
 
 const quoteItemInclude = {
@@ -163,6 +167,7 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
   )
   const versionSubtotal = sectionSubtotals.reduce((s, t) => s + t, 0)
   const versionTotal = versionSubtotal - (data.discount ?? 0)
+  if ((data.discount ?? 0) > versionSubtotal) return { error: 'INVALID_DISCOUNT' as const }
 
   const result = await prisma.$transaction(async (tx) => {
     const selectedClauseIds = [...new Set(data.selectedClauseIds)]
@@ -265,6 +270,7 @@ export async function listQuotes(organizationId: string) {
 export async function updateQuoteName(id: string, organizationId: string, data: UpdateQuoteNameInput) {
   const quote = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
   if (!quote) return { error: 'NOT_FOUND' as const }
+  if (hasFinalDecision(quote.status)) return { error: 'QUOTE_IMMUTABLE' as const }
   const updated = await prisma.quote.update({
     where: { id, organizationId },
     data: { name: data.name },
@@ -288,6 +294,7 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
     include: { versions: { select: { version: true }, orderBy: { version: 'desc' } } },
   })
   if (!existing) return { error: 'NOT_FOUND' as const }
+  if (hasFinalDecision(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
 
   const nextVersionNum = (existing.versions[0]?.version ?? 0) + 1
 
@@ -310,6 +317,7 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
     )
     const versionSubtotal = sectionSubtotals.reduce((s, t) => s + t, 0)
     const versionTotal = versionSubtotal - data.discount
+    if (data.discount > versionSubtotal) return { error: 'INVALID_DISCOUNT' as const }
 
     const quote = await prisma.$transaction(async (tx) => {
       const version = await tx.quoteVersion.create({
@@ -362,6 +370,7 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
     data.laborCost,
     data.discount,
   )
+  if (data.discount > subtotal + data.laborCost) return { error: 'INVALID_DISCOUNT' as const }
 
   const quote = await prisma.$transaction(async (tx) => {
     const version = await tx.quoteVersion.create({
@@ -388,6 +397,7 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
 export async function updateStatus(id: string, organizationId: string, data: UpdateStatusInput) {
   const existing = await prisma.quote.findFirst({ where: { id, organizationId } })
   if (!existing) return { error: 'NOT_FOUND' as const }
+  if (hasFinalDecision(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
 
   const quote = await prisma.quote.update({
     where: { id, organizationId },
@@ -400,6 +410,7 @@ export async function updateStatus(id: string, organizationId: string, data: Upd
 export async function updateClauses(id: string, organizationId: string, data: UpdateClausesInput) {
   const existing = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
   if (!existing) return { error: 'NOT_FOUND' as const }
+  if (hasFinalDecision(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
 
   const result = await prisma.$transaction(async (tx) => {
     const clauseIds = [...new Set(data.clauseIds)]
@@ -476,6 +487,7 @@ export async function duplicateQuote(id: string, organizationId: string) {
         clientId: quote.clientId,
         organizationId,
         quoteNumber,
+        name: quote.name,
         serviceType: quote.serviceType,
         cashDiscountPercent: quote.cashDiscountPercent,
         maxInstallments: quote.maxInstallments,

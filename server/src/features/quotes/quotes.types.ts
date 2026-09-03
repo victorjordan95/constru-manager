@@ -11,7 +11,7 @@ export const quoteItemInputSchema = z
   })
 
 export const sectionInputSchema = z.object({
-  name: z.string().min(1, 'Section name is required'),
+  name: z.string().trim().min(1, 'Section name is required'),
   laborCost: z.number().int().min(0).default(0),
   items: z.array(quoteItemInputSchema).min(1, 'Section must have at least one item'),
 })
@@ -21,7 +21,7 @@ export const updateQuoteNameSchema = z.object({
 })
 
 export const createQuoteSchema = z.object({
-  name: z.string().max(120).optional(),
+  name: z.string().trim().min(1).max(120).optional(),
   clientId: z.string().min(1, 'clientId is required'),
   sections: z.array(sectionInputSchema).min(1, 'Quote must have at least one section'),
   discount: z.number().int().min(0).default(0),

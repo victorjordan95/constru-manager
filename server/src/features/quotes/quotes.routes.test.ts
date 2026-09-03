@@ -182,6 +182,24 @@ describe('POST /quotes', () => {
     expect(res.body.code).toBe('INVALID_ITEM')
   })
 
+  it('returns 400 INVALID_DISCOUNT instead of persisting a negative total', async () => {
+    const res = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }], { discount: 12001 }))
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('INVALID_DISCOUNT')
+  })
+
+  it('returns 400 VALIDATION_ERROR for a whitespace-only quote name', async () => {
+    const res = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }], { name: '   ' }))
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('VALIDATION_ERROR')
+  })
+
   it('returns 400 VALIDATION_ERROR when items is empty', async () => {
     const res = await request(app)
       .post('/quotes')
@@ -359,6 +377,27 @@ describe('POST /quotes/:id/versions', () => {
     expect(res.body.code).toBe('NOT_FOUND')
   })
 
+  it('rejects a new version after a final decision', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }]))
+    const immutableQuoteId = createRes.body.id
+    createdQuoteIds.push(immutableQuoteId)
+
+    await prisma.quote.update({
+      where: { id: immutableQuoteId },
+      data: { status: 'ACCEPTED' },
+    })
+
+    const res = await request(app)
+      .post(`/quotes/${immutableQuoteId}/versions`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ items: [{ productId, quantity: 1 }] })
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('QUOTE_IMMUTABLE')
+  })
+
   it('returns 401 without token', async () => {
     const res = await request(app)
       .post(`/quotes/${quoteId}/versions`)
@@ -498,6 +537,31 @@ describe('POST /quotes/:id/accept', () => {
       .send({ paymentType: 'LUMP_SUM' })
     expect(res.status).toBe(400)
     expect(res.body.code).toBe('ALREADY_ACCEPTED')
+  })
+
+  it('does not allow a new version after acceptance', async () => {
+    const res = await request(app)
+      .post(`/quotes/${lumpSumQuoteId}/versions`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ items: [{ productId, quantity: 1 }] })
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('QUOTE_IMMUTABLE')
+  })
+
+  it('does not allow editing name or clauses after acceptance', async () => {
+    const nameRes = await request(app)
+      .patch(`/quotes/${lumpSumQuoteId}/name`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: 'Should remain immutable' })
+    expect(nameRes.status).toBe(409)
+    expect(nameRes.body.code).toBe('QUOTE_IMMUTABLE')
+
+    const clausesRes = await request(app)
+      .put(`/quotes/${lumpSumQuoteId}/clauses`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ clauseIds: [], customClausesText: 'Should remain immutable' })
+    expect(clausesRes.status).toBe(409)
+    expect(clausesRes.body.code).toBe('QUOTE_IMMUTABLE')
   })
 
   it('returns 400 NO_ACTIVE_VERSION when activeVersionId is null', async () => {
@@ -704,6 +768,33 @@ describe('POST /:id/share', () => {
       .post(`/quotes/${sharedQuoteId}/share`)
       .set('Authorization', `Bearer ${adminToken}`)
     expect(res1.body.publicToken).toBe(res2.body.publicToken)
+  })
+})
+
+// ─── POST /quotes/:id/duplicate ─────────────────────────────────────────────
+
+describe('POST /quotes/:id/duplicate', () => {
+  it('preserves the source name while creating an independent quote', async () => {
+    const source = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }], { name: 'Named source quote' }))
+    const sourceId = source.body.id
+    createdQuoteIds.push(sourceId)
+
+    const duplicate = await request(app)
+      .post(`/quotes/${sourceId}/duplicate`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(duplicate.status).toBe(201)
+    createdQuoteIds.push(duplicate.body.id)
+
+    const copy = await request(app)
+      .get(`/quotes/${duplicate.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    expect(copy.status).toBe(200)
+    expect(copy.body.name).toBe('Named source quote')
+    expect(copy.body.id).not.toBe(sourceId)
+    expect(copy.body.status).toBe('PENDING_REVIEW')
   })
 })
 

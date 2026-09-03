@@ -49,7 +49,13 @@ export async function handleUpdateClient(req: Request, res: Response, next: Next
     const client = await updateClient(req.params.id as string, organizationId!, parsed.data);
     if (!client) { res.status(404).json({ error: 'Client not found', code: 'NOT_FOUND' }); return; }
     res.json(client);
-  } catch (err) { next(err); }
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      res.status(409).json({ error: 'Tax ID already in use', code: 'DUPLICATE_TAX_ID' });
+      return;
+    }
+    next(err);
+  }
 }
 
 export async function handleDeleteClient(req: Request, res: Response, next: NextFunction): Promise<void> {

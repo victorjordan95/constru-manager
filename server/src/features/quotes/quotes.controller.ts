@@ -57,7 +57,7 @@ export async function handleAddVersion(req: Request, res: Response, next: NextFu
     const result = await addVersion(req.params.id as string, organizationId!, parsed.data)
     if ('error' in result) {
       const code = result.error
-      const status = code === 'NOT_FOUND' ? 404 : 400
+      const status = code === 'NOT_FOUND' ? 404 : code === 'QUOTE_IMMUTABLE' ? 409 : 400
       res.status(status).json({ error: code, code }); return
     }
     res.json(result.quote)
@@ -70,7 +70,11 @@ export async function handleUpdateStatus(req: Request, res: Response, next: Next
     const parsed = updateStatusSchema.safeParse(req.body)
     if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
     const result = await updateStatus(req.params.id as string, organizationId!, parsed.data)
-    if ('error' in result) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
+    if ('error' in result) {
+      const status = result.error === 'NOT_FOUND' ? 404 : 409
+      res.status(status).json({ error: result.error, code: result.error });
+      return
+    }
     res.json(result.quote)
   } catch (err) { next(err) }
 }
@@ -117,7 +121,11 @@ export async function handleUpdateQuoteName(req: Request, res: Response, next: N
     const parsed = updateQuoteNameSchema.safeParse(req.body)
     if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
     const result = await updateQuoteName(req.params.id as string, organizationId!, parsed.data)
-    if ('error' in result) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
+    if ('error' in result) {
+      const status = result.error === 'NOT_FOUND' ? 404 : 409
+      res.status(status).json({ error: result.error, code: result.error });
+      return
+    }
     res.json(result.quote)
   } catch (err) { next(err) }
 }
@@ -129,7 +137,7 @@ export async function handleUpdateQuoteClauses(req: Request, res: Response, next
     if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
     const result = await updateClauses(req.params.id as string, organizationId!, parsed.data)
     if ('error' in result) {
-      const status = result.error === 'NOT_FOUND' ? 404 : 400
+      const status = result.error === 'NOT_FOUND' ? 404 : result.error === 'QUOTE_IMMUTABLE' ? 409 : 400
       res.status(status).json({ error: result.error, code: result.error })
       return
     }

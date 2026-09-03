@@ -102,6 +102,15 @@ describe('POST /products', () => {
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
   });
+
+  it('returns 400 VALIDATION_ERROR for a whitespace-only name', async () => {
+    const res = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: '   ', basePrice: 100, markupPercent: 10 });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
 });
 
 // ─── PUT /products/:id ────────────────────────────────────────────────────────
@@ -137,6 +146,28 @@ describe('PUT /products/:id', () => {
       .put('/products/nonexistent-xyz')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'X' });
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('NOT_FOUND');
+  });
+
+  it('returns 404 when updating an archived product', async () => {
+    const product = await prisma.product.create({
+      data: {
+        name: `${UNIQUE} Archived`,
+        basePrice: 100,
+        markupPercent: 0,
+        finalPrice: 100,
+        organizationId: testOrgId,
+      },
+    });
+    await request(app)
+      .delete(`/products/${product.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    const res = await request(app)
+      .put(`/products/${product.id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ name: `${UNIQUE} Should remain archived` });
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('NOT_FOUND');
   });

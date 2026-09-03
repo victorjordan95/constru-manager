@@ -21,7 +21,7 @@ describe('tenant-scoped mutations', () => {
     await updateProduct('product-1', 'org-1', { name: 'Updated' });
 
     expect(update).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'product-1', organizationId: 'org-1' },
+      where: { id: 'product-1', organizationId: 'org-1', isActive: true },
     }));
   });
 

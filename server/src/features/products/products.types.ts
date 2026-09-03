@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const createProductSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().trim().min(1, 'Name is required'),
   basePrice: z.number().int().min(0, 'basePrice must be a non-negative integer (cents)'),
   markupPercent: z.number().min(0).max(99999.99),
   unit: z.string().optional(),

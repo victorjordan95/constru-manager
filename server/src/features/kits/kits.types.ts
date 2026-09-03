@@ -6,12 +6,12 @@ export const kitItemInputSchema = z.object({
 });
 
 export const createKitSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z.string().trim().min(1, 'Name is required'),
   items: z.array(kitItemInputSchema).min(1, 'Kit must have at least one item'),
 });
 
 export const updateKitSchema = z.object({
-  name: z.string().min(1).optional(),
+  name: z.string().trim().min(1).optional(),
   items: z.array(kitItemInputSchema).min(1).optional(),
 });
 
