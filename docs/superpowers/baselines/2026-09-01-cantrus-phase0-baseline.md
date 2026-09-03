@@ -3,6 +3,8 @@
 **Data da execução:** 2026-09-01  
 **Escopo:** setup, qualidade e verificação; sem mudança de domínio.
 
+**Retomada:** 2026-09-02 — Docker Desktop foi solicitado, mas o daemon não iniciou; não há serviço ou binário PostgreSQL instalado localmente.
+
 ## Resultados atuais
 
 | Área | Comando | Resultado | Evidência |
