@@ -33,3 +33,14 @@ O middleware `authenticate` continuará verificando assinatura e expiração, ma
 Os testes de rota criarão duas organizações, usuários e dados equivalentes. Para cada agregado aplicável serão cobertos listagem, consulta por ID, edição, exclusão e referências cruzadas. O conjunto também validará que um usuário desativado perde acesso, que `SUPER_ADMIN` acessa apenas operações globais autorizadas e que rotas públicas continuam funcionando sem vazar dados adicionais.
 
 Critério de saída: testes de isolamento passam, suíte completa do servidor passa com PostgreSQL, E2E continua verde, e nenhum código de domínio aceita `organizationId` arbitrário vindo do cliente.
+
+## Resultado da execução
+
+**Verificado em:** 2026-09-03
+
+- `npm run build` do servidor: aprovado.
+- Suíte completa do servidor: 22 suítes e 253 testes aprovados.
+- Cliente: lint aprovado, 26 testes aprovados e build aprovado.
+- E2E: 15/15 testes aprovados com Compose, 18 migrations, seed, servidor e teardown.
+- Não foi necessária migration nova; o isolamento usa as colunas e relações existentes.
+- Gate: **PR2 pronto para o PR3 — Autenticação e permissões.**

@@ -21,6 +21,30 @@
 | E2E | `npm run e2e -- --reporter=line` | aprovado | 15 testes passaram; Compose, migrations, seed e servidor concluíram |
 | CI | validação estática do workflow | aprovado | jobs `client`, `server` e `e2e` presentes |
 
+## Atualização PR2 — Segurança multiempresa (2026-09-03)
+
+| Área | Comando | Resultado | Evidência |
+|---|---|---|---|
+| Servidor | `npm run build` | aprovado | TypeScript compilou com escopo de organização nas mutações |
+| Servidor | `npm test -- --runInBand` | aprovado | 22 suítes e 253 testes passaram com PostgreSQL limpo em `localhost:5433` |
+| Segurança | testes focados | aprovado | matriz multi-tenant 24 testes; escopo de serviços 6 testes; auth middleware 6 testes |
+| Cliente | `npm run lint` | aprovado | código de saída 0 |
+| Cliente | `npm run test` | aprovado | 26 testes em 5 arquivos |
+| Cliente | `npm run build` | aprovado | Vite concluiu; apenas warnings informativos já conhecidos |
+| E2E | `npm run e2e -- --reporter=line` | aprovado | 15/15 testes passaram; migrations, seed, servidor e teardown concluíram |
+| Banco | `npx prisma migrate deploy` | aprovado | 18 migrations aplicadas; nenhuma migration nova foi necessária no PR2 |
+
+### Implementação do PR2
+
+- `authenticate` agora confirma usuário ativo, papel e organização no banco antes de liberar a rota.
+- Mutações diretas de clientes, produtos, kits, cláusulas, orçamentos, usuários e finanças repetem `organizationId` no filtro final.
+- Parcelas e logs de despesas usam atualização atômica com filtro relacional do agregado proprietário.
+- Criação, edição e duplicação de orçamentos rejeitam referências de cláusulas de outra organização.
+- `SUPER_ADMIN` permanece limitado às rotas explícitas de organizações/provisionamento; `/users` é restrito ao `ADMIN` da própria organização.
+- O seletor ambíguo do teste E2E do Livro caixa foi tornado determinístico pelos IDs dos filtros; não houve mudança funcional na tela.
+
+Não houve mudança de schema ou migration neste PR2.
+
 ## Implementação realizada
 
 - Setup documentado em `README.md` e `docs/GUIA_DE_USO.md`.
@@ -54,7 +78,9 @@ O primeiro retry do E2E atingiu o limite de prontidão do servidor durante a sub
 - `e1fa1e5` — higiene de artefatos;
 - `7d50182` — geração explícita do Prisma Client na CI e no plano;
 - `c793357`, `dca8621`, `370cfcd` — registro e atualização das evidências de baseline.
+- `d829ad4` — validação de usuário ativo e compatibilidade do token;
+- `63337df` — isolamento multiempresa, referências agregadas e matriz de regressão.
 
 ## Decisão
 
-As melhorias de setup, testes e CI estão implementadas e a baseline está **verificada localmente**: cliente, servidor e E2E passaram. O PR 2 — Segurança multiempresa — permanece pendente; não deve ser marcado como pronto por inferência.
+As melhorias de setup, testes e CI estão implementadas e a baseline está **verificada localmente**. O PR2 — Segurança multiempresa — está **pronto para o PR3 — Autenticação e permissões**: cliente, servidor, matriz de isolamento e E2E passaram, sem migration adicional.

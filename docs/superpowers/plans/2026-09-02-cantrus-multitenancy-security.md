@@ -4,6 +4,8 @@
 
 **Goal:** impedir leitura, alteração ou exclusão de dados entre organizações e invalidar sessões de usuários desativados.
 
+**Status:** concluído e verificado em 2026-09-03; gate liberado para o PR3.
+
 **Architecture:** manter o JWT como fonte do contexto da organização e aplicar `organizationId` explicitamente nas operações de serviço. Agregados sem coluna própria de tenant serão protegidos pela relação com seu pai (`Sale`/`Installment` via `Quote`, `ExpenseLog` via `Expense`, `StockMovement` via `Product`). Rotas administrativas globais continuarão isoladas e explícitas.
 
 **Tech Stack:** Express 5, TypeScript, Prisma 6, PostgreSQL, Jest 30, Supertest, bcrypt e JWT.
@@ -365,3 +367,7 @@ git commit -m "test: close Cantrus multi-tenant security"
 ```
 
 Se todas as verificações passarem, o relatório deve registrar: **“PR2 pronto para o PR3 — Autenticação e permissões.”** Se houver falha, registrar o endpoint, comando e causa sem marcar o gate como verde.
+
+## Execução registrada — 2026-09-03
+
+As Tasks 1–5 foram executadas. O servidor passou em 22 suítes/253 testes e build; o cliente passou em lint, 26 testes e build; o E2E passou em 15/15. Nenhuma migration foi criada. O gate está verde para iniciar o PR3.
