@@ -35,6 +35,7 @@ function quoteBody(
 }
 
 beforeAll(async () => {
+  await prisma.rateLimitBucket.deleteMany()
   const org = await prisma.organization.create({ data: { name: `Org ${UNIQUE}` } })
   testOrgId = org.id
   const pw = await hashPassword('TestPass123!')
@@ -539,6 +540,72 @@ describe('POST /quotes/:id/accept', () => {
     expect(res.body.code).toBe('ALREADY_ACCEPTED')
   })
 
+  it('does not duplicate sale when authenticated acceptance requests race', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }]))
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+
+    const responses = await Promise.all([
+      request(app)
+        .post(`/quotes/${quoteId}/accept`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ paymentType: 'LUMP_SUM' }),
+      request(app)
+        .post(`/quotes/${quoteId}/accept`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ paymentType: 'LUMP_SUM' }),
+    ])
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 400])
+    expect(await prisma.sale.count({ where: { quoteId } })).toBe(1)
+    expect((await prisma.quote.findUnique({ where: { id: quoteId }, select: { status: true } }))?.status).toBe('ACCEPTED')
+  })
+
+  it('rejects authenticated acceptance for an expired quote', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }], { validUntil: '2020-01-01T00:00:00.000Z' }))
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+
+    const res = await request(app)
+      .post(`/quotes/${quoteId}/accept`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ paymentType: 'LUMP_SUM' })
+
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('QUOTE_EXPIRED')
+    expect(await prisma.sale.findUnique({ where: { quoteId } })).toBeNull()
+  })
+
+  it('rejects authenticated acceptance for a cancelled quote', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }]))
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+
+    const cancelRes = await request(app)
+      .patch(`/quotes/${quoteId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'CANCELLED' })
+    expect(cancelRes.status).toBe(200)
+
+    const res = await request(app)
+      .post(`/quotes/${quoteId}/accept`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ paymentType: 'LUMP_SUM' })
+
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('QUOTE_CANCELLED')
+    expect(await prisma.sale.findUnique({ where: { quoteId } })).toBeNull()
+  })
+
   it('does not allow a new version after acceptance', async () => {
     const res = await request(app)
       .post(`/quotes/${lumpSumQuoteId}/versions`)
@@ -769,6 +836,24 @@ describe('POST /:id/share', () => {
       .set('Authorization', `Bearer ${adminToken}`)
     expect(res1.body.publicToken).toBe(res2.body.publicToken)
   })
+
+  it('returns one active link when sharing concurrently', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }]))
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+
+    const responses = await Promise.all([
+      request(app).post(`/quotes/${quoteId}/share`).set('Authorization', `Bearer ${adminToken}`),
+      request(app).post(`/quotes/${quoteId}/share`).set('Authorization', `Bearer ${adminToken}`),
+    ])
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200])
+    expect(responses[0].body.publicToken).toBe(responses[1].body.publicToken)
+    expect(await prisma.quotePublicLink.count({ where: { quoteId, revokedAt: null } })).toBe(1)
+  })
 })
 
 // ─── POST /quotes/:id/duplicate ─────────────────────────────────────────────
@@ -847,9 +932,105 @@ describe('Public quote routes', () => {
     expect(res.body.status).toBe('VIEWED')
     expect(res.body).not.toHaveProperty('publicToken')
     expect(res.body).not.toHaveProperty('organizationId')
+    expect(res.headers['cache-control']).toContain('private')
+    expect(res.headers['cache-control']).toContain('no-store')
     const link = await prisma.quotePublicLink.findFirst({ where: { quoteId: publicQuoteId, revokedAt: null } })
     expect(link?.firstViewedAt).toEqual(expect.any(Date))
     expect(link?.lastViewedAt).toEqual(expect.any(Date))
+  })
+
+  it('keeps the public snapshot stable when client and product records change', async () => {
+    const originalClient = await prisma.client.findUnique({ where: { id: clientId }, select: { name: true } })
+    const originalProduct = await prisma.product.findUnique({ where: { id: productId }, select: { name: true, unit: true } })
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }], { name: 'Snapshot quote' }))
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+    const shareRes = await request(app)
+      .post(`/quotes/${quoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    const token = shareRes.body.publicToken as string
+
+    try {
+      const before = await request(app).get(`/public/quotes/${token}`)
+      expect(before.status).toBe(200)
+      expect(before.body.client.name).toBe(originalClient?.name)
+      expect(before.body.activeVersion.items[0].product.name).toBe(originalProduct?.name)
+
+      await prisma.client.update({ where: { id: clientId }, data: { name: 'Mutated client after share' } })
+      await prisma.product.update({ where: { id: productId }, data: { name: 'Mutated product after share', unit: 'mutated' } })
+
+      const after = await request(app).get(`/public/quotes/${token}`)
+      expect(after.status).toBe(200)
+      expect(after.body.client.name).toBe(originalClient?.name)
+      expect(after.body.activeVersion.items[0].product).toEqual(expect.objectContaining({
+        name: originalProduct?.name,
+        unit: originalProduct?.unit,
+      }))
+    } finally {
+      await prisma.client.update({ where: { id: clientId }, data: { name: originalClient!.name } })
+      await prisma.product.update({ where: { id: productId }, data: { name: originalProduct!.name, unit: originalProduct!.unit } })
+    }
+  })
+
+  it('records one public decision when two accept requests race', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }]))
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+    const shareRes = await request(app)
+      .post(`/quotes/${quoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    const token = shareRes.body.publicToken as string
+    const versionId = shareRes.body.versionId as string
+
+    const responses = await Promise.all([
+      request(app).post(`/public/quotes/${token}/accept`),
+      request(app).post(`/public/quotes/${token}/accept`),
+    ])
+
+    expect(responses.every((response) => response.status === 200)).toBe(true)
+    expect(await prisma.quoteDecision.count({ where: { quoteId, versionId } })).toBe(1)
+    expect((await prisma.quote.findUnique({ where: { id: quoteId }, select: { status: true } }))?.status).toBe('CLIENT_ACCEPTED')
+  })
+
+  it('keeps cancellation and public acceptance mutually consistent when they race', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }]))
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+    const shareRes = await request(app)
+      .post(`/quotes/${quoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    const token = shareRes.body.publicToken as string
+    const versionId = shareRes.body.versionId as string
+
+    const [acceptRes, cancelRes] = await Promise.all([
+      request(app).post(`/public/quotes/${token}/accept`),
+      request(app)
+        .patch(`/quotes/${quoteId}/status`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ status: 'CANCELLED' }),
+    ])
+
+    const finalQuote = await prisma.quote.findUnique({ where: { id: quoteId }, select: { status: true } })
+    const decision = await prisma.quoteDecision.findUnique({ where: { quoteId_versionId: { quoteId, versionId } } })
+    if (finalQuote?.status === 'CANCELLED') {
+      expect(acceptRes.status).toBe(409)
+      expect(decision).toBeNull()
+      expect(cancelRes.status).toBe(200)
+    } else {
+      expect(finalQuote?.status).toBe('CLIENT_ACCEPTED')
+      expect(acceptRes.status).toBe(200)
+      expect(cancelRes.status).toBe(409)
+      expect(decision).toEqual(expect.objectContaining({ decision: 'ACCEPTED' }))
+    }
   })
 
   it('GET /public/quotes/:token returns 404 for unknown token', async () => {
@@ -1017,6 +1198,7 @@ describe('Public quote routes', () => {
 
   it('rate limits public reads and decisions independently by client IP', async () => {
     const readIp = '198.51.100.40'
+    await prisma.rateLimitBucket.deleteMany({ where: { key: { in: [readIp, '198.51.100.41'] } } })
     for (let attempt = 0; attempt < 60; attempt += 1) {
       const res = await request(app)
         .get('/public/quotes/rate-limit-read-token')

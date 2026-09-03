@@ -101,7 +101,7 @@ export function QuoteDetailPage() {
     (user?.role === 'ADMIN' || user?.role === 'SALES')
   const isAdmin = user?.role === 'ADMIN'
   const canChangeStatus = isAdmin && !['ACCEPTED', 'CLIENT_ACCEPTED', 'CANCELLED', 'DRAFT'].includes(quote.status)
-  const canAccept = isAdmin && !['ACCEPTED', 'CLIENT_ACCEPTED', 'CANCELLED', 'DRAFT'].includes(quote.status) && quote.activeVersion !== null
+  const canAccept = isAdmin && !['ACCEPTED', 'CLIENT_ACCEPTED', 'CANCELLED', 'EXPIRED', 'DRAFT'].includes(quote.status) && quote.activeVersion !== null
 
   return (
     <div style={{ maxWidth: 1080, minWidth: 0 }}>

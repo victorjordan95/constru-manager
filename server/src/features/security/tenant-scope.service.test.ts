@@ -39,6 +39,8 @@ describe('tenant-scoped mutations', () => {
   it('includes organizationId in quote status and name updates', async () => {
     jest.spyOn(prisma.quote, 'findFirst').mockResolvedValue({ id: 'quote-1' } as never);
     const update = jest.spyOn(prisma.quote, 'update').mockResolvedValue({ id: 'quote-1' } as never);
+    jest.spyOn(prisma, '$queryRaw').mockResolvedValue([{ id: 'quote-1' }] as never);
+    jest.spyOn(prisma, '$transaction').mockImplementation((async (callback: (tx: typeof prisma) => Promise<unknown>) => callback(prisma)) as never);
 
     await updateQuoteName('quote-1', 'org-1', { name: 'Updated' });
     await updateStatus('quote-1', 'org-1', { status: 'REJECTED' });
@@ -52,8 +54,35 @@ describe('tenant-scoped mutations', () => {
   });
 
   it('includes organizationId when generating a quote public token', async () => {
-    jest.spyOn(prisma.quote, 'findFirst').mockResolvedValue({ id: 'quote-1', publicToken: null, status: 'PENDING_REVIEW', activeVersionId: 'version-1' } as never);
+    jest.spyOn(prisma.quote, 'findFirst').mockResolvedValue({
+      id: 'quote-1',
+      publicToken: null,
+      status: 'PENDING_REVIEW',
+      quoteNumber: 1,
+      name: null,
+      serviceType: null,
+      cashDiscountPercent: 5,
+      maxInstallments: 3,
+      validUntil: null,
+      createdAt: new Date(),
+      customClausesText: null,
+      client: { name: 'Client' },
+      organization: { name: 'Org', logoUrl: null, address: null, email: null, phone: null },
+      selectedClauses: [],
+      activeVersion: {
+        id: 'version-1',
+        version: 1,
+        subtotal: 1000,
+        laborCost: 0,
+        discount: 0,
+        total: 1000,
+        createdAt: new Date(),
+        items: [],
+        sections: [],
+      },
+    } as never);
     const update = jest.spyOn(prisma.quote, 'update').mockResolvedValue({ id: 'quote-1' } as never);
+    jest.spyOn(prisma, '$queryRaw').mockResolvedValue([{ id: 'quote-1' }] as never);
     jest.spyOn(prisma.quotePublicLink, 'findFirst').mockResolvedValue(null as never);
     jest.spyOn(prisma.quotePublicLink, 'updateMany').mockResolvedValue({ count: 0 } as never);
     jest.spyOn(prisma.quotePublicLink, 'create').mockResolvedValue({ id: 'link-1' } as never);

@@ -10,6 +10,7 @@ process.env.JWT_REFRESH_SECRET ??= 'test-refresh-secret-padding-padding-padding'
 process.env.JWT_ACCESS_EXPIRES_IN ??= '4h';
 process.env.JWT_REFRESH_EXPIRES_IN ??= '7d';
 process.env.CORS_ORIGIN ??= 'http://localhost:5173';
+process.env.TRUST_PROXY_HOPS ??= '1';
 process.env.NODE_ENV ??= 'test';
 process.env.CLOUDINARY_CLOUD_NAME ??= 'test-cloud';
 process.env.CLOUDINARY_API_KEY ??= 'test-api-key';

@@ -15,6 +15,7 @@ const testEnv = {
   JWT_ACCESS_EXPIRES_IN: '15m',
   JWT_REFRESH_EXPIRES_IN: '7d',
   CORS_ORIGIN: 'http://localhost:5173',
+  TRUST_PROXY_HOPS: '1',
   NODE_ENV: 'test',
   CLOUDINARY_CLOUD_NAME: 'e2e-test-cloud',
   CLOUDINARY_API_KEY: 'e2e-test-api-key',

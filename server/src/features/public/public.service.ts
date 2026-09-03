@@ -1,6 +1,7 @@
 import crypto from 'crypto'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
+import { lockQuoteForUpdate } from '../../lib/quote-lock'
 
 const PUBLIC_TOKEN_MAX_LENGTH = 200
 const PUBLIC_DECISION_STATUSES = ['SENT', 'VIEWED'] as const
@@ -69,8 +70,14 @@ const publicLinkSelect = {
   versionId: true,
   firstViewedAt: true,
   lastViewedAt: true,
+  snapshot: true,
   quote: { select: publicQuoteSelect },
   version: { select: publicVersionSelect },
+} as const
+
+export const publicShareSelect = {
+  ...publicQuoteSelect,
+  activeVersion: { select: publicVersionSelect },
 } as const
 
 const publicActionLinkSelect = {
@@ -89,6 +96,47 @@ const publicActionLinkSelect = {
 } as const
 
 type TransactionClient = Prisma.TransactionClient
+
+type PublicQuoteRecord = Prisma.QuoteGetPayload<{ select: typeof publicQuoteSelect }>
+type PublicVersionRecord = Prisma.QuoteVersionGetPayload<{ select: typeof publicVersionSelect }>
+
+type PublicQuoteSnapshot = Omit<PublicQuoteRecord, 'validUntil' | 'createdAt'> & {
+  validUntil: string | null
+  createdAt: string
+  activeVersion: PublicVersionSnapshot | null
+}
+
+type PublicVersionSnapshot = Omit<PublicVersionRecord, 'createdAt'> & {
+  createdAt: string
+}
+
+function serializePublicVersion(version: PublicVersionRecord): PublicVersionSnapshot {
+  return {
+    ...version,
+    createdAt: version.createdAt.toISOString(),
+  }
+}
+
+export function serializePublicSnapshot(
+  quote: PublicQuoteRecord,
+  activeVersion: PublicVersionRecord | null,
+): PublicQuoteSnapshot {
+  return {
+    ...quote,
+    validUntil: quote.validUntil?.toISOString() ?? null,
+    createdAt: quote.createdAt.toISOString(),
+    activeVersion: activeVersion ? serializePublicVersion(activeVersion) : null,
+  }
+}
+
+function snapshotFromLink(
+  link: Prisma.QuotePublicLinkGetPayload<{ select: typeof publicLinkSelect }>,
+): PublicQuoteSnapshot {
+  if (link.snapshot && typeof link.snapshot === 'object' && !Array.isArray(link.snapshot)) {
+    return link.snapshot as unknown as PublicQuoteSnapshot
+  }
+  return serializePublicSnapshot(link.quote, link.version)
+}
 
 export type PublicDecisionMetadata = {
   ipAddress?: string | null
@@ -142,11 +190,12 @@ async function findPublicLinkByToken(
   const tokenHash = hashPublicToken(token)
   const knownLink = await tx.quotePublicLink.findUnique({
     where: { tokenHash },
-    select: { id: true, revokedAt: true },
+    select: { id: true, quoteId: true, revokedAt: true },
   })
 
   if (knownLink) {
     if (knownLink.revokedAt) return null
+    if (!(await lockQuoteForUpdate(tx, knownLink.quoteId))) return null
     return tx.quotePublicLink.findFirst({
       where: { id: knownLink.id, revokedAt: null, quote: { isActive: true } },
       select: publicActionLinkSelect,
@@ -154,8 +203,15 @@ async function findPublicLinkByToken(
   }
 
   // Compatibility path for quotes created before QuotePublicLink existed.
-  const legacyQuote = await tx.quote.findFirst({
+  const initialLegacyQuote = await tx.quote.findFirst({
     where: { publicToken: token, isActive: true },
+    select: { id: true, activeVersionId: true, status: true },
+  })
+  if (!initialLegacyQuote?.activeVersionId) return null
+  if (!(await lockQuoteForUpdate(tx, initialLegacyQuote.id))) return null
+
+  const legacyQuote = await tx.quote.findFirst({
+    where: { id: initialLegacyQuote.id, publicToken: token, isActive: true },
     select: { id: true, activeVersionId: true, status: true },
   })
   if (!legacyQuote?.activeVersionId) return null
@@ -226,10 +282,21 @@ export async function getPublicQuote(token: string) {
     const refreshed = await tx.quotePublicLink.findUnique({ where: { id: link.id }, select: publicLinkSelect })
     if (!refreshed) return { error: 'NOT_FOUND' as const }
 
+    const snapshot = snapshotFromLink(refreshed)
+    if (!refreshed.snapshot) {
+      await tx.quotePublicLink.update({
+        where: { id: refreshed.id },
+        data: { snapshot: snapshot as unknown as Prisma.InputJsonValue },
+      })
+    }
+
     return {
       quote: {
-        ...refreshed.quote,
-        activeVersion: refreshed.version,
+        ...snapshot,
+        // Lifecycle state remains live so expiry/cancellation is reflected
+        // without allowing mutable client/product data to rewrite the document.
+        status: refreshed.quote.status,
+        validUntil: refreshed.quote.validUntil?.toISOString() ?? null,
       },
     }
   })

@@ -4,10 +4,14 @@ import { login, refresh, logout, register, forgotPassword, resetPassword, change
 import { authenticate } from '../../middlewares/authenticate';
 import { authorize } from '../../middlewares/authorize';
 import { signup } from '../billing/billing.controller';
+import { createDatabaseRateLimitStore } from '../../lib/database-rate-limit-store';
+
+const AUTH_WINDOW_MS = 15 * 60 * 1000;
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  windowMs: AUTH_WINDOW_MS,
   max: 5,
+  store: createDatabaseRateLimitStore({ bucket: 'auth-login', windowMs: AUTH_WINDOW_MS }),
   message: {
     error: 'Too many login attempts. Try again in 15 minutes.',
     code: 'RATE_LIMITED',
@@ -18,8 +22,9 @@ const loginLimiter = rateLimit({
 });
 
 const refreshLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  windowMs: AUTH_WINDOW_MS,
   max: 30,
+  store: createDatabaseRateLimitStore({ bucket: 'auth-refresh', windowMs: AUTH_WINDOW_MS }),
   message: {
     error: 'Too many token refresh attempts. Try again in 15 minutes.',
     code: 'RATE_LIMITED',
@@ -30,8 +35,9 @@ const refreshLimiter = rateLimit({
 });
 
 const forgotPasswordLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  windowMs: AUTH_WINDOW_MS,
   max: 5,
+  store: createDatabaseRateLimitStore({ bucket: 'auth-forgot-password', windowMs: AUTH_WINDOW_MS }),
   message: {
     error: 'Too many requests. Try again in 15 minutes.',
     code: 'RATE_LIMITED',

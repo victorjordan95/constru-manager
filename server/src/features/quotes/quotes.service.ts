@@ -8,7 +8,14 @@ import {
   UpdateQuoteNameInput,
   UpdateClausesInput,
 } from './quotes.types'
-import { createPublicToken, hashPublicToken } from '../public/public.service'
+import {
+  createPublicToken,
+  hashPublicToken,
+  isQuoteExpired,
+  publicShareSelect,
+  serializePublicSnapshot,
+} from '../public/public.service'
+import { lockQuoteForUpdate } from '../../lib/quote-lock'
 
 export type StockWarning = {
   productId: string
@@ -313,12 +320,10 @@ export async function getQuote(id: string, organizationId: string) {
 export async function addVersion(id: string, organizationId: string, data: AddVersionInput) {
   const existing = await prisma.quote.findFirst({
     where: { id, organizationId },
-    include: { versions: { select: { version: true }, orderBy: { version: 'desc' } } },
+    select: { status: true },
   })
   if (!existing) return { error: 'NOT_FOUND' as const }
   if (isQuoteLocked(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
-
-  const nextVersionNum = (existing.versions[0]?.version ?? 0) + 1
 
   // ── Multi-section path ────────────────────────────────────────────────────────
   if (data.sections && data.sections.length > 0) {
@@ -341,7 +346,16 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
     const versionTotal = versionSubtotal - data.discount
     if (data.discount > versionSubtotal) return { error: 'INVALID_DISCOUNT' as const }
 
-    const quote = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
+      if (!(await lockQuoteForUpdate(tx, id))) return { error: 'NOT_FOUND' as const }
+      const lockedQuote = await tx.quote.findFirst({
+        where: { id, organizationId },
+        include: { versions: { select: { version: true }, orderBy: { version: 'desc' } } },
+      })
+      if (!lockedQuote) return { error: 'NOT_FOUND' as const }
+      if (isQuoteLocked(lockedQuote.status)) return { error: 'QUOTE_IMMUTABLE' as const }
+      const nextVersionNum = (lockedQuote.versions[0]?.version ?? 0) + 1
+
       const version = await tx.quoteVersion.create({
         data: {
           quoteId: id,
@@ -374,14 +388,15 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
 
       await revokePublicLinks(tx, id)
 
-      return tx.quote.update({
+      const quote = await tx.quote.update({
         where: { id, organizationId },
         data: { activeVersionId: version.id, publicToken: null, status: 'PENDING_REVIEW' },
         include: quoteDetailInclude,
       })
+      return { quote }
     })
 
-    return { quote }
+    return result
   }
 
   // ── Legacy path (flat items) ──────────────────────────────────────────────────
@@ -396,7 +411,16 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
   )
   if (data.discount > subtotal + data.laborCost) return { error: 'INVALID_DISCOUNT' as const }
 
-  const quote = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    if (!(await lockQuoteForUpdate(tx, id))) return { error: 'NOT_FOUND' as const }
+    const lockedQuote = await tx.quote.findFirst({
+      where: { id, organizationId },
+      include: { versions: { select: { version: true }, orderBy: { version: 'desc' } } },
+    })
+    if (!lockedQuote) return { error: 'NOT_FOUND' as const }
+    if (isQuoteLocked(lockedQuote.status)) return { error: 'QUOTE_IMMUTABLE' as const }
+    const nextVersionNum = (lockedQuote.versions[0]?.version ?? 0) + 1
+
     const version = await tx.quoteVersion.create({
       data: {
         quoteId: id,
@@ -409,40 +433,42 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
       },
     })
     await revokePublicLinks(tx, id)
-    return tx.quote.update({
+    const quote = await tx.quote.update({
       where: { id, organizationId },
       data: { activeVersionId: version.id, publicToken: null, status: 'PENDING_REVIEW' },
       include: quoteDetailInclude,
     })
+    return { quote }
   })
 
-  return { quote }
+  return result
 }
 
 export async function updateStatus(id: string, organizationId: string, data: UpdateStatusInput) {
-  const existing = await prisma.quote.findFirst({ where: { id, organizationId } })
-  if (!existing) return { error: 'NOT_FOUND' as const }
-  if (hasFinalDecision(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
-  if (existing.status === 'CANCELLED' && data.status !== 'CANCELLED') return { error: 'QUOTE_IMMUTABLE' as const }
+  return prisma.$transaction(async (tx) => {
+    if (!(await lockQuoteForUpdate(tx, id))) return { error: 'NOT_FOUND' as const }
+    const existing = await tx.quote.findFirst({ where: { id, organizationId } })
+    if (!existing) return { error: 'NOT_FOUND' as const }
+    if (hasFinalDecision(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
+    if (existing.status === 'CANCELLED' && data.status !== 'CANCELLED') return { error: 'QUOTE_IMMUTABLE' as const }
 
-  if (data.status === 'PENDING_REVIEW') {
-    const quote = await prisma.$transaction(async (tx) => {
+    if (data.status === 'PENDING_REVIEW') {
       await revokePublicLinks(tx, id)
-      return tx.quote.update({
+      const quote = await tx.quote.update({
         where: { id, organizationId },
         data: { status: data.status, publicToken: null },
         include: quoteDetailInclude,
       })
+      return { quote }
+    }
+
+    const quote = await tx.quote.update({
+      where: { id, organizationId },
+      data: { status: data.status },
+      include: quoteDetailInclude,
     })
     return { quote }
-  }
-
-  const quote = await prisma.quote.update({
-    where: { id, organizationId },
-    data: { status: data.status },
-    include: quoteDetailInclude,
   })
-  return { quote }
 }
 
 export async function updateClauses(id: string, organizationId: string, data: UpdateClausesInput) {
@@ -721,75 +747,87 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
 }
 
 export async function acceptQuote(id: string, organizationId: string, data: AcceptQuoteInput) {
-  const quote = await prisma.quote.findFirst({
-    where: { id, organizationId },
-    include: {
-      activeVersion: {
-        include: {
-          items: {
-            include: {
-              kit: { include: { items: { include: { product: { select: { id: true, name: true } } } } } },
-              product: { select: { id: true, name: true } },
+  const result = await prisma.$transaction(async (tx) => {
+    if (!(await lockQuoteForUpdate(tx, id))) return { error: 'NOT_FOUND' as const }
+
+    const quote = await tx.quote.findFirst({
+      where: { id, organizationId },
+      include: {
+        activeVersion: {
+          include: {
+            items: {
+              include: {
+                kit: { include: { items: { include: { product: { select: { id: true, name: true } } } } } },
+                product: { select: { id: true, name: true } },
+              },
             },
-          },
-          sections: {
-            include: {
-              items: {
-                include: {
-                  kit: { include: { items: { include: { product: { select: { id: true, name: true } } } } } },
-                  product: { select: { id: true, name: true } },
+            sections: {
+              include: {
+                items: {
+                  include: {
+                    kit: { include: { items: { include: { product: { select: { id: true, name: true } } } } } },
+                    product: { select: { id: true, name: true } },
+                  },
                 },
               },
             },
           },
         },
       },
-      sale: true,
-    },
-  })
-  if (!quote) return { error: 'NOT_FOUND' as const }
-  if (quote.status === 'ACCEPTED') return { error: 'ALREADY_ACCEPTED' as const }
-  if (!quote.activeVersion) return { error: 'NO_ACTIVE_VERSION' as const }
+    })
+    if (!quote) return { error: 'NOT_FOUND' as const }
+    if (quote.status === 'CANCELLED') return { error: 'QUOTE_CANCELLED' as const }
+    if (quote.status === 'EXPIRED' || isQuoteExpired(quote.validUntil)) return { error: 'QUOTE_EXPIRED' as const }
+    if (quote.status === 'ACCEPTED') return { error: 'ALREADY_ACCEPTED' as const }
+    if (!quote.activeVersion) return { error: 'NO_ACTIVE_VERSION' as const }
 
-  const total = quote.activeVersion.total
+    const total = quote.activeVersion.total
+    const installments = data.installments ?? []
+    if (data.downPayment > total) return { error: 'INVALID_DOWN_PAYMENT' as const }
+    if (data.paymentType === 'LUMP_SUM' && installments.length > 0) {
+      return { error: 'INVALID_INSTALLMENTS' as const }
+    }
+    if (data.paymentType === 'INSTALLMENTS' && installments.length === 0) {
+      return { error: 'INVALID_INSTALLMENTS' as const }
+    }
+    if (
+      data.paymentType === 'INSTALLMENTS' &&
+      data.downPayment + installments.reduce((sum, installment) => sum + installment.amount, 0) !== total
+    ) {
+      return { error: 'INVALID_INSTALLMENTS_TOTAL' as const }
+    }
 
-  // Collect all items (flat for legacy, from sections for multi-section)
-  const isMultiSection = quote.activeVersion.sections.length > 0
-  const allItems = isMultiSection
-    ? quote.activeVersion.sections.flatMap((s) => s.items)
-    : quote.activeVersion.items
+    // Collect all items (flat for legacy, from sections for multi-section).
+    const isMultiSection = quote.activeVersion.sections.length > 0
+    const allItems = isMultiSection
+      ? quote.activeVersion.sections.flatMap((s) => s.items)
+      : quote.activeVersion.items
 
-  // Build map of productId → { qty, name } across all items (direct + kit-expanded)
-  const productQtyMap = new Map<string, { qty: number; name: string }>()
-  for (const item of allItems) {
-    if (item.productId && item.product) {
-      const prev = productQtyMap.get(item.productId)
-      productQtyMap.set(item.productId, {
-        qty: (prev?.qty ?? 0) + item.quantity,
-        name: item.product.name,
-      })
-    } else if (item.kitId && item.kit) {
-      for (const kitItem of item.kit.items) {
-        const prev = productQtyMap.get(kitItem.productId)
-        productQtyMap.set(kitItem.productId, {
-          qty: (prev?.qty ?? 0) + kitItem.quantity * item.quantity,
-          name: kitItem.product?.name ?? kitItem.productId,
-        })
+    // Build map of productId → quantity across direct and kit-expanded items.
+    const productQtyMap = new Map<string, number>()
+    for (const item of allItems) {
+      if (item.productId && item.product) {
+        productQtyMap.set(item.productId, (productQtyMap.get(item.productId) ?? 0) + item.quantity)
+      } else if (item.kitId && item.kit) {
+        for (const kitItem of item.kit.items) {
+          productQtyMap.set(
+            kitItem.productId,
+            (productQtyMap.get(kitItem.productId) ?? 0) + kitItem.quantity * item.quantity,
+          )
+        }
       }
     }
-  }
 
-  await prisma.$transaction(async (tx) => {
     await tx.sale.create({
       data: {
         quoteId: id,
         paymentType: data.paymentType,
         downPayment: data.downPayment,
         total,
-        ...(data.installments && data.installments.length > 0
+        ...(installments.length > 0
           ? {
               installments: {
-                create: data.installments.map((inst) => ({
+                create: installments.map((inst) => ({
                   dueDate: new Date(inst.dueDate),
                   amount: inst.amount,
                 })),
@@ -800,7 +838,7 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
     })
     await tx.quote.update({ where: { id, organizationId }, data: { status: 'ACCEPTED' } })
 
-    for (const [productId, { qty }] of productQtyMap) {
+    for (const [productId, qty] of productQtyMap) {
       const updated = await tx.product.updateMany({
         where: { id: productId, organizationId },
         data: { stockQty: { decrement: qty } },
@@ -817,7 +855,11 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
         },
       })
     }
+
+    return { productIds: [...productQtyMap.keys()] }
   })
+
+  if (!('productIds' in result)) return result
 
   const updatedQuote = await prisma.quote.findUnique({
     where: { id, organizationId },
@@ -825,9 +867,10 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
   })
 
   const stockWarnings: StockWarning[] = []
-  if (productQtyMap.size > 0) {
+  const productIds = result.productIds ?? []
+  if (productIds.length > 0) {
     const updatedProducts = await prisma.product.findMany({
-      where: { id: { in: [...productQtyMap.keys()] }, organizationId },
+      where: { id: { in: productIds }, organizationId },
       select: { id: true, name: true, stockQty: true, minStock: true },
     })
     for (const p of updatedProducts) {
@@ -847,29 +890,37 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
 
 export async function shareQuote(id: string, organizationId: string) {
   return prisma.$transaction(async (tx) => {
+    if (!(await lockQuoteForUpdate(tx, id))) return { error: 'NOT_FOUND' as const }
+
     const quote = await tx.quote.findFirst({
       where: { id, organizationId, isActive: true },
-      select: {
-        id: true,
-        status: true,
-        publicToken: true,
-        activeVersionId: true,
-      },
+      select: { ...publicShareSelect, publicToken: true },
     })
     if (!quote) return { error: 'NOT_FOUND' as const }
-    if (!quote.activeVersionId) return { error: 'NO_ACTIVE_VERSION' as const }
+    if (!quote.activeVersion) return { error: 'NO_ACTIVE_VERSION' as const }
 
-    if (quote.publicToken && (quote.status === 'SENT' || quote.status === 'VIEWED')) {
+    const { publicToken, ...publicQuote } = quote
+    const snapshot = serializePublicSnapshot(publicQuote, quote.activeVersion)
+
+    if (publicToken && (quote.status === 'SENT' || quote.status === 'VIEWED')) {
       const currentLink = await tx.quotePublicLink.findFirst({
         where: {
           quoteId: id,
-          versionId: quote.activeVersionId,
-          tokenHash: hashPublicToken(quote.publicToken),
+          versionId: quote.activeVersion.id,
+          tokenHash: hashPublicToken(publicToken),
           revokedAt: null,
         },
-        select: { id: true },
+        select: { id: true, snapshot: true },
       })
-      if (currentLink) return { publicToken: quote.publicToken, versionId: quote.activeVersionId }
+      if (currentLink) {
+        if (!currentLink.snapshot) {
+          await tx.quotePublicLink.update({
+            where: { id: currentLink.id },
+            data: { snapshot },
+          })
+        }
+        return { publicToken, versionId: quote.activeVersion.id }
+      }
     }
 
     if (isQuoteLocked(quote.status) || quote.status === 'EXPIRED') {
@@ -879,12 +930,17 @@ export async function shareQuote(id: string, organizationId: string) {
     await revokePublicLinks(tx, id)
     const token = createPublicToken()
     await tx.quotePublicLink.create({
-      data: { quoteId: id, versionId: quote.activeVersionId, tokenHash: hashPublicToken(token) },
+      data: {
+        quoteId: id,
+        versionId: quote.activeVersion.id,
+        tokenHash: hashPublicToken(token),
+        snapshot,
+      },
     })
     await tx.quote.update({
       where: { id, organizationId },
       data: { publicToken: token, status: 'SENT' },
     })
-    return { publicToken: token, versionId: quote.activeVersionId }
+    return { publicToken: token, versionId: quote.activeVersion.id }
   })
 }

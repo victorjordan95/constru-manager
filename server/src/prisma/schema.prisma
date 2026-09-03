@@ -221,6 +221,7 @@ model QuotePublicLink {
   quoteId       String
   versionId     String
   tokenHash     String       @unique
+  snapshot      Json?
   sentAt        DateTime     @default(now())
   firstViewedAt DateTime?
   lastViewedAt  DateTime?
@@ -365,6 +366,20 @@ model FinanceSettings {
   organization   Organization @relation(fields: [organizationId], references: [id])
   openingBalance Int          @default(0)
   updatedAt      DateTime     @updatedAt
+}
+
+model RateLimitBucket {
+  id          String   @id @default(cuid())
+  key         String
+  bucket      String
+  totalHits   Int      @default(0)
+  windowStart DateTime
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([key, bucket])
+  @@index([expiresAt])
 }
 
 model Clause {

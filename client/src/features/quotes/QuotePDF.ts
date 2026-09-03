@@ -1,6 +1,16 @@
 import jsPDF from 'jspdf';
 import type { QuotePdfInput, QuotePdfOrganization } from './pdfTypes';
 
+const PDF_ITEM_LINE_HEIGHT = 4.5;
+
+export function getPdfItemLines(doc: jsPDF, label: string, width: number): string[] {
+  return doc.splitTextToSize(label, width) as string[];
+}
+
+export function getPdfItemRowHeight(lineCount: number): number {
+  return Math.max(7, lineCount * PDF_ITEM_LINE_HEIGHT + 2);
+}
+
 function fmt(cents: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
 }
@@ -176,29 +186,37 @@ export async function generateQuotePDF(
     y += 7;
   }
 
-  function drawItemRow(item: typeof version.items[number], index: number) {
+  function getItemLabel(item: typeof version.items[number]): string {
     const itemName = item.product
       ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
       : item.kit?.name ?? '—';
-    const label = item.kit ? `${itemName} [kit]` : itemName;
+    return item.kit ? `${itemName} [kit]` : itemName;
+  }
+
+  function drawItemRow(item: typeof version.items[number], index: number) {
+    const label = getItemLabel(item);
+    const lines = getPdfItemLines(doc, label, colWidths[1] - 4);
+    const rowHeight = getPdfItemRowHeight(lines.length);
+    const baselineY = y + Math.max(0, (rowHeight - 7) / 2);
 
     if (index % 2 === 1) {
       doc.setFillColor(242, 246, 252);
-      doc.rect(margin, y - 4, contentW, 7, 'F');
+      doc.rect(margin, y - 4, contentW, rowHeight, 'F');
     }
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(40);
-    doc.text(String(index + 1), colX[0] + 2, y);
-    doc.text(doc.splitTextToSize(label, colWidths[1] - 4)[0], colX[1] + 2, y);
-    doc.text(String(item.quantity), colX[2] + 1, y);
-    doc.text(fmt(item.unitPrice), colX[3] + 1, y);
-    doc.text(fmt(item.lineTotal), colX[4] + 1, y);
+    doc.text(String(index + 1), colX[0] + 2, baselineY);
+    doc.text(lines, colX[1] + 2, y);
+    doc.text(String(item.quantity), colX[2] + 1, baselineY);
+    doc.text(fmt(item.unitPrice), colX[3] + 1, baselineY);
+    doc.text(fmt(item.lineTotal), colX[4] + 1, baselineY);
 
     doc.setDrawColor(210);
     doc.setLineWidth(0.2);
-    doc.line(margin, y + 3, pageW - margin, y + 3);
-    y += 7;
+    doc.line(margin, y + rowHeight - 4, pageW - margin, y + rowHeight - 4);
+    y += rowHeight;
+    return rowHeight;
   }
 
   if (isMultiSection) {
@@ -208,7 +226,8 @@ export async function generateQuotePDF(
       drawColumnHeader();
 
       for (const [index, item] of section.items.entries()) {
-        if (y + 7 > pageBottom) {
+        const rowHeight = getPdfItemRowHeight(getPdfItemLines(doc, getItemLabel(item), colWidths[1] - 4).length);
+        if (y + rowHeight > pageBottom) {
           startNewPage();
           drawSectionHeading(`${section.name} (continuação)`);
           drawColumnHeader();
@@ -237,7 +256,8 @@ export async function generateQuotePDF(
     drawSectionHeading(tableTitle);
     drawColumnHeader();
     for (const [index, item] of version.items.entries()) {
-      if (y + 7 > pageBottom) {
+      const rowHeight = getPdfItemRowHeight(getPdfItemLines(doc, getItemLabel(item), colWidths[1] - 4).length);
+      if (y + rowHeight > pageBottom) {
         startNewPage();
         drawSectionHeading(`${tableTitle} (continuação)`);
         drawColumnHeader();

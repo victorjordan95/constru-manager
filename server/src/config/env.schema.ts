@@ -7,6 +7,7 @@ export const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string(),
   JWT_REFRESH_EXPIRES_IN: z.string(),
   CORS_ORIGIN: z.string().url('CORS_ORIGIN must be a valid URL'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   CLOUDINARY_CLOUD_NAME: z.string().min(1),
   CLOUDINARY_API_KEY: z.string().min(1),
