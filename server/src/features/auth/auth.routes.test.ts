@@ -1,12 +1,18 @@
 import request from 'supertest';
 import app from '../../app';
 import { prisma } from '../../lib/prisma';
-import { hashPassword } from './auth.service';
+import { hashPassword, hashRefreshToken, verifyRefreshToken } from './auth.service';
 
 const UNIQUE = `phase2-${Date.now()}`;
 const ADMIN_EMAIL = `${UNIQUE}-admin@test.com`;
 const SALES_EMAIL = `${UNIQUE}-sales@test.com`;
 const PASSWORD = 'TestPass123!';
+
+function rawRefreshToken(res: { headers: Record<string, unknown> }): string {
+  const cookies = res.headers['set-cookie'] as unknown as string[] | undefined;
+  const refreshCookie = cookies?.find((cookie) => cookie.startsWith('refreshToken=')) ?? '';
+  return refreshCookie.split(';')[0].replace('refreshToken=', '');
+}
 
 let adminToken: string;
 let adminAgent: ReturnType<typeof request.agent>;
@@ -57,6 +63,24 @@ describe('POST /auth/login', () => {
     expect(cookie).toContain('HttpOnly');
   });
 
+  it('persists a hashed refresh session bound to the issued token', async () => {
+    const res = await request(app)
+      .post('/auth/login')
+      .send({ email: ADMIN_EMAIL, password: PASSWORD });
+    const refreshToken = rawRefreshToken(res);
+    const payload = verifyRefreshToken(refreshToken);
+
+    expect(payload.sessionId).toEqual(expect.any(String));
+    const session = await prisma.authSession.findUnique({ where: { id: payload.sessionId } });
+    expect(session).toEqual(expect.objectContaining({
+      id: payload.sessionId,
+      userId: expect.any(String),
+      tokenHash: hashRefreshToken(refreshToken),
+      revokedAt: null,
+    }));
+    expect(session?.expiresAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
   it('returns 401 INVALID_CREDENTIALS on wrong password', async () => {
     const res = await request(app)
       .post('/auth/login')
@@ -94,6 +118,7 @@ describe('POST /auth/refresh', () => {
 
     expect(res.status).toBe(200);
     expect(typeof res.body.accessToken).toBe('string');
+    adminToken = res.body.accessToken as string;
   });
 
   it('returns 401 INVALID_TOKEN when no cookie is sent', async () => {
@@ -101,6 +126,63 @@ describe('POST /auth/refresh', () => {
 
     expect(res.status).toBe(401);
     expect(res.body.code).toBe('INVALID_TOKEN');
+  });
+
+  it('rotates the refresh session and rejects replay of the old token', async () => {
+    const agent = request.agent(app);
+    const loginRes = await agent
+      .post('/auth/login')
+      .send({ email: ADMIN_EMAIL, password: PASSWORD });
+    const oldRefreshToken = rawRefreshToken(loginRes);
+    const oldPayload = verifyRefreshToken(oldRefreshToken);
+
+    const refreshRes = await agent.post('/auth/refresh');
+    expect(refreshRes.status).toBe(200);
+    const newRefreshToken = rawRefreshToken(refreshRes);
+    const newPayload = verifyRefreshToken(newRefreshToken);
+
+    expect(newPayload.sessionId).toEqual(expect.any(String));
+    expect(newPayload.sessionId).not.toBe(oldPayload.sessionId);
+    const oldSession = await prisma.authSession.findUnique({ where: { id: oldPayload.sessionId } });
+    const newSession = await prisma.authSession.findUnique({ where: { id: newPayload.sessionId } });
+    expect(oldSession?.revokedAt).not.toBeNull();
+    expect(newSession?.tokenHash).toBe(hashRefreshToken(newRefreshToken));
+
+    const replayRes = await request(app)
+      .post('/auth/refresh')
+      .set('Cookie', `refreshToken=${oldRefreshToken}`);
+    expect(replayRes.status).toBe(401);
+    expect(replayRes.body.code).toBe('TOKEN_REUSED');
+  });
+
+  it('rejects refresh when the user is deactivated after login', async () => {
+    const agent = request.agent(app);
+    const loginRes = await agent
+      .post('/auth/login')
+      .send({ email: ADMIN_EMAIL, password: PASSWORD });
+    expect(loginRes.status).toBe(200);
+
+    await prisma.user.update({ where: { email: ADMIN_EMAIL }, data: { isActive: false } });
+    const refreshRes = await agent.post('/auth/refresh');
+    expect(refreshRes.status).toBe(401);
+    expect(refreshRes.body.code).toBe('INVALID_TOKEN');
+
+    await prisma.user.update({ where: { email: ADMIN_EMAIL }, data: { isActive: true } });
+  });
+
+  it('rejects refresh when the user role changes after login', async () => {
+    const agent = request.agent(app);
+    const loginRes = await agent
+      .post('/auth/login')
+      .send({ email: ADMIN_EMAIL, password: PASSWORD });
+    expect(loginRes.status).toBe(200);
+
+    await prisma.user.update({ where: { email: ADMIN_EMAIL }, data: { role: 'SALES' } });
+    const refreshRes = await agent.post('/auth/refresh');
+    expect(refreshRes.status).toBe(401);
+    expect(refreshRes.body.code).toBe('INVALID_TOKEN');
+
+    await prisma.user.update({ where: { email: ADMIN_EMAIL }, data: { role: 'ADMIN' } });
   });
 });
 
@@ -115,9 +197,7 @@ describe('POST /auth/logout', () => {
     const salesToken = loginRes.body.accessToken as string;
 
     // Capture the raw refresh token from the Set-Cookie header before logout
-    const cookies = loginRes.headers['set-cookie'] as unknown as string[];
-    const refreshCookie = cookies.find((c) => c.startsWith('refreshToken=')) ?? '';
-    const rawRefreshToken = refreshCookie.split(';')[0].replace('refreshToken=', '');
+    const rawRefreshTokenValue = rawRefreshToken(loginRes);
 
     // Logout — agent cookie is cleared by the server
     const logoutRes = await agent
@@ -125,15 +205,21 @@ describe('POST /auth/logout', () => {
       .set('Authorization', `Bearer ${salesToken}`);
     expect(logoutRes.status).toBe(204);
 
+    const protectedAfterLogout = await request(app)
+      .get('/users')
+      .set('Authorization', `Bearer ${salesToken}`)
+      .send();
+    expect(protectedAfterLogout.status).toBe(401);
+
     // Agent no longer has the cookie → refresh returns INVALID_TOKEN
     const refreshAfterLogout = await agent.post('/auth/refresh');
     expect(refreshAfterLogout.status).toBe(401);
 
     // Manually sending the (now blacklisted) token returns TOKEN_BLACKLISTED
-    if (rawRefreshToken) {
+    if (rawRefreshTokenValue) {
       const blacklistRes = await request(app)
         .post('/auth/refresh')
-        .set('Cookie', `refreshToken=${rawRefreshToken}`);
+        .set('Cookie', `refreshToken=${rawRefreshTokenValue}`);
       expect(blacklistRes.status).toBe(401);
       expect(blacklistRes.body.code).toBe('TOKEN_BLACKLISTED');
     }

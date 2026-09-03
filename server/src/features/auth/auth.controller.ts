@@ -10,6 +10,8 @@ import {
   verifyRefreshToken,
   blacklistRefreshToken,
   isRefreshTokenBlacklisted,
+  hashRefreshToken,
+  getTokenExpirationDate,
 } from './auth.service';
 import { AuthenticatedRequest } from './auth.types';
 import { sendPasswordResetEmail } from '../../lib/email';
@@ -64,6 +66,33 @@ const registerSchema = z.object({
   organizationId: z.string().optional(),
 });
 
+type RefreshFailureCode = 'INVALID_TOKEN' | 'TOKEN_EXPIRED' | 'TOKEN_REUSED';
+
+function throwRefreshFailure(code: RefreshFailureCode): never {
+  const messages: Record<RefreshFailureCode, string> = {
+    INVALID_TOKEN: 'Invalid token',
+    TOKEN_EXPIRED: 'Refresh token expired',
+    TOKEN_REUSED: 'Token has already been used',
+  };
+  throw Object.assign(new Error(messages[code]), {
+    name: 'RefreshTokenError',
+    code,
+  });
+}
+
+async function getSubscriptionStatus(
+  organizationId: string | null,
+  fallback: string | null,
+): Promise<string | null> {
+  if (!organizationId) return fallback;
+
+  const organization = await prisma.organization.findUnique({
+    where: { id: organizationId },
+    select: { subscriptionStatus: true },
+  });
+  return organization?.subscriptionStatus ?? null;
+}
+
 export async function login(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const parsed = loginSchema.safeParse(req.body);
@@ -86,24 +115,27 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
       return;
     }
 
-    // Fetch org subscription status
-    let subscriptionStatus: string | null = null;
-    if (user.organizationId) {
-      const org = await prisma.organization.findUnique({
-        where: { id: user.organizationId },
-        select: { subscriptionStatus: true },
-      });
-      subscriptionStatus = org?.subscriptionStatus ?? null;
-    }
+    const subscriptionStatus = await getSubscriptionStatus(user.organizationId, null);
+    const sessionId = crypto.randomUUID();
 
     const payload = {
       userId: user.id,
       role: user.role,
       organizationId: user.organizationId ?? null,
       subscriptionStatus,
+      sessionId,
     };
     const accessToken = signAccessToken(payload);
     const refreshToken = signRefreshToken(payload);
+
+    await prisma.authSession.create({
+      data: {
+        id: sessionId,
+        userId: user.id,
+        tokenHash: hashRefreshToken(refreshToken),
+        expiresAt: getTokenExpirationDate(refreshToken),
+      },
+    });
 
     res.cookie('refreshToken', refreshToken, COOKIE_OPTIONS);
     res.json({ accessToken });
@@ -127,23 +159,115 @@ export async function refresh(req: Request, res: Response, next: NextFunction): 
 
     const payload = verifyRefreshToken(token);
 
-    // Re-fetch subscriptionStatus so the new token reflects latest billing state
-    let subscriptionStatus: string | null = payload.subscriptionStatus ?? null;
-    if (payload.organizationId) {
-      const org = await prisma.organization.findUnique({
-        where: { id: payload.organizationId },
-        select: { subscriptionStatus: true },
+    // Tokens issued before persistent sessions remain temporarily readable so
+    // existing clients can obtain a new session-bound token.
+    if (!payload.sessionId) {
+      const user = await prisma.user.findUnique({
+        where: { id: payload.userId },
+        select: { id: true, role: true, organizationId: true, isActive: true },
       });
-      subscriptionStatus = org?.subscriptionStatus ?? null;
+      const tokenMatchesUser = user
+        && user.isActive
+        && user.role === payload.role
+        && user.organizationId === payload.organizationId;
+      if (!tokenMatchesUser) throwRefreshFailure('INVALID_TOKEN');
+
+      const subscriptionStatus = await getSubscriptionStatus(
+        user.organizationId,
+        payload.subscriptionStatus ?? null,
+      );
+      const sessionId = crypto.randomUUID();
+      const nextPayload = {
+        userId: user.id,
+        role: user.role,
+        organizationId: user.organizationId ?? null,
+        subscriptionStatus,
+        sessionId,
+      };
+      const nextRefreshToken = signRefreshToken(nextPayload);
+      await prisma.authSession.create({
+        data: {
+          id: sessionId,
+          userId: user.id,
+          tokenHash: hashRefreshToken(nextRefreshToken),
+          expiresAt: getTokenExpirationDate(nextRefreshToken),
+        },
+      });
+      res.cookie('refreshToken', nextRefreshToken, COOKIE_OPTIONS);
+      res.json({ accessToken: signAccessToken(nextPayload) });
+      return;
     }
-    const accessToken = signAccessToken({
-      userId: payload.userId,
-      role: payload.role,
-      organizationId: payload.organizationId ?? null,
-      subscriptionStatus,
+
+    const session = await prisma.authSession.findUnique({
+      where: { id: payload.sessionId },
+      include: {
+        user: {
+          select: { id: true, role: true, organizationId: true, isActive: true },
+        },
+      },
     });
-    res.json({ accessToken });
+    if (!session || session.userId !== payload.userId) {
+      throwRefreshFailure('INVALID_TOKEN');
+    }
+    if (session.revokedAt || session.tokenHash !== hashRefreshToken(token)) {
+      throwRefreshFailure('TOKEN_REUSED');
+    }
+    if (session.expiresAt <= new Date()) {
+      throwRefreshFailure('TOKEN_EXPIRED');
+    }
+
+    const user = session.user;
+    const tokenMatchesUser = user.isActive
+      && user.role === payload.role
+      && user.organizationId === payload.organizationId;
+    if (!tokenMatchesUser) throwRefreshFailure('INVALID_TOKEN');
+
+    const subscriptionStatus = await getSubscriptionStatus(
+      user.organizationId,
+      payload.subscriptionStatus ?? null,
+    );
+    const nextSessionId = crypto.randomUUID();
+    const nextPayload = {
+      userId: user.id,
+      role: user.role,
+      organizationId: user.organizationId ?? null,
+      subscriptionStatus,
+      sessionId: nextSessionId,
+    };
+    const nextRefreshToken = signRefreshToken(nextPayload);
+    const now = new Date();
+
+    await prisma.$transaction(async (tx) => {
+      const revoked = await tx.authSession.updateMany({
+        where: {
+          id: session.id,
+          userId: user.id,
+          tokenHash: hashRefreshToken(token),
+          revokedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { revokedAt: now, lastUsedAt: now },
+      });
+      if (revoked.count !== 1) throwRefreshFailure('TOKEN_REUSED');
+
+      await tx.authSession.create({
+        data: {
+          id: nextSessionId,
+          userId: user.id,
+          tokenHash: hashRefreshToken(nextRefreshToken),
+          expiresAt: getTokenExpirationDate(nextRefreshToken),
+        },
+      });
+    });
+
+    res.cookie('refreshToken', nextRefreshToken, COOKIE_OPTIONS);
+    res.json({ accessToken: signAccessToken(nextPayload) });
   } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'RefreshTokenError') {
+      const code = (err as Error & { code: RefreshFailureCode }).code;
+      res.status(401).json({ error: err.message, code });
+      return;
+    }
     if (err instanceof Error && err.name === 'TokenExpiredError') {
       res.status(401).json({ error: 'Refresh token expired', code: 'TOKEN_EXPIRED' });
       return;
@@ -162,9 +286,36 @@ export async function logout(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const token = (req as AuthenticatedRequest).cookies?.refreshToken as string | undefined;
+    const authRequest = req as AuthenticatedRequest;
+    const token = authRequest.cookies?.refreshToken as string | undefined;
     if (token) {
       blacklistRefreshToken(token);
+    }
+
+    const sessionIds = new Set<string>();
+    if (authRequest.user.sessionId) sessionIds.add(authRequest.user.sessionId);
+    if (token) {
+      try {
+        const refreshPayload = verifyRefreshToken(token);
+        if (
+          refreshPayload.sessionId
+          && refreshPayload.userId === authRequest.user.userId
+        ) {
+          sessionIds.add(refreshPayload.sessionId);
+        }
+      } catch {
+        // Logout remains idempotent even when the refresh cookie is malformed.
+      }
+    }
+    if (sessionIds.size > 0) {
+      await prisma.authSession.updateMany({
+        where: {
+          id: { in: [...sessionIds] },
+          userId: authRequest.user.userId,
+          revokedAt: null,
+        },
+        data: { revokedAt: new Date() },
+      });
     }
     res.clearCookie('refreshToken', COOKIE_ATTRIBUTES);
     res.status(204).send();
@@ -260,15 +411,41 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
 
     const { token, newPassword } = parsed.data;
     const resetToken = await prisma.passwordResetToken.findUnique({ where: { token } });
+    const now = new Date();
 
-    if (!resetToken || resetToken.usedAt !== null || resetToken.expiresAt < new Date()) {
+    if (!resetToken || resetToken.usedAt !== null || resetToken.expiresAt <= now) {
       res.status(400).json({ error: 'Invalid or expired token', code: 'INVALID_TOKEN' });
       return;
     }
 
     const passwordHash = await hashPassword(newPassword);
-    await prisma.user.update({ where: { id: resetToken.userId }, data: { passwordHash } });
-    await prisma.passwordResetToken.update({ where: { id: resetToken.id }, data: { usedAt: new Date() } });
+    const resetSucceeded = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: {
+          id: resetToken.id,
+          token,
+          usedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { usedAt: now },
+      });
+      if (claimed.count !== 1) return false;
+
+      await tx.user.update({
+        where: { id: resetToken.userId },
+        data: { passwordHash },
+      });
+      await tx.authSession.updateMany({
+        where: { userId: resetToken.userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      return true;
+    });
+
+    if (!resetSucceeded) {
+      res.status(400).json({ error: 'Invalid or expired token', code: 'INVALID_TOKEN' });
+      return;
+    }
 
     res.json({ message: 'Password reset successfully.' });
   } catch (err) {
@@ -300,7 +477,14 @@ export async function changePassword(req: Request, res: Response, next: NextFunc
     }
 
     const passwordHash = await hashPassword(newPassword);
-    await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+    const now = new Date();
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+      await tx.authSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    });
 
     res.json({ message: 'Password changed successfully.' });
   } catch (err) {

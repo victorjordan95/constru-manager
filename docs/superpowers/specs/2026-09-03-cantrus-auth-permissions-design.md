@@ -71,3 +71,27 @@ Não haverá alteração em signup, cobrança Stripe ou no modelo de organizaç�
 Testes devem cobrir login criando sessão, refresh rotacionando e invalidando o token anterior, refresh de usuário desativado/movido, logout revogando access/refresh, troca/reset revogando sessões, uso único concorrente de reset e guards de UI por papel. A saída exige migrations aplicáveis do zero, build/lint, suítes completas do servidor e cliente e E2E dos fluxos autenticados.
 
 Critério de saída: nenhuma sessão nova é emitida sem registro persistente; logout, desativação e alteração de senha impedem reutilização; as rotas protegidas da UI e API compartilham a matriz prevista; todos os testes passam.
+
+## Implementação e evidências — 2026-09-03
+
+- `AuthSession` foi adicionado ao Prisma com hash SHA-256, expiração, revogação, uso, índices e deleção em cascata; migration `20260903031518_add_auth_sessions` foi aplicada em banco limpo.
+- Login agora cria sessão persistente e emite claims com `sessionId`; refresh valida usuário/papel/organização, faz rotação atômica e rejeita replay com `TOKEN_REUSED`; logout revoga a sessão associada ao access/refresh.
+- Reset e troca de senha usam transação e revogam as sessões ativas; reset concorrente só permite uma requisição.
+- `authenticate` consulta a sessão para tokens novos; tokens legados sem `sessionId` permanecem temporariamente compatíveis para a transição, sempre sujeitos às validações do PR2.
+- Frontend centraliza a matriz em `client/src/router/permissions.ts`, protege todas as subrotas da Fase 1 e remove acesso visual de `SUPER_ADMIN` ao `/users` e às ações de edição de orçamento do tenant.
+
+### Verificação executada
+
+| Área | Comando | Resultado |
+|---|---|---|
+| Serviço/auth | `npm test --prefix server -- --runInBand src/features/auth/auth.service.test.ts` | 12 testes aprovados |
+| Auth HTTP | `npm test --prefix server -- --runInBand src/features/auth/auth.routes.test.ts src/features/auth/auth.password.routes.test.ts` | 27 testes aprovados |
+| Servidor | `npm test --prefix server -- --runInBand` | 22 suítes / 262 testes aprovados |
+| Servidor | `npm run build --prefix server` | aprovado |
+| Banco | `npx prisma migrate deploy` em PostgreSQL limpo | 19 migrations aplicadas |
+| Cliente | `npm test --prefix client -- --run` | 6 arquivos / 43 testes aprovados |
+| Cliente | `npm run lint --prefix client` | aprovado |
+| Cliente | `npm run build --prefix client` | aprovado; warnings informativos do Vite/chunk permanecem |
+| E2E | `npm run e2e -- --reporter=line` | 15/15 aprovados; setup, migrations, seed e teardown concluíram |
+
+**Status:** PR3 implementada e verificada localmente. Próximo gate: revisar/mergear PR3 e iniciar PR4 (CRUD comercial) com novo design aprovado.

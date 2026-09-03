@@ -118,8 +118,8 @@ export function QuotesListPage() {
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const nameInputRef = useRef<HTMLInputElement>(null)
-  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
-  const canEditName = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' || user?.role === 'SALES'
+  const isAdmin = user?.role === 'ADMIN'
+  const canEditName = user?.role === 'ADMIN' || user?.role === 'SALES'
   const navigate = useNavigate()
   const duplicateMutation = useDuplicateQuote()
 

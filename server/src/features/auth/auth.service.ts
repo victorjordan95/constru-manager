@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config/env';
@@ -26,6 +27,21 @@ export function signRefreshToken(payload: JwtPayload): string {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
     expiresIn: env.JWT_REFRESH_EXPIRES_IN as jwt.SignOptions['expiresIn'],
   });
+}
+
+export function hashRefreshToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
+export function getTokenExpirationDate(token: string): Date {
+  const decoded = jwt.decode(token);
+  const exp = typeof decoded === 'object' && decoded !== null ? decoded.exp : undefined;
+
+  if (typeof exp !== 'number' || !Number.isFinite(exp)) {
+    throw new Error('Token expiration is missing');
+  }
+
+  return new Date(exp * 1000);
 }
 
 function assertJwtPayload(decoded: unknown): asserts decoded is JwtPayload {

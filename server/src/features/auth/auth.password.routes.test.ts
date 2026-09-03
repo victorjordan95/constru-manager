@@ -1,7 +1,7 @@
 import request from 'supertest';
 import app from '../../app';
 import { prisma } from '../../lib/prisma';
-import { hashPassword } from './auth.service';
+import { hashPassword, verifyAccessToken } from './auth.service';
 import * as emailLib from '../../lib/email';
 
 jest.mock('../../lib/email', () => ({
@@ -95,10 +95,39 @@ describe('POST /auth/reset-password', () => {
     const used = await prisma.passwordResetToken.findUnique({ where: { id: token.id } });
     expect(used?.usedAt).not.toBeNull();
 
+    const oldSessionId = verifyAccessToken(adminToken).sessionId;
+    const oldSession = oldSessionId
+      ? await prisma.authSession.findUnique({ where: { id: oldSessionId } })
+      : null;
+    expect(oldSession?.revokedAt).not.toBeNull();
+
     const loginRes = await request(app)
       .post('/auth/login')
       .send({ email: USER_EMAIL, password: 'BrandNew456!' });
     expect(loginRes.status).toBe(200);
+    adminToken = loginRes.body.accessToken as string;
+  });
+
+  it('allows a reset token to be consumed only once under concurrent requests', async () => {
+    const token = await prisma.passwordResetToken.create({
+      data: {
+        token: `concurrent-token-${Date.now()}`,
+        userId,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+
+    const responses = await Promise.all([
+      request(app)
+        .post('/auth/reset-password')
+        .send({ token: token.token, newPassword: 'Concurrent123!' }),
+      request(app)
+        .post('/auth/reset-password')
+        .send({ token: token.token, newPassword: 'Concurrent456!' }),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 400]);
+    expect(responses.find((response) => response.status === 400)?.body.code).toBe('INVALID_TOKEN');
   });
 
   it('returns 400 INVALID_TOKEN for an already-used token', async () => {
@@ -154,9 +183,18 @@ describe('PATCH /auth/change-password', () => {
   });
 
   it('returns 400 INVALID_CURRENT_PASSWORD when current password is wrong', async () => {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: await hashPassword(PASSWORD) },
+    });
+    const freshLogin = await request(app)
+      .post('/auth/login')
+      .send({ email: USER_EMAIL, password: PASSWORD });
+    const freshToken = freshLogin.body.accessToken as string;
+
     const res = await request(app)
       .patch('/auth/change-password')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Authorization', `Bearer ${freshToken}`)
       .send({ currentPassword: 'wrong-password', newPassword: 'NewPass999!' });
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('INVALID_CURRENT_PASSWORD');
@@ -183,5 +221,11 @@ describe('PATCH /auth/change-password', () => {
       .post('/auth/login')
       .send({ email: USER_EMAIL, password: 'Changed999!' });
     expect(loginRes.status).toBe(200);
+
+    const oldSessionId = verifyAccessToken(freshToken).sessionId;
+    const oldSession = oldSessionId
+      ? await prisma.authSession.findUnique({ where: { id: oldSessionId } })
+      : null;
+    expect(oldSession?.revokedAt).not.toBeNull();
   });
 });

@@ -6,6 +6,8 @@ export interface JwtPayload {
   role: Role;
   organizationId: string | null;
   subscriptionStatus: string | null;
+  /** Present on tokens issued after persistent auth sessions were introduced. */
+  sessionId?: string;
 }
 
 export interface AuthenticatedRequest extends Request {

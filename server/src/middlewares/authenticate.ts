@@ -34,13 +34,27 @@ export function authenticate(
   return prisma.user.findUnique({
     where: { id: payload.userId },
     select: { id: true, role: true, organizationId: true, isActive: true },
-  }).then((user) => {
+  }).then(async (user) => {
     const tokenMatchesUser = user
       && user.isActive
       && user.role === payload.role
       && user.organizationId === payload.organizationId;
 
-    if (!tokenMatchesUser) {
+    let sessionIsActive = true;
+    if (tokenMatchesUser && payload.sessionId) {
+      const session = await prisma.authSession.findUnique({
+        where: { id: payload.sessionId },
+        select: { userId: true, revokedAt: true, expiresAt: true },
+      });
+      sessionIsActive = Boolean(
+        session
+        && session.userId === payload.userId
+        && session.revokedAt === null
+        && session.expiresAt > new Date(),
+      );
+    }
+
+    if (!tokenMatchesUser || !sessionIsActive) {
       res.status(401).json({
         error: 'Invalid or expired token',
         code: 'UNAUTHORIZED',

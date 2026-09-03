@@ -33,8 +33,14 @@ import { SignupPage } from '@/pages/SignupPage'
 import { SubscriptionRequiredPage } from '@/pages/SubscriptionRequiredPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { PublicQuotePage } from '@/pages/public/PublicQuotePage'
+import { canAccessRoute } from './permissions'
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> })
+
+function requireRouteAccess(route: string): void {
+  const { user } = useAuthStore.getState()
+  if (!canAccessRoute(route, user?.role)) throw redirect({ to: '/home' })
+}
 
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -128,176 +134,168 @@ const clientsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/clients',
   component: ClientsListPage,
+  beforeLoad: () => requireRouteAccess('/clients'),
 })
 
 const clientCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/clients/new',
   component: ClientFormPage,
+  beforeLoad: () => requireRouteAccess('/clients'),
 })
 
 const clientEditRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/clients/$id/edit',
   component: ClientFormPage,
+  beforeLoad: () => requireRouteAccess('/clients'),
 })
 
 const productsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/products',
   component: ProductsListPage,
+  beforeLoad: () => requireRouteAccess('/products'),
 })
 
 const productCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/products/new',
   component: ProductFormPage,
+  beforeLoad: () => requireRouteAccess('/products'),
 })
 
 const productEditRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/products/$id/edit',
   component: ProductFormPage,
+  beforeLoad: () => requireRouteAccess('/products'),
 })
 
 const kitsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/kits',
   component: KitsListPage,
+  beforeLoad: () => requireRouteAccess('/kits'),
 })
 
 const kitCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/kits/new',
   component: KitFormPage,
+  beforeLoad: () => requireRouteAccess('/kits'),
 })
 
 const kitEditRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/kits/$id/edit',
   component: KitFormPage,
+  beforeLoad: () => requireRouteAccess('/kits'),
 })
 
 const quotesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/quotes',
   component: QuotesListPage,
+  beforeLoad: () => requireRouteAccess('/quotes'),
 })
 
 const quoteCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/quotes/new',
   component: QuoteFormPage,
+  beforeLoad: () => requireRouteAccess('/quotes'),
 })
 
 const quoteDetailRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/quotes/$id',
   component: QuoteDetailPage,
+  beforeLoad: () => requireRouteAccess('/quotes'),
 })
 
 const quoteAddVersionRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/quotes/$id/versions/new',
   component: QuoteVersionFormPage,
+  beforeLoad: () => requireRouteAccess('/quotes'),
 })
 
 const expensesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/expenses',
   component: ExpensesListPage,
+  beforeLoad: () => requireRouteAccess('/expenses'),
 })
 
 const expenseCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/expenses/new',
   component: ExpenseFormPage,
+  beforeLoad: () => requireRouteAccess('/expenses'),
 })
 
 const expenseEditRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/expenses/$id/edit',
   component: ExpenseFormPage,
+  beforeLoad: () => requireRouteAccess('/expenses'),
 })
 
 const financeDashboardRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/finance',
   component: FinanceDashboardPage,
+  beforeLoad: () => requireRouteAccess('/finance'),
 })
 
 const cashBookRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/cash-book',
   component: CashBookPage,
-  beforeLoad: () => {
-    const { user } = useAuthStore.getState()
-    if (user?.role !== 'ADMIN' && user?.role !== 'FINANCE') {
-      throw redirect({ to: '/home' })
-    }
-  },
+  beforeLoad: () => requireRouteAccess('/cash-book'),
 })
 
 const dreRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/dre',
   component: DrePage,
-  beforeLoad: () => {
-    const { user } = useAuthStore.getState()
-    if (user?.role !== 'ADMIN' && user?.role !== 'FINANCE') {
-      throw redirect({ to: '/home' })
-    }
-  },
+  beforeLoad: () => requireRouteAccess('/dre'),
 })
 
 const usersRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/users',
   component: UsersListPage,
-  beforeLoad: () => {
-    const { user } = useAuthStore.getState()
-    if (user?.role !== 'ADMIN') throw redirect({ to: '/home' })
-  },
+  beforeLoad: () => requireRouteAccess('/users'),
 })
 
 const userCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/users/new',
   component: UserFormPage,
-  beforeLoad: () => {
-    const { user } = useAuthStore.getState()
-    if (user?.role !== 'ADMIN') throw redirect({ to: '/home' })
-  },
+  beforeLoad: () => requireRouteAccess('/users'),
 })
 
 const organizationsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/organizations',
   component: OrganizationsPage,
-  beforeLoad: () => {
-    const { user } = useAuthStore.getState()
-    if (user?.role !== 'SUPER_ADMIN') throw redirect({ to: '/home' })
-  },
+  beforeLoad: () => requireRouteAccess('/organizations'),
 })
 
 const settingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/settings',
   component: OrganizationSettingsPage,
-  beforeLoad: () => {
-    const { user } = useAuthStore.getState()
-    if (user?.role !== 'ADMIN') throw redirect({ to: '/home' })
-  },
+  beforeLoad: () => requireRouteAccess('/settings'),
 })
 
 const clausesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/clauses',
   component: ClausesManagementPage,
-  beforeLoad: () => {
-    const { user } = useAuthStore.getState()
-    if (user?.role !== 'ADMIN') throw redirect({ to: '/home' })
-  },
+  beforeLoad: () => requireRouteAccess('/clauses'),
 })
 
 const routeTree = rootRoute.addChildren([

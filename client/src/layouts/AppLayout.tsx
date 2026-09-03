@@ -147,7 +147,6 @@ export function AppLayout() {
             {user?.role === 'SUPER_ADMIN' ? (
               <>
                 <NavItem to="/organizations" label="Organizações" iconPath={icons.orgs} onClick={close} currentPath={path} />
-                <NavItem to="/users" label="Usuários" iconPath={icons.users} onClick={close} currentPath={path} />
               </>
             ) : (
               <>
