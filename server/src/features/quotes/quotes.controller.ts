@@ -149,7 +149,10 @@ export async function handleShareQuote(req: Request, res: Response, next: NextFu
   try {
     const { organizationId } = (req as AuthenticatedRequest).user
     const result = await shareQuote(req.params.id as string, organizationId!)
-    if ('error' in result) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
+    if ('error' in result) {
+      const status = result.error === 'NOT_FOUND' ? 404 : result.error === 'NO_ACTIVE_VERSION' ? 400 : 409
+      res.status(status).json({ error: result.error, code: result.error }); return
+    }
     res.json(result)
   } catch (err) { next(err) }
 }

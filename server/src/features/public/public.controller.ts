@@ -1,5 +1,11 @@
 import { Request, Response, NextFunction } from 'express'
-import { getPublicQuote, clientAcceptQuote } from './public.service'
+import { getPublicQuote, clientAcceptQuote, clientRejectQuote } from './public.service'
+
+function publicErrorStatus(error: string | undefined): number {
+  if (error === 'NOT_FOUND') return 404
+  if (error === 'INVALID_REJECTION_REASON') return 400
+  return 409
+}
 
 export async function handleGetPublicQuote(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -11,11 +17,28 @@ export async function handleGetPublicQuote(req: Request, res: Response, next: Ne
 
 export async function handleClientAcceptQuote(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const result = await clientAcceptQuote(req.params.token as string)
+    const result = await clientAcceptQuote(req.params.token as string, {
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent') ?? null,
+    })
     if ('error' in result) {
-      const status = result.error === 'NOT_FOUND' ? 404 : 409
-      res.status(status).json({ error: result.error, code: result.error }); return
+      const code = result.error ?? 'PUBLIC_ERROR'
+      res.status(publicErrorStatus(code)).json({ error: code, code }); return
     }
-    res.json({ ok: true })
+    res.json(result)
+  } catch (err) { next(err) }
+}
+
+export async function handleClientRejectQuote(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const result = await clientRejectQuote(req.params.token as string, req.body?.reason, {
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent') ?? null,
+    })
+    if ('error' in result) {
+      const code = result.error ?? 'PUBLIC_ERROR'
+      res.status(publicErrorStatus(code)).json({ error: code, code }); return
+    }
+    res.json(result)
   } catch (err) { next(err) }
 }

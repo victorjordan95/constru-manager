@@ -1,4 +1,4 @@
-import { test, expect } from '../fixtures/index';
+import { apiFetch, test, expect } from '../fixtures/index';
 
 // Today's date in YYYY-MM-DD for the installment date input
 function todayISO(): string {
@@ -6,6 +6,81 @@ function todayISO(): string {
 }
 
 test.describe('Orçamentos', () => {
+  test('aceita orçamento pelo link público e mantém o estado após recarregar', async ({
+    adminPage: page,
+    createdClient,
+    createdProduct,
+  }) => {
+    const quoteRes = await apiFetch('/quotes', {
+      method: 'POST',
+      body: JSON.stringify({
+        clientId: createdClient.id,
+        sections: [{ name: 'Aceite público', laborCost: 0, items: [{ productId: createdProduct.id, quantity: 1 }] }],
+        discount: 0,
+        selectedClauseIds: [],
+      }),
+    });
+    const quote = (await quoteRes.json()) as { id: string };
+    const shareRes = await apiFetch(`/quotes/${quote.id}/share`, { method: 'POST' });
+    const shared = (await shareRes.json()) as { publicToken: string };
+
+    await page.goto(`/p/quotes/${shared.publicToken}`);
+    await page.getByRole('button', { name: 'Aceitar este orçamento' }).click();
+    await expect(page.getByText('Confirmar aceite', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Confirmar aceite →' }).click();
+    await expect(page.getByText('Orçamento aceito!')).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText('Orçamento aceito!')).toBeVisible();
+  });
+
+  test('abre o link público, baixa o PDF e registra recusa', async ({
+    adminPage: page,
+    createdClient,
+    createdProduct,
+  }) => {
+    const quoteRes = await apiFetch('/quotes', {
+      method: 'POST',
+      body: JSON.stringify({
+        clientId: createdClient.id,
+        sections: [{ name: 'Serviços públicos', laborCost: 0, items: [{ productId: createdProduct.id, quantity: 1 }] }],
+        discount: 0,
+        cashDiscountPercent: 5,
+        maxInstallments: 3,
+        selectedClauseIds: [],
+      }),
+    });
+    const quote = (await quoteRes.json()) as { id: string; quoteNumber: number };
+    const shareRes = await apiFetch(`/quotes/${quote.id}/share`, { method: 'POST' });
+    const shared = (await shareRes.json()) as { publicToken: string };
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/p/quotes/${shared.publicToken}`);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(`Nº ${quote.quoteNumber}`);
+    await expect(page.getByText('Aguardando decisão')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Baixar PDF' })).toBeEnabled();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Baixar PDF' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe(`orcamento-${quote.quoteNumber}.pdf`);
+
+    await page.getByRole('button', { name: 'Recusar orçamento' }).click();
+    await page.getByLabel('Motivo da recusa').fill('Precisamos ajustar o escopo.');
+    await page.getByRole('button', { name: 'Confirmar recusa' }).click();
+    await expect(page.getByText('Orçamento recusado')).toBeVisible();
+
+    const detailRes = await apiFetch(`/quotes/${quote.id}`);
+    const detail = (await detailRes.json()) as { status: string; decisions: Array<{ decision: string; reason: string | null }> };
+    expect(detail.status).toBe('REJECTED');
+    expect(detail.decisions[0]).toEqual(expect.objectContaining({ decision: 'REJECTED', reason: 'Precisamos ajustar o escopo.' }));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    await page.goto(`/quotes/${quote.id}`);
+    await expect(page.getByRole('heading', { name: 'Histórico de decisões' })).toBeVisible();
+    await expect(page.getByText('Recusa pelo cliente')).toBeVisible();
+  });
+
   test('cria orçamento, adiciona revisão e aceita com parcelas', async ({
     adminPage: page,
     createdClient,

@@ -1,6 +1,5 @@
 import jsPDF from 'jspdf';
-import type { Quote } from './types';
-import type { CurrentOrganization } from '@/features/organizations/types';
+import type { QuotePdfInput, QuotePdfOrganization } from './pdfTypes';
 
 function fmt(cents: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
@@ -41,8 +40,7 @@ async function loadImageDataUrl(url: string): Promise<{ dataUrl: string; format:
 }
 
 export async function generateQuotePDF(
-  quote: Quote,
-  org?: CurrentOrganization | null,
+  quote: QuotePdfInput,
 ): Promise<void> {
   const version = quote.activeVersion!;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -51,7 +49,16 @@ export async function generateQuotePDF(
   const margin = 20;
   const contentW = pageW - margin * 2;
   let y = margin;
+  const pageBottom = pageH - 28;
+  const startNewPage = () => {
+    doc.addPage();
+    y = margin;
+  };
+  const ensureRoom = (height: number) => {
+    if (y + height > pageBottom) startNewPage();
+  };
 
+  const org = quote.organization;
   const logoUrl = org?.logoUrl ?? null;
 
   // ── Header: logo + dados da empresa ─────────────────────────────────────────
@@ -136,67 +143,81 @@ export async function generateQuotePDF(
 
   // ── Tabela(s) de itens ───────────────────────────────────────────────────────
   const isMultiSection = (version.sections?.length ?? 0) > 0
+  const colWidths = [10, contentW - 10 - 20 - 28 - 28, 20, 28, 28];
+  const colX = [
+    margin,
+    margin + colWidths[0],
+    margin + colWidths[0] + colWidths[1],
+    margin + colWidths[0] + colWidths[1] + colWidths[2],
+    margin + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3],
+  ];
+
+  function drawSectionHeading(title: string) {
+    doc.setFillColor(30, 58, 95);
+    doc.rect(margin, y - 4, contentW, 8, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(255);
+    doc.text(title.toUpperCase(), pageW / 2, y + 0.5, { align: 'center' });
+    y += 8;
+  }
+
+  function drawColumnHeader() {
+    doc.setFillColor(50, 80, 120);
+    doc.rect(margin, y - 4, contentW, 7, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(255);
+    doc.text('ITEM', colX[0] + 2, y);
+    doc.text('DESCRIÇÃO DO PRODUTO', colX[1] + 2, y);
+    doc.text('QUANT.', colX[2] + 1, y);
+    doc.text('VLR UNIT.', colX[3] + 1, y);
+    doc.text('TOTAL', colX[4] + 1, y);
+    y += 7;
+  }
+
+  function drawItemRow(item: typeof version.items[number], index: number) {
+    const itemName = item.product
+      ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
+      : item.kit?.name ?? '—';
+    const label = item.kit ? `${itemName} [kit]` : itemName;
+
+    if (index % 2 === 1) {
+      doc.setFillColor(242, 246, 252);
+      doc.rect(margin, y - 4, contentW, 7, 'F');
+    }
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(40);
+    doc.text(String(index + 1), colX[0] + 2, y);
+    doc.text(doc.splitTextToSize(label, colWidths[1] - 4)[0], colX[1] + 2, y);
+    doc.text(String(item.quantity), colX[2] + 1, y);
+    doc.text(fmt(item.unitPrice), colX[3] + 1, y);
+    doc.text(fmt(item.lineTotal), colX[4] + 1, y);
+
+    doc.setDrawColor(210);
+    doc.setLineWidth(0.2);
+    doc.line(margin, y + 3, pageW - margin, y + 3);
+    y += 7;
+  }
 
   if (isMultiSection) {
     for (const section of version.sections) {
-      // Section title bar
-      doc.setFillColor(30, 58, 95);
-      doc.rect(margin, y - 4, contentW, 8, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(255);
-      doc.text(section.name.toUpperCase(), pageW / 2, y + 0.5, { align: 'center' });
-      y += 8;
+      ensureRoom(15);
+      drawSectionHeading(section.name);
+      drawColumnHeader();
 
-      // Column headers
-      const colWidths = [10, contentW - 10 - 20 - 28 - 28, 20, 28, 28];
-      const colX = [
-        margin,
-        margin + colWidths[0],
-        margin + colWidths[0] + colWidths[1],
-        margin + colWidths[0] + colWidths[1] + colWidths[2],
-        margin + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3],
-      ];
-
-      doc.setFillColor(50, 80, 120);
-      doc.rect(margin, y - 4, contentW, 7, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(255);
-      doc.text('ITEM', colX[0] + 2, y);
-      doc.text('DESCRIÇÃO DO PRODUTO', colX[1] + 2, y);
-      doc.text('QUANT.', colX[2] + 1, y);
-      doc.text('VLR UNIT.', colX[3] + 1, y);
-      doc.text('TOTAL', colX[4] + 1, y);
-      y += 7;
-
-      // Rows
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      section.items.forEach((item, i) => {
-        const itemName = item.product
-          ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
-          : item.kit?.name ?? '—';
-        const label = item.kit ? `${itemName} [kit]` : itemName;
-
-        if (i % 2 === 1) {
-          doc.setFillColor(242, 246, 252);
-          doc.rect(margin, y - 4, contentW, 7, 'F');
+      for (const [index, item] of section.items.entries()) {
+        if (y + 7 > pageBottom) {
+          startNewPage();
+          drawSectionHeading(`${section.name} (continuação)`);
+          drawColumnHeader();
         }
-        doc.setTextColor(40);
-        doc.text(String(i + 1), colX[0] + 2, y);
-        doc.text(doc.splitTextToSize(label, colWidths[1] - 4)[0], colX[1] + 2, y);
-        doc.text(String(item.quantity), colX[2] + 1, y);
-        doc.text(fmt(item.unitPrice), colX[3] + 1, y);
-        doc.text(fmt(item.lineTotal), colX[4] + 1, y);
-
-        doc.setDrawColor(210);
-        doc.setLineWidth(0.2);
-        doc.line(margin, y + 3, pageW - margin, y + 3);
-        y += 7;
-      });
+        drawItemRow(item, index);
+      }
 
       // Section subtotal row
+      ensureRoom(7);
       doc.setFillColor(235, 244, 255);
       doc.rect(margin, y - 4, contentW, 7, 'F');
       doc.setFont('helvetica', 'bold');
@@ -212,64 +233,23 @@ export async function generateQuotePDF(
   } else {
     // Legacy single table
     const tableTitle = quote.serviceType?.toUpperCase() ?? 'ITENS DO ORÇAMENTO';
-    doc.setFillColor(30, 58, 95);
-    doc.rect(margin, y - 4, contentW, 8, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(255);
-    doc.text(tableTitle, pageW / 2, y + 0.5, { align: 'center' });
-    y += 8;
-
-    const colWidths = [10, contentW - 10 - 20 - 28 - 28, 20, 28, 28];
-    const colX = [
-      margin,
-      margin + colWidths[0],
-      margin + colWidths[0] + colWidths[1],
-      margin + colWidths[0] + colWidths[1] + colWidths[2],
-      margin + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3],
-    ];
-
-    doc.setFillColor(50, 80, 120);
-    doc.rect(margin, y - 4, contentW, 7, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(255);
-    doc.text('ITEM', colX[0] + 2, y);
-    doc.text('DESCRIÇÃO DO PRODUTO', colX[1] + 2, y);
-    doc.text('QUANT.', colX[2] + 1, y);
-    doc.text('VLR UNIT.', colX[3] + 1, y);
-    doc.text('TOTAL', colX[4] + 1, y);
-    y += 7;
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    version.items.forEach((item, i) => {
-      const itemName = item.product
-        ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
-        : item.kit?.name ?? '—';
-      const label = item.kit ? `${itemName} [kit]` : itemName;
-
-      if (i % 2 === 1) {
-        doc.setFillColor(242, 246, 252);
-        doc.rect(margin, y - 4, contentW, 7, 'F');
+    ensureRoom(15);
+    drawSectionHeading(tableTitle);
+    drawColumnHeader();
+    for (const [index, item] of version.items.entries()) {
+      if (y + 7 > pageBottom) {
+        startNewPage();
+        drawSectionHeading(`${tableTitle} (continuação)`);
+        drawColumnHeader();
       }
-      doc.setTextColor(40);
-      doc.text(String(i + 1), colX[0] + 2, y);
-      doc.text(doc.splitTextToSize(label, colWidths[1] - 4)[0], colX[1] + 2, y);
-      doc.text(String(item.quantity), colX[2] + 1, y);
-      doc.text(fmt(item.unitPrice), colX[3] + 1, y);
-      doc.text(fmt(item.lineTotal), colX[4] + 1, y);
-
-      doc.setDrawColor(210);
-      doc.setLineWidth(0.2);
-      doc.line(margin, y + 3, pageW - margin, y + 3);
-      y += 7;
-    });
+      drawItemRow(item, index);
+    }
   }
 
   y += 4;
 
   // ── Totais ──────────────────────────────────────────────────────────────────
+  ensureRoom(65);
   const totalsX = pageW - margin - 85;
   const valX = pageW - margin;
 
@@ -472,7 +452,7 @@ export async function generateQuotePDF(
 
 function orgNameFallback(
   doc: jsPDF,
-  org: CurrentOrganization | null | undefined,
+  org: QuotePdfOrganization | null | undefined,
   margin: number,
   pageW: number,
   y: number,

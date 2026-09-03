@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import { EditClausesModal } from './EditClausesModal'
 import { Link, useParams, useNavigate } from '@tanstack/react-router'
 import { useQuote, useUpdateStatus, useDuplicateQuote, useShareQuote } from './hooks'
-import { generateQuotePDF } from './QuotePDF'
 import { PrintButton } from '@/components/PrintButton'
 import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
 import { formatCurrency } from '@/lib/format'
@@ -26,6 +25,7 @@ export function QuoteDetailPage() {
   const [showEditClauses, setShowEditClauses] = useState(false)
   const [clausesExpanded, setClausesExpanded] = useState(false)
   const [stockWarnings, setStockWarnings] = useState<StockWarning[]>([])
+  const [pdfGenerating, setPdfGenerating] = useState(false)
   const updateStatusMutation = useUpdateStatus()
   const navigate = useNavigate()
   const duplicateMutation = useDuplicateQuote()
@@ -34,7 +34,19 @@ export function QuoteDetailPage() {
   const { confirm, modal } = useConfirm()
 
   async function handleDownloadPDF() {
-    if (quote?.activeVersion) await generateQuotePDF(quote, currentOrg)
+    if (!quote?.activeVersion || pdfGenerating) return
+    setPdfGenerating(true)
+    try {
+      const [{ generateQuotePDF }, { toQuotePdfInput }] = await Promise.all([
+        import('./QuotePDF'),
+        import('./pdfTypes'),
+      ])
+      await generateQuotePDF(toQuotePdfInput(quote, currentOrg))
+    } catch {
+      toast.error('Não foi possível gerar o PDF. Tente novamente.')
+    } finally {
+      setPdfGenerating(false)
+    }
   }
 
   async function handleShare() {
@@ -58,12 +70,12 @@ export function QuoteDetailPage() {
     }
   }
 
-  async function handleChangeStatus(status: 'PENDING_REVIEW' | 'EXPIRED' | 'NO_RESPONSE' | 'REJECTED', label: string) {
+  async function handleChangeStatus(status: 'PENDING_REVIEW' | 'EXPIRED' | 'NO_RESPONSE' | 'REJECTED' | 'CANCELLED', label: string) {
     const ok = await confirm({
       title: `Marcar como ${label}`,
       message: `Você deseja mesmo marcar este orçamento como "${label}"?`,
       confirmLabel: 'Confirmar',
-      danger: status === 'REJECTED',
+      danger: status === 'REJECTED' || status === 'CANCELLED',
     })
     if (ok) updateStatusMutation.mutate({ id: quote!.id, payload: { status } })
   }
@@ -83,12 +95,13 @@ export function QuoteDetailPage() {
   if (error || !quote) return <p style={{ color: 'var(--color-danger)' }}>Orçamento não encontrado.</p>
 
   const colors = STATUS_COLOR[quote.status] ?? { bg: 'var(--color-neutral-100)', text: 'var(--color-neutral-600)' }
+  const decisions = quote.decisions ?? []
   const canAddVersion =
-    quote.status !== 'ACCEPTED' &&
+    !['ACCEPTED', 'CLIENT_ACCEPTED', 'CANCELLED'].includes(quote.status) &&
     (user?.role === 'ADMIN' || user?.role === 'SALES')
   const isAdmin = user?.role === 'ADMIN'
-  const canChangeStatus = isAdmin && quote.status !== 'ACCEPTED' && quote.status !== 'DRAFT'
-  const canAccept = isAdmin && quote.status !== 'ACCEPTED' && quote.status !== 'DRAFT' && quote.activeVersion !== null
+  const canChangeStatus = isAdmin && !['ACCEPTED', 'CLIENT_ACCEPTED', 'CANCELLED', 'DRAFT'].includes(quote.status)
+  const canAccept = isAdmin && !['ACCEPTED', 'CLIENT_ACCEPTED', 'CANCELLED', 'DRAFT'].includes(quote.status) && quote.activeVersion !== null
 
   return (
     <div style={{ maxWidth: 1080, minWidth: 0 }}>
@@ -220,6 +233,15 @@ export function QuoteDetailPage() {
                 Rejeitar
               </button>
             )}
+            {quote.status !== 'CANCELLED' && (
+              <button
+                disabled={updateStatusMutation.isPending}
+                onClick={() => void handleChangeStatus('CANCELLED', 'Cancelado')}
+                style={statusBtnStyle('danger')}
+              >
+                Cancelar
+              </button>
+            )}
           </div>
         )}
 
@@ -276,9 +298,11 @@ export function QuoteDetailPage() {
           {quote.activeVersion && (
             <button
               onClick={() => void handleDownloadPDF()}
-              style={actionBtnStyle}
+              disabled={pdfGenerating}
+              aria-busy={pdfGenerating}
+              style={{ ...actionBtnStyle, opacity: pdfGenerating ? 0.7 : 1, cursor: pdfGenerating ? 'wait' : 'pointer' }}
             >
-              Baixar PDF
+              {pdfGenerating ? 'Gerando PDF...' : 'Baixar PDF'}
             </button>
           )}
           {quote.activeVersion && (
@@ -406,6 +430,40 @@ export function QuoteDetailPage() {
               </div>
             )}
           </div>
+
+          {decisions.length > 0 && (
+            <section aria-labelledby="quote-decision-history-title" style={{ marginTop: 'var(--space-3)', border: '1px solid var(--color-neutral-300)', borderRadius: 8, padding: 'var(--space-2)' }}>
+              <h2 id="quote-decision-history-title" style={{ fontSize: '1rem', fontWeight: 600, margin: '0 0 var(--space-2)' }}>
+                Histórico de decisões
+              </h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {decisions.map((decision) => {
+                  const version = quote.versions.find((item) => item.id === decision.versionId)
+                  const accepted = decision.decision === 'ACCEPTED'
+                  return (
+                    <article key={decision.id} style={{ borderTop: '1px solid var(--color-neutral-200)', paddingTop: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                        <strong style={{ color: accepted ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                          {accepted ? 'Aceite pelo cliente' : 'Recusa pelo cliente'}
+                        </strong>
+                        <time dateTime={decision.decidedAt} style={{ color: 'var(--color-neutral-500)', fontSize: '0.8rem' }}>
+                          {new Date(decision.decidedAt).toLocaleString('pt-BR')}
+                        </time>
+                      </div>
+                      <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--color-neutral-600)' }}>
+                        {version ? `Versão ${version.version}` : 'Versão registrada'} · Origem: {decision.source === 'PUBLIC_LINK' ? 'link público' : decision.source}
+                      </p>
+                      {decision.reason && (
+                        <p style={{ margin: '6px 0 0', fontSize: '0.875rem', color: 'var(--color-neutral-800)', whiteSpace: 'pre-wrap' }}>
+                          Motivo: {decision.reason}
+                        </p>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          )}
 
         </div>
 

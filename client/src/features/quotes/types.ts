@@ -103,6 +103,7 @@ export interface Quote {
     clause: { id: string; title: string; body: string; order: number }
   }>
   customClausesText: string | null
+  decisions: QuoteDecision[]
 }
 
 // ─── Request payloads ─────────────────────────────────────────────────────────
@@ -187,6 +188,67 @@ export interface QuoteDecision {
   reason: string | null
   source: string
   decidedAt: string
+}
+
+// ─── Public quote shape ──────────────────────────────────────────────────────
+
+export interface PublicQuoteItem {
+  id: string
+  quantity: number
+  unitPrice: number
+  lineTotal: number
+  productId: string | null
+  kitId: string | null
+  product: { id: string; name: string; unit: string | null } | null
+  kit: { id: string; name: string } | null
+}
+
+export interface PublicQuoteSection {
+  id: string
+  name: string
+  laborCost: number
+  subtotal: number
+  order: number
+  items: PublicQuoteItem[]
+}
+
+export interface PublicQuoteVersion {
+  id: string
+  version: number
+  subtotal: number
+  laborCost: number
+  discount: number
+  total: number
+  createdAt: string
+  items: PublicQuoteItem[]
+  sections: PublicQuoteSection[]
+}
+
+export interface PublicQuote {
+  id: string
+  quoteNumber: number
+  name: string | null
+  serviceType: string | null
+  cashDiscountPercent: number
+  maxInstallments: number
+  validUntil: string | null
+  status: QuoteStatus
+  createdAt: string
+  customClausesText: string | null
+  client: { name: string }
+  organization: {
+    name: string
+    logoUrl: string | null
+    address: string | null
+    email: string | null
+    phone: string | null
+  } | null
+  activeVersion: PublicQuoteVersion | null
+  selectedClauses: Array<{
+    id: string
+    order: number
+    clause: { id: string; title: string; body: string; order: number }
+  }>
 }
 
 export interface RejectQuotePayload {

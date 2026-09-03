@@ -52,8 +52,12 @@ describe('tenant-scoped mutations', () => {
   });
 
   it('includes organizationId when generating a quote public token', async () => {
-    jest.spyOn(prisma.quote, 'findFirst').mockResolvedValue({ id: 'quote-1', publicToken: null } as never);
+    jest.spyOn(prisma.quote, 'findFirst').mockResolvedValue({ id: 'quote-1', publicToken: null, status: 'PENDING_REVIEW', activeVersionId: 'version-1' } as never);
     const update = jest.spyOn(prisma.quote, 'update').mockResolvedValue({ id: 'quote-1' } as never);
+    jest.spyOn(prisma.quotePublicLink, 'findFirst').mockResolvedValue(null as never);
+    jest.spyOn(prisma.quotePublicLink, 'updateMany').mockResolvedValue({ count: 0 } as never);
+    jest.spyOn(prisma.quotePublicLink, 'create').mockResolvedValue({ id: 'link-1' } as never);
+    jest.spyOn(prisma, '$transaction').mockImplementation((async (callback: (tx: typeof prisma) => Promise<unknown>) => callback(prisma)) as never);
 
     await shareQuote('quote-1', 'org-1');
 

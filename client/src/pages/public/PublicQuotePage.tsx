@@ -1,62 +1,15 @@
 import { useState, useEffect } from 'react'
 import { useParams } from '@tanstack/react-router'
-import { publicApi } from '@/lib/publicApi'
+import { acceptPublicQuote, getPublicQuote, rejectPublicQuote } from '@/lib/publicApi'
 import { formatCurrency } from '@/lib/format'
+import type { PublicQuote, PublicQuoteItem } from '@/features/quotes/types'
+import { getPublicErrorCode, getPublicQuoteErrorMessage, getPublicQuotePresentation } from './publicPresentation'
 
 // ── Typography scale (4 levels) ────────────────────────────────────────────
 const FS_META    = '0.75rem'   // labels, eyebrows, footer
 const FS_BODY    = '0.875rem'  // table cells, clauses, greeting, meta
 const FS_SUB     = '1rem'      // section headers, accept button
 const FS_DISPLAY = '1.5rem'    // quote number
-
-interface PublicQuoteItem {
-  id: string
-  quantity: number
-  unitPrice: number
-  lineTotal: number
-  productId: string | null
-  kitId: string | null
-  product: { id: string; name: string; unit: string | null } | null
-  kit: { id: string; name: string } | null
-}
-
-interface PublicQuoteSection {
-  id: string
-  name: string
-  laborCost: number
-  subtotal: number
-  order: number
-  items: PublicQuoteItem[]
-}
-
-interface PublicQuoteVersion {
-  id: string
-  version: number
-  subtotal: number
-  laborCost: number
-  discount: number
-  total: number
-  createdAt: string
-  items: PublicQuoteItem[]
-  sections: PublicQuoteSection[]
-}
-
-interface PublicQuote {
-  id: string
-  quoteNumber: number
-  name: string | null
-  status: string
-  createdAt: string
-  customClausesText: string | null
-  client: { id: string; name: string }
-  organization: { id: string; name: string; logoUrl: string | null; address: string | null; email: string | null; phone: string | null } | null
-  activeVersion: PublicQuoteVersion | null
-  selectedClauses: Array<{
-    id: string
-    order: number
-    clause: { id: string; title: string; body: string; order: number }
-  }>
-}
 
 const mobileCSS = `
   @media (max-width: 600px) {
@@ -85,6 +38,8 @@ const mobileCSS = `
     .pq-clauses-body { padding: 12px 14px !important; }
     .pq-confirm-btns { flex-direction: column !important; }
     .pq-confirm-btns button { width: 100% !important; justify-content: center !important; }
+    .pq-decision-actions { flex-direction: column !important; }
+    .pq-decision-actions button { width: 100% !important; }
   }
   @keyframes shimmer {
     0%   { background-position: -400px 0; }
@@ -96,6 +51,10 @@ const mobileCSS = `
     animation: shimmer 1.4s infinite linear;
     border-radius: 4px;
   }
+  .pq-doc button:focus-visible, .pq-doc textarea:focus-visible, .pq-doc a:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 `
 
 export function PublicQuotePage() {
@@ -103,21 +62,31 @@ export function PublicQuotePage() {
   const [quote, setQuote] = useState<PublicQuote | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [accepting, setAccepting] = useState(false)
-  const [accepted, setAccepted] = useState(false)
   const [acceptError, setAcceptError] = useState<string | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
+  const [rejecting, setRejecting] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
+  const [rejectingSubmit, setRejectingSubmit] = useState(false)
+  const [rejectError, setRejectError] = useState<string | null>(null)
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
 
   useEffect(() => {
-    publicApi
-      .get<PublicQuote>(`/public/quotes/${params.token}`)
-      .then((res) => {
-        setQuote(res.data)
-        if (res.data.status === 'CLIENT_ACCEPTED' || res.data.status === 'ACCEPTED') {
-          setAccepted(true)
-        }
+    setLoading(true)
+    setNotFound(false)
+    setLoadError(null)
+    setQuote(null)
+    getPublicQuote(params.token)
+      .then((data) => setQuote(data))
+      .catch((error) => {
+        const code = getPublicErrorCode(error)
+        if (code === 'NOT_FOUND') setNotFound(true)
+        else setLoadError(code === 'RATE_LIMITED'
+          ? 'Muitas tentativas. Aguarde alguns minutos e abra o link novamente.'
+          : 'Não foi possível carregar o orçamento. Tente novamente.')
       })
-      .catch(() => setNotFound(true))
       .finally(() => setLoading(false))
   }, [params.token])
 
@@ -125,12 +94,46 @@ export function PublicQuotePage() {
     setAccepting(true)
     setAcceptError(null)
     try {
-      await publicApi.post(`/public/quotes/${params.token}/accept`)
-      setAccepted(true)
-    } catch {
-      setAcceptError('Não foi possível confirmar o aceite. Tente novamente.')
+      const result = await acceptPublicQuote(params.token)
+      setQuote((current) => current ? { ...current, status: result.status } : current)
+      setIsConfirming(false)
+    } catch (error) {
+      setAcceptError(getPublicQuoteErrorMessage(error, 'aceite'))
     } finally {
       setAccepting(false)
+    }
+  }
+
+  async function handleReject() {
+    setRejectingSubmit(true)
+    setRejectError(null)
+    try {
+      const reason = rejectReason.trim()
+      const result = await rejectPublicQuote(params.token, reason ? { reason } : {})
+      setQuote((current) => current ? { ...current, status: result.status } : current)
+      setRejecting(false)
+      setRejectReason('')
+    } catch (error) {
+      setRejectError(getPublicQuoteErrorMessage(error, 'recusa'))
+    } finally {
+      setRejectingSubmit(false)
+    }
+  }
+
+  async function handleDownloadPDF() {
+    if (!quote?.activeVersion || downloading) return
+    setDownloading(true)
+    setDownloadError(null)
+    try {
+      const [{ generateQuotePDF }, { toPublicQuotePdfInput }] = await Promise.all([
+        import('@/features/quotes/QuotePDF'),
+        import('@/features/quotes/pdfTypes'),
+      ])
+      await generateQuotePDF(toPublicQuotePdfInput(quote))
+    } catch {
+      setDownloadError('Não foi possível gerar o PDF. Tente novamente.')
+    } finally {
+      setDownloading(false)
     }
   }
 
@@ -177,12 +180,12 @@ export function PublicQuotePage() {
               <line x1="9" y1="13" x2="15" y2="13" />
             </svg>
             <p style={{ fontSize: FS_SUB, fontWeight: 700, color: 'var(--color-doc-heading)', margin: '0 0 8px' }}>
-              Orçamento não encontrado
+              {notFound ? 'Orçamento não encontrado' : 'Não foi possível carregar o orçamento'}
             </p>
             <p style={{ fontSize: FS_BODY, color: 'var(--color-doc-muted)', lineHeight: 1.6, margin: 0 }}>
-              Este link não é válido ou o orçamento foi removido.
-              <br />
-              Se você recebeu este link por engano, entre em contato com o contratante.
+              {notFound
+                ? <>Este link não é válido ou o orçamento foi removido.<br />Se você recebeu este link por engano, entre em contato com o contratante.</>
+                : loadError}
             </p>
           </div>
         </div>
@@ -191,7 +194,10 @@ export function PublicQuotePage() {
   }
 
   const isMultiSection = (quote.activeVersion?.sections.length ?? 0) > 0
-  const isExpiredOrRejected = quote.status === 'REJECTED' || quote.status === 'EXPIRED'
+  const presentation = getPublicQuotePresentation(quote.status)
+  const isAccepted = quote.status === 'CLIENT_ACCEPTED' || quote.status === 'ACCEPTED'
+  const isRejected = quote.status === 'REJECTED'
+  const isClosed = quote.status === 'EXPIRED' || quote.status === 'CANCELLED'
   const org = quote.organization
   const hasClauses = quote.selectedClauses.length > 0 || Boolean(quote.customClausesText?.trim())
 
@@ -240,15 +246,61 @@ export function PublicQuotePage() {
               <div style={{ fontSize: FS_BODY, color: 'var(--color-doc-body)' }}>
                 <span style={{ fontWeight: 600 }}>Cliente:</span> {quote.client.name}
               </div>
+              {quote.validUntil && (
+                <div style={{ fontSize: FS_BODY, color: 'var(--color-doc-muted)', marginTop: 2 }}>
+                  Válido até: {new Date(quote.validUntil).toLocaleDateString('pt-BR')}
+                </div>
+              )}
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: FS_META, color: 'var(--color-doc-faint)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 2 }}>
                 Orçamento
               </div>
-              <div className="pq-quote-number" style={{ fontSize: FS_DISPLAY, fontWeight: 800, color: 'var(--color-doc-heading)', lineHeight: 1 }}>
+              <h1 className="pq-quote-number" style={{ fontSize: FS_DISPLAY, fontWeight: 800, color: 'var(--color-doc-heading)', lineHeight: 1, margin: 0 }}>
                 Nº {quote.quoteNumber}
-              </div>
+              </h1>
+              <span
+                style={{
+                  display: 'inline-block',
+                  marginTop: 8,
+                  background: isAccepted ? 'var(--color-success-bg)' : isRejected ? 'var(--color-danger-bg)' : isClosed ? 'var(--color-neutral-200)' : 'var(--color-primary-bg)',
+                  color: isAccepted ? 'var(--color-success)' : isRejected ? 'var(--color-danger)' : isClosed ? 'var(--color-neutral-700)' : 'var(--color-primary)',
+                  borderRadius: 999,
+                  padding: '4px 10px',
+                  fontSize: FS_META,
+                  fontWeight: 700,
+                }}
+              >
+                {presentation.label}
+              </span>
             </div>
+          </div>
+
+          <div className="pq-document-actions" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
+            {downloadError && (
+              <span role="status" aria-live="polite" style={{ color: 'var(--color-danger)', fontSize: FS_META }}>
+                {downloadError}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleDownloadPDF()}
+              disabled={!quote.activeVersion || downloading}
+              aria-busy={downloading}
+              style={{
+                border: '1px solid var(--color-doc-heading)',
+                borderRadius: 6,
+                padding: '8px 14px',
+                background: 'var(--color-surface)',
+                color: 'var(--color-doc-heading)',
+                fontSize: FS_BODY,
+                fontWeight: 700,
+                cursor: !quote.activeVersion || downloading ? 'wait' : 'pointer',
+                opacity: !quote.activeVersion || downloading ? 0.65 : 1,
+              }}
+            >
+              {downloading ? 'Gerando PDF...' : 'Baixar PDF'}
+            </button>
           </div>
 
           {/* ── Saudação ── */}
@@ -263,7 +315,7 @@ export function PublicQuotePage() {
               {isMultiSection
                 ? quote.activeVersion.sections.map((section) => (
                     <div key={section.id} style={{ marginBottom: 16 }}>
-                      <div style={sectionHeaderStyle}>{section.name.toUpperCase()}</div>
+                      <h2 style={sectionHeaderStyle}>{section.name.toUpperCase()}</h2>
                       <div className="pq-table-scroll">
                         <ItemTable items={section.items} />
                       </div>
@@ -281,7 +333,7 @@ export function PublicQuotePage() {
                   ))
                 : (
                   <div>
-                    <div style={sectionHeaderStyle}>ITENS DO ORÇAMENTO</div>
+                    <h2 style={sectionHeaderStyle}>ITENS DO ORÇAMENTO</h2>
                     <div className="pq-table-scroll">
                       <ItemTable items={quote.activeVersion.items} />
                     </div>
@@ -313,7 +365,7 @@ export function PublicQuotePage() {
           {/* ── Cláusulas ── */}
           {hasClauses && (
             <div style={{ marginBottom: 24 }}>
-              <div style={sectionHeaderStyle}>CLÁUSULAS E CONDIÇÕES</div>
+              <h2 style={sectionHeaderStyle}>CLÁUSULAS E CONDIÇÕES</h2>
               <div className="pq-clauses-body" style={{ border: '1px solid var(--color-doc-border)', borderTop: 'none', borderRadius: '0 0 6px 6px', padding: '16px 20px' }}>
                 {quote.selectedClauses.length > 0 && (
                   <ol style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -352,9 +404,18 @@ export function PublicQuotePage() {
             </div>
           )}
 
-          {/* ── Botão de aceite ── */}
-          <div className="pq-accept-area" style={{ textAlign: 'center', padding: '20px 0 8px' }}>
-            {accepted ? (
+          {/* ── Decisão do cliente ── */}
+          <section className="pq-accept-area" aria-labelledby="pq-decision-title" style={{ textAlign: 'center', padding: '20px 0 8px' }}>
+            <h2 id="pq-decision-title" style={{ fontSize: FS_SUB, color: 'var(--color-doc-heading)', margin: '0 0 12px' }}>
+              Decisão do cliente
+            </h2>
+            {(acceptError || rejectError) && (
+              <p role="alert" aria-live="polite" style={{ color: 'var(--color-danger)', fontSize: FS_BODY, margin: '0 auto 12px', maxWidth: 520 }}>
+                {acceptError ?? rejectError}
+              </p>
+            )}
+
+            {isAccepted && (
               <div className="pq-accepted-box" style={{ background: 'var(--color-success-bg)', border: '1px solid var(--color-success)', borderRadius: 8, padding: '20px 32px', display: 'inline-block' }}>
                 <p style={{ fontSize: FS_SUB, fontWeight: 700, color: 'var(--color-success)', margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
                   <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -366,10 +427,23 @@ export function PublicQuotePage() {
                   Sua confirmação foi registrada. Em breve entraremos em contato.
                 </p>
               </div>
-            ) : isExpiredOrRejected ? (
+            )}
+
+            {isRejected && (
+              <div className="pq-accepted-box" style={{ background: 'var(--color-danger-bg)', border: '1px solid var(--color-danger)', borderRadius: 8, padding: '20px 32px', display: 'inline-block' }}>
+                <p style={{ fontSize: FS_SUB, fontWeight: 700, color: 'var(--color-danger)', margin: 0 }}>Orçamento recusado</p>
+                <p style={{ fontSize: FS_BODY, color: 'var(--color-doc-muted)', margin: '6px 0 0' }}>
+                  Sua decisão foi registrada e o contratante será notificado.
+                </p>
+              </div>
+            )}
+
+            {isClosed && (
               <div style={{ textAlign: 'center' }}>
                 <p style={{ color: 'var(--color-doc-muted)', fontSize: FS_BODY, margin: '0 0 8px' }}>
-                  Este orçamento não está disponível para aceite.
+                  {quote.status === 'CANCELLED'
+                    ? 'Este orçamento foi cancelado e não está disponível para decisão.'
+                    : 'Este orçamento expirou e não está disponível para decisão.'}
                 </p>
                 {(org?.phone || org?.email) && (
                   <p style={{ fontSize: FS_BODY, color: 'var(--color-doc-muted)', margin: 0 }}>
@@ -380,90 +454,67 @@ export function PublicQuotePage() {
                   </p>
                 )}
               </div>
-            ) : (
+            )}
+
+            {presentation.canDecide && (
               <>
-                {acceptError && (
-                  <p style={{ color: 'var(--color-danger)', fontSize: FS_BODY, marginBottom: 12 }}>{acceptError}</p>
-                )}
-                {isConfirming ? (
-                  <div style={{
-                    border: '1px solid var(--color-doc-border)',
-                    borderRadius: 8,
-                    padding: '20px 24px',
-                    background: 'var(--color-primary-bg)',
-                    maxWidth: 400,
-                    margin: '0 auto',
-                    textAlign: 'left',
-                  }}>
-                    <p style={{ fontWeight: 700, fontSize: FS_SUB, color: 'var(--color-doc-heading)', margin: '0 0 4px' }}>
-                      Confirmar aceite
-                    </p>
+                {isConfirming && (
+                  <div style={{ border: '1px solid var(--color-doc-border)', borderRadius: 8, padding: '20px 24px', background: 'var(--color-primary-bg)', maxWidth: 440, margin: '0 auto', textAlign: 'left' }}>
+                    <p style={{ fontWeight: 700, fontSize: FS_SUB, color: 'var(--color-doc-heading)', margin: '0 0 4px' }}>Confirmar aceite</p>
                     <p style={{ fontSize: FS_BODY, color: 'var(--color-doc-body)', margin: '0 0 16px', lineHeight: 1.5 }}>
                       <strong>{quote.name ?? 'Orçamento'}</strong>
-                      {quote.activeVersion && (
-                        <>: <strong>{formatCurrency(quote.activeVersion.total)}</strong></>
-                      )}
-                      <br />
-                      Ao confirmar, registramos seu aceite e notificamos o contratante.
+                      {quote.activeVersion && <>: <strong>{formatCurrency(quote.activeVersion.total)}</strong></>}
+                      <br />Ao confirmar, registramos seu aceite e notificamos o contratante.
                     </p>
                     <div className="pq-confirm-btns" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-                      <button
-                        onClick={() => setIsConfirming(false)}
-                        style={{
-                          background: 'none',
-                          border: '1px solid var(--color-doc-border)',
-                          borderRadius: 6,
-                          padding: '9px 20px',
-                          fontSize: FS_BODY,
-                          cursor: 'pointer',
-                          color: 'var(--color-doc-muted)',
-                        }}
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        className="pq-accept-btn"
-                        onClick={() => void handleAccept()}
-                        disabled={accepting}
-                        style={{
-                          background: 'var(--color-success)',
-                          color: 'var(--color-surface)',
-                          border: 'none',
-                          borderRadius: 6,
-                          padding: '9px 20px',
-                          fontSize: FS_BODY,
-                          fontWeight: 700,
-                          cursor: accepting ? 'wait' : 'pointer',
-                          letterSpacing: '0.02em',
-                          opacity: accepting ? 0.7 : 1,
-                        }}
-                      >
+                      <button type="button" onClick={() => setIsConfirming(false)} disabled={accepting} style={secondaryButtonStyle}>Cancelar</button>
+                      <button type="button" className="pq-accept-btn" onClick={() => void handleAccept()} disabled={accepting || rejectingSubmit} aria-busy={accepting} style={{ ...primaryButtonStyle, background: 'var(--color-success)', cursor: accepting ? 'wait' : 'pointer', opacity: accepting ? 0.7 : 1 }}>
                         {accepting ? 'Confirmando...' : 'Confirmar aceite →'}
                       </button>
                     </div>
                   </div>
-                ) : (
-                  <button
-                    className="pq-accept-btn"
-                    onClick={() => setIsConfirming(true)}
-                    style={{
-                      background: 'var(--color-success)',
-                      color: 'var(--color-surface)',
-                      border: 'none',
-                      borderRadius: 6,
-                      padding: '12px 36px',
-                      fontSize: FS_SUB,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      letterSpacing: '0.02em',
-                    }}
-                  >
-                    Aceitar este orçamento
-                  </button>
+                )}
+
+                {rejecting && (
+                  <form className="pq-reject-form" onSubmit={(event) => { event.preventDefault(); void handleReject() }} style={{ border: '1px solid var(--color-doc-border)', borderRadius: 8, padding: '20px 24px', background: 'var(--color-neutral-100)', maxWidth: 440, margin: '0 auto', textAlign: 'left' }}>
+                    <p style={{ fontWeight: 700, fontSize: FS_SUB, color: 'var(--color-doc-heading)', margin: '0 0 4px' }}>Recusar orçamento</p>
+                    <label htmlFor="pq-reject-reason" style={{ display: 'block', fontSize: FS_BODY, color: 'var(--color-doc-body)', margin: '12px 0 6px' }}>
+                      Motivo da recusa <span style={{ color: 'var(--color-doc-muted)' }}>(opcional)</span>
+                    </label>
+                    <textarea
+                      id="pq-reject-reason"
+                      value={rejectReason}
+                      onChange={(event) => setRejectReason(event.target.value)}
+                      maxLength={1000}
+                      rows={4}
+                      placeholder="Se quiser, conte ao contratante o que precisa ser revisto."
+                      style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', border: '1px solid var(--color-doc-border)', borderRadius: 6, padding: 10, font: 'inherit', fontSize: FS_BODY, color: 'var(--color-doc-body)', background: 'var(--color-surface)' }}
+                    />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', marginTop: 5 }}>
+                      <span style={{ color: 'var(--color-doc-muted)', fontSize: FS_META }}>{rejectReason.length}/1000</span>
+                      <div className="pq-confirm-btns" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                        <button type="button" onClick={() => { setRejecting(false); setRejectError(null) }} disabled={rejectingSubmit} style={secondaryButtonStyle}>Cancelar</button>
+                        <button type="submit" disabled={rejectingSubmit || accepting} aria-busy={rejectingSubmit} style={{ ...primaryButtonStyle, background: 'var(--color-danger)', cursor: rejectingSubmit ? 'wait' : 'pointer', opacity: rejectingSubmit ? 0.7 : 1 }}>
+                          {rejectingSubmit ? 'Registrando...' : 'Confirmar recusa'}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                )}
+
+                {!isConfirming && !rejecting && (
+                  <div className="pq-decision-actions" style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <button type="button" className="pq-accept-btn" onClick={() => { setIsConfirming(true); setAcceptError(null); setRejectError(null) }} style={{ ...primaryButtonStyle, background: 'var(--color-success)' }}>
+                      Aceitar este orçamento
+                    </button>
+                    <button type="button" onClick={() => { setRejecting(true); setIsConfirming(false); setAcceptError(null); setRejectError(null) }} style={secondaryButtonStyle}>
+                      Recusar orçamento
+                    </button>
+                  </div>
                 )}
               </>
             )}
-          </div>
+          </section>
 
           {/* ── Rodapé / Branding ── */}
           <div style={footerStyle}>
@@ -519,6 +570,7 @@ const headerStyle: React.CSSProperties = {
 const sectionHeaderStyle: React.CSSProperties = {
   background: 'var(--color-doc-heading)',
   color: 'var(--color-surface)',
+  margin: 0,
   fontSize: FS_META,
   fontWeight: 700,
   letterSpacing: '0.06em',
@@ -543,6 +595,28 @@ const footerStyle: React.CSSProperties = {
   textAlign: 'center',
 }
 
+const primaryButtonStyle: React.CSSProperties = {
+  color: 'var(--color-surface)',
+  border: 'none',
+  borderRadius: 6,
+  padding: '12px 20px',
+  fontSize: FS_BODY,
+  fontWeight: 700,
+  cursor: 'pointer',
+  letterSpacing: '0.02em',
+}
+
+const secondaryButtonStyle: React.CSSProperties = {
+  background: 'var(--color-surface)',
+  border: '1px solid var(--color-doc-border)',
+  borderRadius: 6,
+  padding: '11px 20px',
+  fontSize: FS_BODY,
+  fontWeight: 600,
+  cursor: 'pointer',
+  color: 'var(--color-doc-muted)',
+}
+
 function TotalsRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: FS_BODY, color: 'var(--color-doc-muted)', paddingBottom: 4 }}>
@@ -555,6 +629,9 @@ function TotalsRow({ label, value }: { label: string; value: string }) {
 function ItemTable({ items }: { items: PublicQuoteItem[] }) {
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: FS_BODY, border: '1px solid var(--color-doc-border)', borderTop: 'none' }}>
+      <caption style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>
+        Itens e valores do orçamento
+      </caption>
       <thead>
         <tr style={{ background: 'var(--color-doc-heading)' }}>
           <th style={thStyle('left', 30)}>#</th>

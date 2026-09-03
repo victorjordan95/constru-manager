@@ -833,6 +833,10 @@ describe('Public quote routes', () => {
 
     const quote = await prisma.quote.findUnique({ where: { id: publicQuoteId } })
     expect(quote?.status).toBe('SENT')
+    const link = await prisma.quotePublicLink.findFirst({ where: { quoteId: publicQuoteId, revokedAt: null } })
+    expect(link?.versionId).toBe(publicVersionId)
+    expect(link?.tokenHash).toBeDefined()
+    expect(link?.tokenHash).not.toBe(publicToken)
   })
 
   it('GET /public/quotes/:token returns quote without auth', async () => {
@@ -843,6 +847,9 @@ describe('Public quote routes', () => {
     expect(res.body.status).toBe('VIEWED')
     expect(res.body).not.toHaveProperty('publicToken')
     expect(res.body).not.toHaveProperty('organizationId')
+    const link = await prisma.quotePublicLink.findFirst({ where: { quoteId: publicQuoteId, revokedAt: null } })
+    expect(link?.firstViewedAt).toEqual(expect.any(Date))
+    expect(link?.lastViewedAt).toEqual(expect.any(Date))
   })
 
   it('GET /public/quotes/:token returns 404 for unknown token', async () => {
@@ -851,12 +858,17 @@ describe('Public quote routes', () => {
   })
 
   it('POST /public/quotes/:token/accept sets status to CLIENT_ACCEPTED', async () => {
-    const res = await request(app).post(`/public/quotes/${publicToken}/accept`)
+    const res = await request(app)
+      .post(`/public/quotes/${publicToken}/accept`)
+      .set('X-Forwarded-For', '203.0.113.10')
+      .set('User-Agent', 'Cantrus Acceptance Test')
     expect(res.status).toBe(200)
     expect(res.body.ok).toBe(true)
 
     const quote = await prisma.quote.findUnique({ where: { id: publicQuoteId } })
     expect(quote?.status).toBe('CLIENT_ACCEPTED')
+    const decision = await prisma.quoteDecision.findUnique({ where: { quoteId_versionId: { quoteId: publicQuoteId, versionId: publicVersionId } } })
+    expect(decision).toEqual(expect.objectContaining({ decision: 'ACCEPTED', source: 'PUBLIC_LINK', ipAddress: '203.0.113.10', userAgent: 'Cantrus Acceptance Test' }))
   })
 
   it('POST /public/quotes/:token/accept is idempotent when already accepted', async () => {
@@ -890,6 +902,25 @@ describe('Public quote routes', () => {
     expect(res.body).toEqual(expect.objectContaining({ ok: true, status: 'REJECTED' }))
     const quote = await prisma.quote.findUnique({ where: { id: quoteId } })
     expect(quote?.status).toBe('REJECTED')
+    const version = await prisma.quote.findUnique({ where: { id: quoteId }, select: { activeVersionId: true } })
+    const decision = await prisma.quoteDecision.findUnique({ where: { quoteId_versionId: { quoteId, versionId: version!.activeVersionId! } } })
+    expect(decision).toEqual(expect.objectContaining({ decision: 'REJECTED', reason: 'Precisamos revisar o escopo.', source: 'PUBLIC_LINK' }))
+  })
+
+  it('rejects an invalid refusal reason without changing the quote', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ clientId, sections: [{ name: 'Motivo', laborCost: 0, items: [{ productId, quantity: 1 }] }], discount: 0, selectedClauseIds: [] })
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+    const shareRes = await request(app).post(`/quotes/${quoteId}/share`).set('Authorization', `Bearer ${adminToken}`)
+    const token = shareRes.body.publicToken as string
+
+    const res = await request(app).post(`/public/quotes/${token}/reject`).send({ reason: 'x'.repeat(1001) })
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('INVALID_REJECTION_REASON')
+    expect((await prisma.quote.findUnique({ where: { id: quoteId }, select: { status: true } }))?.status).toBe('SENT')
   })
 
   it('blocks acceptance after expiry and cancellation', async () => {
@@ -941,6 +972,15 @@ describe('Public quote routes', () => {
     const cancelledResponse = await request(app).post(`/public/quotes/${cancelledToken}/accept`)
     expect(cancelledResponse.status).toBe(409)
     expect(cancelledResponse.body.code).toBe('QUOTE_CANCELLED')
+    const cancelledView = await request(app).get(`/public/quotes/${cancelledToken}`)
+    expect(cancelledView.status).toBe(200)
+    expect(cancelledView.body.status).toBe('CANCELLED')
+
+    const reopenRes = await request(app)
+      .patch(`/quotes/${cancelledQuoteId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'PENDING_REVIEW' })
+    expect(reopenRes.status).toBe(409)
   })
 
   it('revokes the public link when a new version is created', async () => {
@@ -974,4 +1014,32 @@ describe('Public quote routes', () => {
     expect(versionRes.body.status).toBe('PENDING_REVIEW')
     expect((await request(app).get(`/public/quotes/${token}`)).status).toBe(404)
   })
+
+  it('rate limits public reads and decisions independently by client IP', async () => {
+    const readIp = '198.51.100.40'
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      const res = await request(app)
+        .get('/public/quotes/rate-limit-read-token')
+        .set('X-Forwarded-For', readIp)
+      expect(res.status).toBe(404)
+    }
+    const readLimited = await request(app)
+      .get('/public/quotes/rate-limit-read-token')
+      .set('X-Forwarded-For', readIp)
+    expect(readLimited.status).toBe(429)
+    expect(readLimited.body.code).toBe('RATE_LIMITED')
+
+    const decisionIp = '198.51.100.41'
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const res = await request(app)
+        .post('/public/quotes/rate-limit-decision-token/accept')
+        .set('X-Forwarded-For', decisionIp)
+      expect(res.status).toBe(404)
+    }
+    const decisionLimited = await request(app)
+      .post('/public/quotes/rate-limit-decision-token/accept')
+      .set('X-Forwarded-For', decisionIp)
+    expect(decisionLimited.status).toBe(429)
+    expect(decisionLimited.body.code).toBe('RATE_LIMITED')
+  }, 15000)
 })

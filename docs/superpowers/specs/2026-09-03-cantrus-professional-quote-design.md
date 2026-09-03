@@ -38,7 +38,7 @@ Tokens novos usam `crypto.randomBytes(32).toString('base64url')`; somente o SHA-
 
 `POST /quotes/:id/share` exige ADMIN ou SALES e orçamento ativo com versão ativa. Retorna o mesmo token quando o link corrente aponta para a mesma versão e está em `SENT`/`VIEWED`. Em novo envio, revoga links anteriores, cria token/hash para a versão ativa e atualiza o status para `SENT` de forma transacional. Estados finais (`ACCEPTED`, `CLIENT_ACCEPTED`, `CANCELLED`, `EXPIRED`) não podem ser compartilhados.
 
-Criar uma nova versão revoga o link público corrente e retorna o orçamento a `PENDING_REVIEW`. Cancelar pelo endpoint administrativo revoga os links ativos; links já conhecidos podem exibir a mensagem de encerramento, mas nunca aceitar ou recusar.
+Criar uma nova versão revoga o link público corrente e retorna o orçamento a `PENDING_REVIEW`. Cancelar pelo endpoint administrativo mantém o link corrente somente para consulta, registra o estado de encerramento e bloqueia aceite/recusa; links já conhecidos podem exibir essa mensagem, mas nunca aceitar ou recusar.
 
 ### Fluxo público
 
@@ -83,4 +83,3 @@ A página pública segue o registro product do Cantrus: superfície clara em est
 - Testes do cliente para todos os estados da página pública, ações e download.
 - E2E em banco PostgreSQL limpo: criar orçamento, compartilhar, abrir link em viewport móvel, baixar PDF, recusar e repetir; repetir com aceite, expiração e cancelamento.
 - Build, lint, suíte completa, migration status e `git diff --check`.
-

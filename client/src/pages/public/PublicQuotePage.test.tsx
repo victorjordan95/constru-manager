@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-type PublicPageHelpers = {
-  getPublicQuotePresentation: (status: string) => {
-    label: string
-    canDecide: boolean
-  }
-}
+import { getPublicErrorCode, getPublicQuoteErrorMessage, getPublicQuotePresentation } from './publicPresentation'
 
 describe('public quote presentation', () => {
   beforeEach(() => {
@@ -13,10 +7,7 @@ describe('public quote presentation', () => {
   })
 
   it('exports a presentation helper for every lifecycle state', () => {
-    return import('./PublicQuotePage').then((publicPage) => {
-      const helpers = publicPage as unknown as PublicPageHelpers
-      expect(helpers.getPublicQuotePresentation).toEqual(expect.any(Function))
-    })
+    expect(getPublicQuotePresentation).toEqual(expect.any(Function))
   })
 
   it.each([
@@ -27,9 +18,13 @@ describe('public quote presentation', () => {
     ['EXPIRED', false],
     ['CANCELLED', false],
   ] as const)('maps %s to the correct decision availability', (status, canDecide) => {
-    return import('./PublicQuotePage').then((publicPage) => {
-      const helpers = publicPage as unknown as PublicPageHelpers
-      expect(helpers.getPublicQuotePresentation(status).canDecide).toBe(canDecide)
-    })
+    expect(getPublicQuotePresentation(status).canDecide).toBe(canDecide)
+  })
+
+  it('maps lifecycle errors to safe Portuguese messages', () => {
+    const error = { response: { status: 409, data: { code: 'QUOTE_CANCELLED' } } }
+    expect(getPublicErrorCode(error)).toBe('QUOTE_CANCELLED')
+    expect(getPublicQuoteErrorMessage(error, 'aceite')).toContain('cancelado')
+    expect(getPublicQuoteErrorMessage({ response: { status: 429, data: { code: 'RATE_LIMITED' } } }, 'recusa')).toContain('Muitas tentativas')
   })
 })

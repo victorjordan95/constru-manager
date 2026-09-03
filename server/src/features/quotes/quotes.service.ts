@@ -1,4 +1,3 @@
-import crypto from 'crypto'
 import { prisma } from '../../lib/prisma'
 import {
   CreateQuoteInput,
@@ -9,6 +8,7 @@ import {
   UpdateQuoteNameInput,
   UpdateClausesInput,
 } from './quotes.types'
+import { createPublicToken, hashPublicToken } from '../public/public.service'
 
 export type StockWarning = {
   productId: string
@@ -30,6 +30,17 @@ export function computeVersionTotals(
 
 function hasFinalDecision(status: string): boolean {
   return status === 'ACCEPTED' || status === 'CLIENT_ACCEPTED'
+}
+
+function isQuoteLocked(status: string): boolean {
+  return hasFinalDecision(status) || status === 'CANCELLED'
+}
+
+async function revokePublicLinks(tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0], quoteId: string) {
+  await tx.quotePublicLink.updateMany({
+    where: { quoteId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  })
 }
 
 // ─── Shared Prisma includes ────────────────────────────────────────────────────
@@ -62,6 +73,17 @@ const quoteDetailInclude = {
   selectedClauses: {
     include: { clause: { select: { id: true, title: true, body: true, order: true } } },
     orderBy: { order: 'asc' as const },
+  },
+  decisions: {
+    select: {
+      id: true,
+      versionId: true,
+      decision: true,
+      reason: true,
+      source: true,
+      decidedAt: true,
+    },
+    orderBy: { decidedAt: 'desc' as const },
   },
 } as const
 
@@ -270,7 +292,7 @@ export async function listQuotes(organizationId: string) {
 export async function updateQuoteName(id: string, organizationId: string, data: UpdateQuoteNameInput) {
   const quote = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
   if (!quote) return { error: 'NOT_FOUND' as const }
-  if (hasFinalDecision(quote.status)) return { error: 'QUOTE_IMMUTABLE' as const }
+  if (isQuoteLocked(quote.status)) return { error: 'QUOTE_IMMUTABLE' as const }
   const updated = await prisma.quote.update({
     where: { id, organizationId },
     data: { name: data.name },
@@ -294,7 +316,7 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
     include: { versions: { select: { version: true }, orderBy: { version: 'desc' } } },
   })
   if (!existing) return { error: 'NOT_FOUND' as const }
-  if (hasFinalDecision(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
+  if (isQuoteLocked(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
 
   const nextVersionNum = (existing.versions[0]?.version ?? 0) + 1
 
@@ -350,9 +372,11 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
         })
       }
 
+      await revokePublicLinks(tx, id)
+
       return tx.quote.update({
         where: { id, organizationId },
-        data: { activeVersionId: version.id },
+        data: { activeVersionId: version.id, publicToken: null, status: 'PENDING_REVIEW' },
         include: quoteDetailInclude,
       })
     })
@@ -384,9 +408,10 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
         items: { create: resolved },
       },
     })
+    await revokePublicLinks(tx, id)
     return tx.quote.update({
       where: { id, organizationId },
-      data: { activeVersionId: version.id },
+      data: { activeVersionId: version.id, publicToken: null, status: 'PENDING_REVIEW' },
       include: quoteDetailInclude,
     })
   })
@@ -398,6 +423,19 @@ export async function updateStatus(id: string, organizationId: string, data: Upd
   const existing = await prisma.quote.findFirst({ where: { id, organizationId } })
   if (!existing) return { error: 'NOT_FOUND' as const }
   if (hasFinalDecision(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
+  if (existing.status === 'CANCELLED' && data.status !== 'CANCELLED') return { error: 'QUOTE_IMMUTABLE' as const }
+
+  if (data.status === 'PENDING_REVIEW') {
+    const quote = await prisma.$transaction(async (tx) => {
+      await revokePublicLinks(tx, id)
+      return tx.quote.update({
+        where: { id, organizationId },
+        data: { status: data.status, publicToken: null },
+        include: quoteDetailInclude,
+      })
+    })
+    return { quote }
+  }
 
   const quote = await prisma.quote.update({
     where: { id, organizationId },
@@ -410,7 +448,7 @@ export async function updateStatus(id: string, organizationId: string, data: Upd
 export async function updateClauses(id: string, organizationId: string, data: UpdateClausesInput) {
   const existing = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
   if (!existing) return { error: 'NOT_FOUND' as const }
-  if (hasFinalDecision(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
+  if (isQuoteLocked(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
 
   const result = await prisma.$transaction(async (tx) => {
     const clauseIds = [...new Set(data.clauseIds)]
@@ -808,16 +846,45 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
 }
 
 export async function shareQuote(id: string, organizationId: string) {
-  const quote = await prisma.quote.findFirst({
-    where: { id, organizationId, isActive: true },
-    select: { id: true, publicToken: true },
+  return prisma.$transaction(async (tx) => {
+    const quote = await tx.quote.findFirst({
+      where: { id, organizationId, isActive: true },
+      select: {
+        id: true,
+        status: true,
+        publicToken: true,
+        activeVersionId: true,
+      },
+    })
+    if (!quote) return { error: 'NOT_FOUND' as const }
+    if (!quote.activeVersionId) return { error: 'NO_ACTIVE_VERSION' as const }
+
+    if (quote.publicToken && (quote.status === 'SENT' || quote.status === 'VIEWED')) {
+      const currentLink = await tx.quotePublicLink.findFirst({
+        where: {
+          quoteId: id,
+          versionId: quote.activeVersionId,
+          tokenHash: hashPublicToken(quote.publicToken),
+          revokedAt: null,
+        },
+        select: { id: true },
+      })
+      if (currentLink) return { publicToken: quote.publicToken, versionId: quote.activeVersionId }
+    }
+
+    if (isQuoteLocked(quote.status) || quote.status === 'EXPIRED') {
+      return { error: 'QUOTE_NOT_SHAREABLE' as const }
+    }
+
+    await revokePublicLinks(tx, id)
+    const token = createPublicToken()
+    await tx.quotePublicLink.create({
+      data: { quoteId: id, versionId: quote.activeVersionId, tokenHash: hashPublicToken(token) },
+    })
+    await tx.quote.update({
+      where: { id, organizationId },
+      data: { publicToken: token, status: 'SENT' },
+    })
+    return { publicToken: token, versionId: quote.activeVersionId }
   })
-  if (!quote) return { error: 'NOT_FOUND' as const }
-
-  const token = quote.publicToken ?? crypto.randomUUID()
-  if (!quote.publicToken) {
-    await prisma.quote.update({ where: { id, organizationId }, data: { publicToken: token } })
-  }
-
-  return { publicToken: token }
 }
