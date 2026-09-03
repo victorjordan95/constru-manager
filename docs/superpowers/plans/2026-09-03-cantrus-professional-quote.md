@@ -259,7 +259,7 @@ Páginas autenticada e pública chamam o mesmo gerador. Adicionar loading/disabl
 - [x] Step 4: Run GREEN tests/build and commit
 
     powershell
-    npm test --prefix client -- --run client/src/features/quotes/QuotePDF.test.ts
+    npm test --prefix client -- --run client/src/features/quotes/pdfTypes.test.ts
     npm run lint --prefix client
     npm run build --prefix client
     git add client/src/features/quotes client/src/pages/public/PublicQuotePage.tsx
@@ -278,11 +278,11 @@ Interfaces:
 - Consumes: comportamento das Tasks 1–6.
 - Produces: evidência reproduzível e branch PR5 limpa para revisão.
 
-- [ ] Step 1: Add E2E scenarios
+- [x] Step 1: Add E2E scenarios
 
 Com um orçamento novo por cenário, cobrir view pública mobile, versão exata, download PDF, aceite, aceite repetido, recusa com motivo, expiração, cancelamento, token inválido, rate limit e invalidação do link após nova versão.
 
-- [ ] Step 2: Run the full matrix on a clean database
+- [x] Step 2: Run the full matrix on a clean database
 
     powershell
     git diff --check
@@ -296,10 +296,10 @@ Com um orçamento novo por cenário, cobrir view pública mobile, versão exata,
 
 Usar o compose PostgreSQL limpo existente para E2E, desmontá-lo ao final e registrar contagens exatas e warnings não bloqueantes.
 
-- [ ] Step 3: Update baseline and wiki
+- [x] Step 3: Update baseline and wiki
 
 Registrar migration, transições, arquivos, testes, resultado da auditoria impeccable e riscos restantes no baseline e na wiki. Criar links para PR4, PR3, PRD e roadmap, atualizar wiki/index.md e nunca modificar contenta/raw/.
 
-- [ ] Step 4: Final verification before handoff
+- [x] Step 4: Final verification before handoff
 
 Inspecionar git status, git diff --stat codex/cantrus-pr4-commercial...HEAD e git diff --check; repetir comandos afetados pela última edição e usar superpowers:verification-before-completion. Relatar apenas evidência, sem merge/push/deploy antes de a branch e sua cadeia passarem.

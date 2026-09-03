@@ -42,6 +42,13 @@ test.describe('Orçamentos', () => {
     await page.getByRole('button', { name: 'Confirmar aceite →' }).click();
     await expect(page.getByText('Orçamento aceito!')).toBeVisible();
 
+    const repeatedAcceptRes = await publicFetch(`/public/quotes/${shared.publicToken}/accept`, {
+      method: 'POST',
+      headers: { 'X-Forwarded-For': '198.51.100.11' },
+    });
+    expect(repeatedAcceptRes.status).toBe(200);
+    expect((await repeatedAcceptRes.json()).status).toBe('CLIENT_ACCEPTED');
+
     await page.reload();
     await expect(page.getByText('Orçamento aceito!')).toBeVisible();
   });
