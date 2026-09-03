@@ -18,11 +18,19 @@ enum Role {
 
 enum QuoteStatus {
   PENDING_REVIEW
+  SENT
+  VIEWED
   CLIENT_ACCEPTED
   ACCEPTED
   REJECTED
   NO_RESPONSE
   EXPIRED
+  CANCELLED
+}
+
+enum QuoteDecisionType {
+  ACCEPTED
+  REJECTED
 }
 
 enum PaymentType {
@@ -185,6 +193,8 @@ model Quote {
   publicToken        String?               @unique
   customClausesText  String?
   selectedClauses    QuoteSelectedClause[]
+  publicLinks        QuotePublicLink[]
+  decisions          QuoteDecision[]
 
   @@index([organizationId, isActive])
 }
@@ -201,7 +211,43 @@ model QuoteVersion {
   total     Int
   items     QuoteItem[]
   sections  QuoteSection[]
+  publicLinks QuotePublicLink[] @relation("PublicVersion")
+  decisions QuoteDecision[] @relation("DecisionVersion")
   createdAt DateTime       @default(now())
+}
+
+model QuotePublicLink {
+  id            String       @id @default(cuid())
+  quoteId       String
+  versionId     String
+  tokenHash     String       @unique
+  sentAt        DateTime     @default(now())
+  firstViewedAt DateTime?
+  lastViewedAt  DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime     @default(now())
+  quote         Quote        @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  version       QuoteVersion @relation("PublicVersion", fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId, revokedAt])
+}
+
+model QuoteDecision {
+  id        String           @id @default(cuid())
+  quoteId   String
+  versionId String
+  decision  QuoteDecisionType
+  reason    String?
+  source    String           @default("PUBLIC_LINK")
+  decidedAt DateTime         @default(now())
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime         @default(now())
+  quote     Quote            @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  version   QuoteVersion     @relation("DecisionVersion", fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([quoteId, versionId])
+  @@index([quoteId, decidedAt])
 }
 
 model QuoteSection {

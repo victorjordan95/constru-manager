@@ -1,11 +1,14 @@
 export type QuoteStatus =
   | 'DRAFT'
   | 'PENDING_REVIEW'
+  | 'SENT'
+  | 'VIEWED'
   | 'CLIENT_ACCEPTED'
   | 'ACCEPTED'
   | 'REJECTED'
   | 'NO_RESPONSE'
   | 'EXPIRED'
+  | 'CANCELLED'
 
 // ─── List shape ───────────────────────────────────────────────────────────────
 
@@ -172,4 +175,26 @@ export interface UpdateClausesPayload {
 
 export interface ShareQuoteResponse {
   publicToken: string
+  versionId: string
+}
+
+export type PublicDecision = 'ACCEPTED' | 'REJECTED'
+
+export interface QuoteDecision {
+  id: string
+  versionId: string
+  decision: PublicDecision
+  reason: string | null
+  source: string
+  decidedAt: string
+}
+
+export interface RejectQuotePayload {
+  reason?: string
+}
+
+export interface PublicDecisionResponse {
+  ok: true
+  status: 'CLIENT_ACCEPTED' | 'REJECTED'
+  decisionAt: string
 }
