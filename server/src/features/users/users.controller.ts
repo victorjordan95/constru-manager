@@ -34,8 +34,10 @@ export async function handleDeactivateUser(req: Request, res: Response, next: Ne
       return;
     }
 
-    const existing = await prisma.user.findUnique({ where: { id: targetId } });
-    if (!existing || existing.organizationId !== authReq.user.organizationId) {
+    const existing = await prisma.user.findFirst({
+      where: { id: targetId, organizationId: authReq.user.organizationId },
+    });
+    if (!existing) {
       res.status(404).json({ error: 'User not found', code: 'NOT_FOUND' });
       return;
     }
@@ -46,7 +48,7 @@ export async function handleDeactivateUser(req: Request, res: Response, next: Ne
     }
 
     const updated = await prisma.user.update({
-      where: { id: targetId },
+      where: { id: targetId, organizationId: authReq.user.organizationId },
       data: { isActive: false },
       select: USER_SELECT,
     });

@@ -128,7 +128,11 @@ export async function handleUpdateQuoteClauses(req: Request, res: Response, next
     const parsed = updateClausesSchema.safeParse(req.body)
     if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
     const result = await updateClauses(req.params.id as string, organizationId!, parsed.data)
-    if ('error' in result) { res.status(404).json({ error: 'Quote not found', code: 'NOT_FOUND' }); return }
+    if ('error' in result) {
+      const status = result.error === 'NOT_FOUND' ? 404 : 400
+      res.status(status).json({ error: result.error, code: result.error })
+      return
+    }
     res.json(result.quote)
   } catch (err) { next(err) }
 }

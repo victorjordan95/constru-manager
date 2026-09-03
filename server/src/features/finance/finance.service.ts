@@ -87,7 +87,7 @@ export async function getFinanceSummary(month: number, year: number, organizatio
   const activeExpenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
   for (const expense of activeExpenses) {
     if (expense.endsAt && expense.endsAt < monthStart) {
-      await prisma.expense.update({ where: { id: expense.id }, data: { isActive: false } });
+      await prisma.expense.update({ where: { id: expense.id, organizationId }, data: { isActive: false } });
       continue;
     }
     if (!expense.isRecurring) {
@@ -180,8 +180,13 @@ export async function payInstallment(id: string, organizationId: string) {
   if (installment.status === 'PAID') return { error: 'ALREADY_PAID' as const };
 
   const now = new Date();
-  await prisma.$transaction(async (tx) => {
-    await tx.installment.update({ where: { id }, data: { status: 'PAID', paidAt: now } });
+  const succeeded = await prisma.$transaction(async (tx) => {
+    const updated = await tx.installment.updateMany({
+      where: { id, sale: { quote: { organizationId } }, status: 'PENDING' },
+      data: { status: 'PAID', paidAt: now },
+    });
+    if (updated.count !== 1) return false;
+
     await tx.cashTransaction.create({
       data: {
         organizationId,
@@ -193,9 +198,14 @@ export async function payInstallment(id: string, organizationId: string) {
         installmentId: id,
       },
     });
+    return true;
   });
+  if (!succeeded) return { error: 'NOT_FOUND' as const };
 
-  const updated = await prisma.installment.findUnique({ where: { id } });
+  const updated = await prisma.installment.findFirst({
+    where: { id, sale: { quote: { organizationId } } },
+  });
+  if (!updated) return { error: 'NOT_FOUND' as const };
   return { installment: updated };
 }
 
@@ -291,8 +301,13 @@ export async function payExpenseLog(id: string, organizationId: string) {
   if (log.status === 'PAID') return { error: 'ALREADY_PAID' as const };
 
   const now = new Date();
-  await prisma.$transaction(async (tx) => {
-    await tx.expenseLog.update({ where: { id }, data: { status: 'PAID', paidAt: now } });
+  const succeeded = await prisma.$transaction(async (tx) => {
+    const updated = await tx.expenseLog.updateMany({
+      where: { id, expense: { organizationId }, status: 'PENDING' },
+      data: { status: 'PAID', paidAt: now },
+    });
+    if (updated.count !== 1) return false;
+
     await tx.cashTransaction.create({
       data: {
         organizationId,
@@ -305,9 +320,14 @@ export async function payExpenseLog(id: string, organizationId: string) {
         expenseLogId: id,
       },
     });
+    return true;
   });
+  if (!succeeded) return { error: 'NOT_FOUND' as const };
 
-  const updated = await prisma.expenseLog.findUnique({ where: { id } });
+  const updated = await prisma.expenseLog.findFirst({
+    where: { id, expense: { organizationId } },
+  });
+  if (!updated) return { error: 'NOT_FOUND' as const };
   return { log: updated };
 }
 
@@ -450,7 +470,7 @@ export async function getDRE(month: number, year: number, organizationId: string
   const activeExpenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
   for (const expense of activeExpenses) {
     if (expense.endsAt && expense.endsAt < monthStart) {
-      await prisma.expense.update({ where: { id: expense.id }, data: { isActive: false } });
+      await prisma.expense.update({ where: { id: expense.id, organizationId }, data: { isActive: false } });
       continue;
     }
     if (!expense.isRecurring) {

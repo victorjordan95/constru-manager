@@ -73,7 +73,7 @@ export async function updateKit(id: string, organizationId: string, data: Update
     await prisma.$transaction(async tx => {
       await tx.kitItem.deleteMany({ where: { kitId: id } });
       await tx.kit.update({
-        where: { id },
+        where: { id, organizationId },
         data: {
           name: data.name ?? existing.name,
           totalPrice,
@@ -82,10 +82,11 @@ export async function updateKit(id: string, organizationId: string, data: Update
       });
     });
   } else if (data.name) {
-    await prisma.kit.update({ where: { id }, data: { name: data.name } });
+    await prisma.kit.update({ where: { id, organizationId }, data: { name: data.name } });
   }
 
-  const kit = await prisma.kit.findUnique({ where: { id }, include: kitInclude });
+  const kit = await prisma.kit.findFirst({ where: { id, organizationId }, include: kitInclude });
+  if (!kit) return { error: 'NOT_FOUND' as const };
   return { kit };
 }
 

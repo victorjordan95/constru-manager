@@ -160,10 +160,10 @@ test.describe('Cash book acceptance', () => {
     await page.getByRole('button', { name: 'Criar lançamento' }).click();
 
     const newEntryButton = page.getByRole('button', { name: '+ Novo lançamento' }).first();
-    const fromFilter = page.getByLabel('De');
-    const toFilter = page.getByLabel('Até');
-    const typeFilter = page.getByLabel('Tipo');
-    const originFilter = page.getByLabel('Origem');
+    const fromFilter = page.locator('#cash-book-start-date');
+    const toFilter = page.locator('#cash-book-end-date');
+    const typeFilter = page.locator('#cash-book-type-filter');
+    const originFilter = page.locator('#cash-book-origin-filter');
     const editButton = transactionCard(page, description).getByRole('button', { name: 'Editar' });
     const deleteButton = transactionCard(page, description).getByRole('button', { name: 'Excluir' });
     const mainContent = page.locator('.app-shell__main');

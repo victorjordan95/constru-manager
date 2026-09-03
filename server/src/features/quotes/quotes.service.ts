@@ -164,7 +164,16 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
   const versionSubtotal = sectionSubtotals.reduce((s, t) => s + t, 0)
   const versionTotal = versionSubtotal - (data.discount ?? 0)
 
-  const quote = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    const selectedClauseIds = [...new Set(data.selectedClauseIds)]
+    const clauses = selectedClauseIds.length > 0
+      ? await tx.clause.findMany({
+          where: { id: { in: selectedClauseIds }, organizationId: data.organizationId, isActive: true },
+          select: { id: true, order: true },
+        })
+      : []
+    if (clauses.length !== selectedClauseIds.length) return { error: 'INVALID_CLAUSE' as const }
+
     const updatedOrg = await tx.organization.update({
       where: { id: data.organizationId },
       data: { nextQuoteNumber: { increment: 1 } },
@@ -217,22 +226,14 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
     }
 
     const updatedQuote = await tx.quote.update({
-      where: { id: newQuote.id },
+      where: { id: newQuote.id, organizationId: data.organizationId },
       data: {
         activeVersionId: version.id,
         customClausesText: data.customClausesText ?? null,
       },
     })
 
-    if (data.selectedClauseIds.length > 0) {
-      const clauses = await tx.clause.findMany({
-        where: {
-          id: { in: data.selectedClauseIds },
-          organizationId: data.organizationId,
-          isActive: true,
-        },
-        select: { id: true, order: true },
-      })
+    if (clauses.length > 0) {
       await tx.quoteSelectedClause.createMany({
         data: clauses.map((c) => ({
           quoteId: updatedQuote.id,
@@ -243,12 +244,14 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
     }
 
     return tx.quote.findUnique({
-      where: { id: updatedQuote.id },
+      where: { id: updatedQuote.id, organizationId: data.organizationId },
       include: quoteDetailInclude,
     })
   })
 
-  return { quote }
+  if (!result) return { error: 'NOT_FOUND' as const }
+  if ('error' in result) return result
+  return { quote: result }
 }
 
 export async function listQuotes(organizationId: string) {
@@ -263,7 +266,7 @@ export async function updateQuoteName(id: string, organizationId: string, data: 
   const quote = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
   if (!quote) return { error: 'NOT_FOUND' as const }
   const updated = await prisma.quote.update({
-    where: { id },
+    where: { id, organizationId },
     data: { name: data.name },
     select: { id: true, name: true },
   })
@@ -340,7 +343,7 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
       }
 
       return tx.quote.update({
-        where: { id },
+        where: { id, organizationId },
         data: { activeVersionId: version.id },
         include: quoteDetailInclude,
       })
@@ -373,7 +376,7 @@ export async function addVersion(id: string, organizationId: string, data: AddVe
       },
     })
     return tx.quote.update({
-      where: { id },
+      where: { id, organizationId },
       data: { activeVersionId: version.id },
       include: quoteDetailInclude,
     })
@@ -387,7 +390,7 @@ export async function updateStatus(id: string, organizationId: string, data: Upd
   if (!existing) return { error: 'NOT_FOUND' as const }
 
   const quote = await prisma.quote.update({
-    where: { id },
+    where: { id, organizationId },
     data: { status: data.status },
     include: quoteDetailInclude,
   })
@@ -398,26 +401,38 @@ export async function updateClauses(id: string, organizationId: string, data: Up
   const existing = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
   if (!existing) return { error: 'NOT_FOUND' as const }
 
-  const quote = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    const clauseIds = [...new Set(data.clauseIds)]
+    let clauses: Array<{ id: string; order: number }> = []
+
+    if (clauseIds.length > 0) {
+      const foundClauses = await tx.clause.findMany({
+        where: { id: { in: clauseIds }, organizationId, isActive: true },
+      })
+      if (foundClauses.length !== clauseIds.length) {
+        return { error: 'INVALID_CLAUSE' as const }
+      }
+      clauses = foundClauses.map((clause) => ({ id: clause.id, order: clause.order }))
+    }
+
     await tx.quoteSelectedClause.deleteMany({ where: { quoteId: id } })
 
-    if (data.clauseIds.length > 0) {
-      const clauses = await tx.clause.findMany({
-        where: { id: { in: data.clauseIds }, organizationId, isActive: true },
-      })
+    if (clauses.length > 0) {
       await tx.quoteSelectedClause.createMany({
-        data: clauses.map((c) => ({ quoteId: id, clauseId: c.id, order: c.order })),
+        data: clauses.map((clause) => ({ quoteId: id, clauseId: clause.id, order: clause.order })),
       })
     }
 
     return tx.quote.update({
-      where: { id },
+      where: { id, organizationId },
       data: { customClausesText: data.customClausesText ?? null },
       include: quoteDetailInclude,
     })
   })
 
-  return { quote }
+  if (!result) return { error: 'NOT_FOUND' as const }
+  if ('error' in result) return result
+  return { quote: result }
 }
 
 export async function duplicateQuote(id: string, organizationId: string) {
@@ -440,6 +455,15 @@ export async function duplicateQuote(id: string, organizationId: string) {
   const isMultiSection = sourceVersion.sections.length > 0
 
   const newQuote = await prisma.$transaction(async (tx) => {
+    const selectedClauseIds = [...new Set(quote.selectedClauses.map((selected) => selected.clauseId))]
+    if (selectedClauseIds.length > 0) {
+      const clauses = await tx.clause.findMany({
+        where: { id: { in: selectedClauseIds }, organizationId },
+        select: { id: true },
+      })
+      if (clauses.length !== selectedClauseIds.length) return { error: 'INVALID_CLAUSE' as const }
+    }
+
     const updatedOrg = await tx.organization.update({
       where: { id: organizationId },
       data: { nextQuoteNumber: { increment: 1 } },
@@ -496,7 +520,7 @@ export async function duplicateQuote(id: string, organizationId: string) {
       }
 
       const updatedCreated = await tx.quote.update({
-        where: { id: created.id },
+        where: { id: created.id, organizationId },
         data: { activeVersionId: version.id, customClausesText: quote.customClausesText ?? null },
       })
       if (quote.selectedClauses.length > 0) {
@@ -532,7 +556,7 @@ export async function duplicateQuote(id: string, organizationId: string) {
       },
     })
     const updatedCreated = await tx.quote.update({
-      where: { id: created.id },
+      where: { id: created.id, organizationId },
       data: { activeVersionId: version.id, customClausesText: quote.customClausesText ?? null },
     })
     if (quote.selectedClauses.length > 0) {
@@ -547,6 +571,7 @@ export async function duplicateQuote(id: string, organizationId: string) {
     return updatedCreated
   })
 
+  if ('error' in newQuote) return newQuote
   return { id: newQuote.id }
 }
 
@@ -613,10 +638,13 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
       }
 
       for (const [productId, qty] of productQtyMap) {
-        await tx.product.updateMany({
+        const updated = await tx.product.updateMany({
           where: { id: productId, organizationId },
           data: { stockQty: { increment: qty } },
         })
+        if (updated.count !== 1) {
+          throw new Error(`Product ${productId} does not belong to organization ${organizationId}`)
+        }
         await tx.stockMovement.create({
           data: {
             productId,
@@ -629,14 +657,14 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
     }
 
     // Break circular FK before deleting versions
-    await tx.quote.update({ where: { id }, data: { activeVersionId: null } })
+    await tx.quote.update({ where: { id, organizationId }, data: { activeVersionId: null } })
 
     const versionIds = quote.versions.map((v) => v.id)
     await tx.quoteItem.deleteMany({ where: { quoteVersionId: { in: versionIds } } })
     await tx.quoteSection.deleteMany({ where: { quoteVersionId: { in: versionIds } } })
     await tx.quoteVersion.deleteMany({ where: { quoteId: id } })
     await tx.quoteSelectedClause.deleteMany({ where: { quoteId: id } })
-    await tx.quote.delete({ where: { id } })
+    await tx.quote.delete({ where: { id, organizationId } })
   })
 
   return true
@@ -720,7 +748,7 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
           : {}),
       },
     })
-    await tx.quote.update({ where: { id }, data: { status: 'ACCEPTED' } })
+    await tx.quote.update({ where: { id, organizationId }, data: { status: 'ACCEPTED' } })
 
     for (const [productId, { qty }] of productQtyMap) {
       const updated = await tx.product.updateMany({
@@ -742,14 +770,14 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
   })
 
   const updatedQuote = await prisma.quote.findUnique({
-    where: { id },
+    where: { id, organizationId },
     include: quoteDetailInclude,
   })
 
   const stockWarnings: StockWarning[] = []
   if (productQtyMap.size > 0) {
     const updatedProducts = await prisma.product.findMany({
-      where: { id: { in: [...productQtyMap.keys()] } },
+      where: { id: { in: [...productQtyMap.keys()] }, organizationId },
       select: { id: true, name: true, stockQty: true, minStock: true },
     })
     for (const p of updatedProducts) {
@@ -776,7 +804,7 @@ export async function shareQuote(id: string, organizationId: string) {
 
   const token = quote.publicToken ?? crypto.randomUUID()
   if (!quote.publicToken) {
-    await prisma.quote.update({ where: { id }, data: { publicToken: token } })
+    await prisma.quote.update({ where: { id, organizationId }, data: { publicToken: token } })
   }
 
   return { publicToken: token }
