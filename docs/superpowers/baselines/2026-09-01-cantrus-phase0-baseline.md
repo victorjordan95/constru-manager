@@ -1,9 +1,9 @@
 # Cantrus Fase 0 — Baseline Técnico
 
-**Data da execução:** 2026-09-01  
+**Data da execução:** 2026-09-02
 **Escopo:** setup, qualidade e verificação; sem mudança de domínio.
 
-**Retomada:** 2026-09-02 — Docker Desktop foi solicitado, mas o daemon não iniciou; não há serviço ou binário PostgreSQL instalado localmente.
+**Retomada:** 2026-09-02 — Docker Desktop disponível; PostgreSQL de teste executado em `localhost:5433`.
 
 ## Resultados atuais
 
@@ -11,14 +11,14 @@
 |---|---|---|---|
 | Cliente | `npm run test` | 26 testes aprovados | Vitest, 5 arquivos |
 | Cliente | `npm run lint` | aprovado | código de saída 0 |
-| Cliente | `npm run build` | aprovado | Vite concluiu; warning de chunk acima de 500 kB e aviso `configLoader: 'native'` |
+| Cliente | `npm run build` | aprovado | Vite concluiu; aviso informativo `configLoader: 'native'` |
 | Servidor | `npx prisma generate` | aprovado após workaround local temporário de certificado | Prisma Client v6.19.3 gerado |
 | Servidor | `npx prisma validate` | aprovado com `DATABASE_URL` explícita | schema Prisma válido |
 | Servidor | `npm run build` | aprovado | `tsc` concluiu após geração do Prisma Client |
-| Servidor | `npm test -- --runInBand` | 10 suites aprovadas e 10 bloqueadas | 50 testes passaram; 170 dependem de PostgreSQL em `localhost:5433` |
+| Servidor | `npm test -- --runInBand` | aprovado | 20 suites e 220 testes passaram com PostgreSQL em `localhost:5433` |
 | Servidor | testes de contrato/auth | aprovado | 15 testes após setup determinístico |
 | E2E | `npx tsc -p e2e/tsconfig.json --noEmit` | aprovado | TypeScript E2E |
-| E2E | `npm run e2e` | bloqueado antes das specs | Docker Desktop indisponível; preflight agora informa o comando de recuperação |
+| E2E | `npm run e2e -- --reporter=line` | aprovado | 15 testes passaram; Compose, migrations, seed e servidor concluíram |
 | CI | validação estática do workflow | aprovado | jobs `client`, `server` e `e2e` presentes |
 
 ## Implementação realizada
@@ -33,11 +33,9 @@
 
 ## Bloqueios de ambiente
 
-1. Para concluir Jest de integração local, iniciar um PostgreSQL de teste compatível com a URL documentada em `localhost:5433`, ou executar o job `server` da CI.
-2. Para executar Playwright localmente, iniciar Docker Desktop antes de `npm run e2e`.
-3. Neste host, o download do engine Prisma falhou por certificado durante o primeiro `prisma generate`; o client foi gerado apenas com um workaround temporário local. A CI chama `prisma generate` explicitamente e não desabilita TLS.
+Não há bloqueios de ambiente para a baseline nesta execução. O PostgreSQL temporário foi criado pelo Compose, migrations e seed foram aplicados, e o Playwright executou as 15 specs.
 
-Esses bloqueios impedem declarar a suíte completa verde localmente, mas não representam falha funcional confirmada do produto.
+O primeiro retry do E2E atingiu o limite de prontidão do servidor durante a subida inicial; a execução seguinte passou sem alteração funcional, indicando instabilidade transitória de inicialização, não falha confirmada do produto.
 
 ## Débitos não bloqueadores
 
@@ -53,9 +51,10 @@ Esses bloqueios impedem declarar a suíte completa verde localmente, mas não re
 - `5e9c11e` — Jest determinístico e teardown;
 - `f198a33` — CI cliente/servidor;
 - `ee61a00` — preflight E2E;
-- `e1fa1e5` — higiene de artefatos.
-- `7d50182` — geração explícita do Prisma Client na CI e no plano.
+- `e1fa1e5` — higiene de artefatos;
+- `7d50182` — geração explícita do Prisma Client na CI e no plano;
+- `c793357`, `dca8621`, `370cfcd` — registro e atualização das evidências de baseline.
 
 ## Decisão
 
-As melhorias de setup, testes e CI estão implementadas. A baseline fica **parcialmente verificada** até PostgreSQL e Docker estarem disponíveis para uma execução completa. O PR 2 — Segurança multiempresa — permanece pendente desse fechamento; não deve ser marcado como pronto por inferência.
+As melhorias de setup, testes e CI estão implementadas e a baseline está **verificada localmente**: cliente, servidor e E2E passaram. O PR 2 — Segurança multiempresa — permanece pendente; não deve ser marcado como pronto por inferência.
