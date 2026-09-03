@@ -3,7 +3,6 @@ import type { PublicQuote } from './types'
 import { toPublicQuotePdfInput } from './pdfTypes'
 
 const publicQuote: PublicQuote = {
-  id: 'quote-internal-id',
   quoteNumber: 42,
   name: 'Reforma da cozinha',
   serviceType: 'Reforma',
@@ -22,7 +21,6 @@ const publicQuote: PublicQuote = {
     phone: '(11) 99999-0000',
   },
   activeVersion: {
-    id: 'version-internal-id',
     version: 2,
     subtotal: 10000,
     laborCost: 2000,
@@ -30,21 +28,17 @@ const publicQuote: PublicQuote = {
     total: 11500,
     createdAt: '2026-09-03T00:00:00.000Z',
     items: [{
-      id: 'item-internal-id',
       quantity: 1,
       unitPrice: 10000,
       lineTotal: 10000,
-      productId: 'product-internal-id',
-      kitId: null,
-      product: { id: 'product-internal-id', name: 'Bancada', unit: 'un' },
+      product: { name: 'Bancada', unit: 'un' },
       kit: null,
     }],
     sections: [],
   },
   selectedClauses: [{
-    id: 'selection-internal-id',
     order: 1,
-    clause: { id: 'clause-internal-id', title: 'Garantia', body: 'Texto da garantia.', order: 1 },
+    clause: { title: 'Garantia', body: 'Texto da garantia.', order: 1 },
   }],
 }
 
@@ -55,7 +49,8 @@ describe('quote PDF adapters', () => {
     expect(input.quoteNumber).toBe(42)
     expect(input.client.name).toBe('Cliente público')
     expect(input.organization?.name).toBe('Cantrus Obras')
-    expect(input.activeVersion.id).toBe('version-internal-id')
+    expect(input.activeVersion).not.toHaveProperty('id')
+    expect(input.activeVersion.items[0]).not.toHaveProperty('productId')
     expect(input).not.toHaveProperty('publicToken')
     expect(input).not.toHaveProperty('organizationId')
   })

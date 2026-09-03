@@ -9,22 +9,36 @@ export interface QuotePdfOrganization {
   phone: string | null
 }
 
-export type QuotePdfItem = Omit<QuoteItem, 'product' | 'kit'> & {
-  product: { id: string; name: string; unit: string | null; basePrice?: number } | null
-  kit: { id: string; name: string } | null
+export type QuotePdfItem = {
+  quantity: number
+  unitPrice: number
+  lineTotal: number
+  product: { name: string; unit: string | null; basePrice?: number } | null
+  kit: { name: string } | null
 }
 
-export type QuotePdfSection = Omit<QuoteSection, 'items'> & { items: QuotePdfItem[] }
+export type QuotePdfSection = {
+  name: string
+  laborCost: number
+  subtotal: number
+  order: number
+  items: QuotePdfItem[]
+}
 
-export type QuotePdfVersion = Omit<QuoteVersion, 'items' | 'sections'> & {
+export type QuotePdfVersion = {
+  version: number
+  subtotal: number
+  laborCost: number
+  discount: number
+  total: number
+  createdAt: string
   items: QuotePdfItem[]
   sections: QuotePdfSection[]
 }
 
 export interface QuotePdfClauseSelection {
-  id: string
   order: number
-  clause: { id: string; title: string; body: string; order: number }
+  clause: { title: string; body: string; order: number }
 }
 
 export interface QuotePdfInput {
@@ -45,22 +59,18 @@ export interface QuotePdfInput {
 
 function mapItem(item: PublicQuoteItem | QuoteItem): QuotePdfItem {
   return {
-    id: item.id,
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     lineTotal: item.lineTotal,
-    productId: item.productId,
-    kitId: item.kitId,
     product: item.product
-      ? { id: item.product.id, name: item.product.name, unit: item.product.unit, ...('basePrice' in item.product ? { basePrice: item.product.basePrice } : {}) }
+      ? { name: item.product.name, unit: item.product.unit, ...('basePrice' in item.product ? { basePrice: item.product.basePrice } : {}) }
       : null,
-    kit: item.kit ? { id: item.kit.id, name: item.kit.name } : null,
+    kit: item.kit ? { name: item.kit.name } : null,
   }
 }
 
 function mapVersion(version: PublicQuoteVersion | QuoteVersion): QuotePdfVersion {
   return {
-    id: version.id,
     version: version.version,
     subtotal: version.subtotal,
     laborCost: version.laborCost,
@@ -69,7 +79,6 @@ function mapVersion(version: PublicQuoteVersion | QuoteVersion): QuotePdfVersion
     createdAt: version.createdAt,
     items: version.items.map(mapItem),
     sections: version.sections.map((section) => ({
-      id: section.id,
       name: section.name,
       laborCost: section.laborCost,
       subtotal: section.subtotal,

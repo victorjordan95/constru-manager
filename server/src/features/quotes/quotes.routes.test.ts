@@ -927,9 +927,12 @@ describe('Public quote routes', () => {
   it('GET /public/quotes/:token returns quote without auth', async () => {
     const res = await request(app).get(`/public/quotes/${publicToken}`)
     expect(res.status).toBe(200)
-    expect(res.body.id).toBe(publicQuoteId)
-    expect(res.body.activeVersion.id).toBe(publicVersionId)
     expect(res.body.status).toBe('VIEWED')
+    expect(res.body).not.toHaveProperty('id')
+    expect(res.body.activeVersion).not.toHaveProperty('id')
+    expect(res.body.activeVersion.items[0]).not.toHaveProperty('id')
+    expect(res.body.activeVersion.items[0]).not.toHaveProperty('productId')
+    expect(res.body.activeVersion.items[0].product).not.toHaveProperty('id')
     expect(res.body).not.toHaveProperty('publicToken')
     expect(res.body).not.toHaveProperty('organizationId')
     expect(res.headers['cache-control']).toContain('private')
@@ -937,6 +940,24 @@ describe('Public quote routes', () => {
     const link = await prisma.quotePublicLink.findFirst({ where: { quoteId: publicQuoteId, revokedAt: null } })
     expect(link?.firstViewedAt).toEqual(expect.any(Date))
     expect(link?.lastViewedAt).toEqual(expect.any(Date))
+  })
+
+  it('accepts a legacy publicToken on its first decision', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(quoteBody([{ productId, quantity: 1 }], { name: 'Legacy public link' }))
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+    const token = `legacy-${quoteId}`
+    await prisma.quote.update({ where: { id: quoteId }, data: { publicToken: token } })
+
+    const acceptRes = await request(app).post(`/public/quotes/${token}/accept`)
+
+    expect(acceptRes.status).toBe(200)
+    expect(acceptRes.body).toEqual(expect.objectContaining({ ok: true, status: 'CLIENT_ACCEPTED' }))
+    expect((await prisma.quote.findUnique({ where: { id: quoteId }, select: { status: true } }))?.status).toBe('CLIENT_ACCEPTED')
+    expect(await prisma.quotePublicLink.count({ where: { quoteId } })).toBe(1)
   })
 
   it('keeps the public snapshot stable when client and product records change', async () => {

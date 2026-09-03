@@ -26,6 +26,13 @@ export function createDatabaseRateLimitStore({ bucket, windowMs }: RateLimitStor
     async increment(key: string): Promise<IncrementResponse> {
       const now = new Date()
       const resetTime = new Date(now.getTime() + windowMs)
+      // Keep the shared counter table bounded. The upsert below resets the
+      // current key, while this purge removes abandoned keys from prior
+      // windows across all application instances.
+      await prisma.$executeRaw`
+        DELETE FROM "RateLimitBucket"
+        WHERE "bucket" = ${bucket} AND "expiresAt" <= ${now}
+      `
       const rows = await prisma.$queryRaw<StoredBucket[]>`
         INSERT INTO "RateLimitBucket"
           ("id", "key", "bucket", "totalHits", "windowStart", "expiresAt", "createdAt", "updatedAt")

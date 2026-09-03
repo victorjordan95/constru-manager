@@ -193,18 +193,14 @@ export interface QuoteDecision {
 // ─── Public quote shape ──────────────────────────────────────────────────────
 
 export interface PublicQuoteItem {
-  id: string
   quantity: number
   unitPrice: number
   lineTotal: number
-  productId: string | null
-  kitId: string | null
-  product: { id: string; name: string; unit: string | null } | null
-  kit: { id: string; name: string } | null
+  product: { name: string; unit: string | null } | null
+  kit: { name: string } | null
 }
 
 export interface PublicQuoteSection {
-  id: string
   name: string
   laborCost: number
   subtotal: number
@@ -213,7 +209,6 @@ export interface PublicQuoteSection {
 }
 
 export interface PublicQuoteVersion {
-  id: string
   version: number
   subtotal: number
   laborCost: number
@@ -225,7 +220,6 @@ export interface PublicQuoteVersion {
 }
 
 export interface PublicQuote {
-  id: string
   quoteNumber: number
   name: string | null
   serviceType: string | null
@@ -245,9 +239,8 @@ export interface PublicQuote {
   } | null
   activeVersion: PublicQuoteVersion | null
   selectedClauses: Array<{
-    id: string
     order: number
-    clause: { id: string; title: string; body: string; order: number }
+    clause: { title: string; body: string; order: number }
   }>
 }
 

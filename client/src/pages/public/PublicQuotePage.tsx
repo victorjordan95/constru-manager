@@ -314,7 +314,7 @@ export function PublicQuotePage() {
             <div style={{ marginBottom: 24 }}>
               {isMultiSection
                 ? quote.activeVersion.sections.map((section) => (
-                    <div key={section.id} style={{ marginBottom: 16 }}>
+                    <div key={`${section.order}-${section.name}`} style={{ marginBottom: 16 }}>
                       <h2 style={sectionHeaderStyle}>{section.name.toUpperCase()}</h2>
                       <div className="pq-table-scroll">
                         <ItemTable items={section.items} />
@@ -372,7 +372,7 @@ export function PublicQuotePage() {
                     {[...quote.selectedClauses]
                       .sort((a, b) => a.clause.order - b.clause.order)
                       .map((sc) => (
-                        <li key={sc.id}>
+                        <li key={`${sc.order}-${sc.clause.order}-${sc.clause.title}`}>
                           <div style={{ fontSize: FS_BODY, fontWeight: 700, color: 'var(--color-doc-heading)', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 3 }}>
                             {sc.clause.order}. {sc.clause.title}
                           </div>
@@ -647,7 +647,7 @@ function ItemTable({ items }: { items: PublicQuoteItem[] }) {
             ? `${item.product.name}${item.product.unit ? ` (${item.product.unit})` : ''}`
             : item.kit?.name ?? '—'
           return (
-            <tr key={item.id} style={{ background: i % 2 === 0 ? 'var(--color-surface)' : 'var(--color-doc-row-alt)', borderTop: '1px solid var(--color-doc-border)' }}>
+            <tr key={`${i}-${item.lineTotal}`} style={{ background: i % 2 === 0 ? 'var(--color-surface)' : 'var(--color-doc-row-alt)', borderTop: '1px solid var(--color-doc-border)' }}>
               <td style={{ padding: '7px 14px', color: 'var(--color-doc-faint)' }}>{i + 1}</td>
               <td style={{ padding: '7px 14px', color: 'var(--color-doc-body)' }}>
                 {name}
