@@ -803,6 +803,7 @@ describe('POST /quotes/:id/duplicate', () => {
 describe('Public quote routes', () => {
   let publicToken: string
   let publicQuoteId: string
+  let publicVersionId: string
 
   beforeAll(async () => {
     const createRes = await request(app)
@@ -823,12 +824,23 @@ describe('Public quote routes', () => {
       .post(`/quotes/${publicQuoteId}/share`)
       .set('Authorization', `Bearer ${adminToken}`)
     publicToken = shareRes.body.publicToken
+    publicVersionId = shareRes.body.versionId
+  })
+
+  it('marks a shared quote as SENT and returns the frozen version', async () => {
+    expect(publicToken).toEqual(expect.any(String))
+    expect(publicVersionId).toEqual(expect.any(String))
+
+    const quote = await prisma.quote.findUnique({ where: { id: publicQuoteId } })
+    expect(quote?.status).toBe('SENT')
   })
 
   it('GET /public/quotes/:token returns quote without auth', async () => {
     const res = await request(app).get(`/public/quotes/${publicToken}`)
     expect(res.status).toBe(200)
     expect(res.body.id).toBe(publicQuoteId)
+    expect(res.body.activeVersion.id).toBe(publicVersionId)
+    expect(res.body.status).toBe('VIEWED')
     expect(res.body).not.toHaveProperty('publicToken')
     expect(res.body).not.toHaveProperty('organizationId')
   })
@@ -847,8 +859,119 @@ describe('Public quote routes', () => {
     expect(quote?.status).toBe('CLIENT_ACCEPTED')
   })
 
-  it('POST /public/quotes/:token/accept returns 409 when already accepted', async () => {
+  it('POST /public/quotes/:token/accept is idempotent when already accepted', async () => {
     const res = await request(app).post(`/public/quotes/${publicToken}/accept`)
-    expect(res.status).toBe(409)
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual(expect.objectContaining({ ok: true, status: 'CLIENT_ACCEPTED' }))
+  })
+
+  it('POST /public/quotes/:token/reject records a client refusal', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        clientId,
+        sections: [{ name: 'Recusa', laborCost: 0, items: [{ productId, quantity: 1 }] }],
+        discount: 0,
+        selectedClauseIds: [],
+      })
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+    const shareRes = await request(app)
+      .post(`/quotes/${quoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    const token = shareRes.body.publicToken as string
+
+    const res = await request(app)
+      .post(`/public/quotes/${token}/reject`)
+      .send({ reason: 'Precisamos revisar o escopo.' })
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual(expect.objectContaining({ ok: true, status: 'REJECTED' }))
+    const quote = await prisma.quote.findUnique({ where: { id: quoteId } })
+    expect(quote?.status).toBe('REJECTED')
+  })
+
+  it('blocks acceptance after expiry and cancellation', async () => {
+    const expiredCreateRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        clientId,
+        sections: [{ name: 'Validade', laborCost: 0, items: [{ productId, quantity: 1 }] }],
+        discount: 0,
+        selectedClauseIds: [],
+      })
+    const expiredQuoteId = expiredCreateRes.body.id as string
+    createdQuoteIds.push(expiredQuoteId)
+    const shareRes = await request(app)
+      .post(`/quotes/${expiredQuoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    const token = shareRes.body.publicToken as string
+
+    await prisma.quote.update({
+      where: { id: expiredQuoteId },
+      data: { validUntil: new Date('2020-01-01T00:00:00.000Z') },
+    })
+    const expiredResponse = await request(app).post(`/public/quotes/${token}/accept`)
+    expect(expiredResponse.status).toBe(409)
+    expect(expiredResponse.body.code).toBe('QUOTE_EXPIRED')
+
+    const cancelledCreateRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        clientId,
+        sections: [{ name: 'Cancelamento', laborCost: 0, items: [{ productId, quantity: 1 }] }],
+        discount: 0,
+        selectedClauseIds: [],
+      })
+    const cancelledQuoteId = cancelledCreateRes.body.id as string
+    createdQuoteIds.push(cancelledQuoteId)
+    const cancelledShareRes = await request(app)
+      .post(`/quotes/${cancelledQuoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    const cancelledToken = cancelledShareRes.body.publicToken as string
+    const cancelRes = await request(app)
+      .patch(`/quotes/${cancelledQuoteId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'CANCELLED' })
+    expect(cancelRes.status).toBe(200)
+
+    const cancelledResponse = await request(app).post(`/public/quotes/${cancelledToken}/accept`)
+    expect(cancelledResponse.status).toBe(409)
+    expect(cancelledResponse.body.code).toBe('QUOTE_CANCELLED')
+  })
+
+  it('revokes the public link when a new version is created', async () => {
+    const createRes = await request(app)
+      .post('/quotes')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        clientId,
+        sections: [{ name: 'Versão 1', laborCost: 0, items: [{ productId, quantity: 1 }] }],
+        discount: 0,
+        selectedClauseIds: [],
+      })
+    const quoteId = createRes.body.id as string
+    createdQuoteIds.push(quoteId)
+    const shareRes = await request(app)
+      .post(`/quotes/${quoteId}/share`)
+      .set('Authorization', `Bearer ${adminToken}`)
+    const token = shareRes.body.publicToken as string
+    const oldVersionId = shareRes.body.versionId as string
+
+    const versionRes = await request(app)
+      .post(`/quotes/${quoteId}/versions`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        sections: [{ name: 'Versão 2', laborCost: 0, items: [{ productId, quantity: 2 }] }],
+        discount: 0,
+      })
+
+    expect(versionRes.status).toBe(200)
+    expect(versionRes.body.activeVersion.id).not.toBe(oldVersionId)
+    expect(versionRes.body.status).toBe('PENDING_REVIEW')
+    expect((await request(app).get(`/public/quotes/${token}`)).status).toBe(404)
   })
 })
