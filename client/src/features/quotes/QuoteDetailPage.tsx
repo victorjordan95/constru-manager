@@ -104,7 +104,7 @@ export function QuoteDetailPage() {
   const canAccept = isAdmin && !['ACCEPTED', 'CLIENT_ACCEPTED', 'CANCELLED', 'EXPIRED', 'DRAFT'].includes(quote.status) && quote.activeVersion !== null
 
   return (
-    <div style={{ maxWidth: 1080, minWidth: 0 }}>
+    <div className="app-page--wide" style={{ minWidth: 0 }}>
       {modal}
       <Breadcrumb items={[{ label: 'Orçamentos', to: '/quotes' }, { label: `#${quote.quoteNumber} — ${quote.name ?? quote.client.name}` }]} />
       {stockWarnings.length > 0 && (

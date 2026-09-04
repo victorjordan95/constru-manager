@@ -62,7 +62,7 @@ export function ClausesManagementPage() {
   }
 
   return (
-    <div style={{ maxWidth: 800 }}>
+    <div className="app-page--wide">
       {modal}
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Cláusulas</h1>
 

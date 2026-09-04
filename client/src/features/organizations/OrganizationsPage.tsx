@@ -52,7 +52,7 @@ export function OrganizationsPage() {
   if (isLoading) return <PageLoading />
 
   return (
-    <div style={{ maxWidth: 720 }}>
+    <div className="app-page--wide">
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Organizações</h1>
 
       <form onSubmit={handleCreateOrg} style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>

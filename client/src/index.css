@@ -27,6 +27,14 @@ body {
 
 .app-shell__main > * {
   min-width: 0;
+  width: 100%;
+}
+
+/* Operational pages use the entire content rail. Focused forms keep their
+   narrower inner layout so long fields remain comfortable to scan. */
+.app-page--wide {
+  width: 100%;
+  max-width: none !important;
 }
 
 h1, h2, h3 {

@@ -33,7 +33,7 @@ export function DrePage() {
   }
 
   return (
-    <div style={{ maxWidth: 640 }}>
+    <div className="app-page--wide">
       {/* Cabeçalho */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

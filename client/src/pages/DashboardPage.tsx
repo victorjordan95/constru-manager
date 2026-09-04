@@ -60,7 +60,7 @@ export function DashboardPage() {
   if (!stats) return null
 
   return (
-    <div style={{ maxWidth: 960 }}>
+    <div className="app-page--wide">
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Painel</h1>
 
       {/* KPI cards */}

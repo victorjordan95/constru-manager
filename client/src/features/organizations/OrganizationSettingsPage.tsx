@@ -125,7 +125,7 @@ export function OrganizationSettingsPage() {
   }
 
   return (
-    <div style={{ maxWidth: 960 }}>
+    <div className="app-page--wide">
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Configurações</h1>
 
       <div className="settings-grid">

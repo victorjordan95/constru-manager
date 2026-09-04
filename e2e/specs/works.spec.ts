@@ -7,6 +7,27 @@ function yesterdayIso(): string {
 }
 
 test.describe('Obras', () => {
+  test('ocupa a largura útil em telas operacionais amplas', async ({ adminPage: page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+
+    for (const route of ['/home', '/works', '/finance', '/dre']) {
+      await page.goto(route);
+      await expect(page.locator('main')).toBeVisible();
+      const width = await page.locator('main').evaluate((main) => {
+        const element = main.firstElementChild;
+        if (!element) throw new Error('Página sem conteúdo no shell principal');
+        const styles = getComputedStyle(main);
+        const horizontalPadding = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+        return {
+          pageWidth: element.getBoundingClientRect().width,
+          availableWidth: main.clientWidth - horizontalPadding,
+        };
+      });
+
+      expect(width.pageWidth).toBeGreaterThanOrEqual(width.availableWidth - 1);
+    }
+  });
+
   test('acompanha etapas, progresso, prazo e observação no desktop', async ({ adminPage: page, acceptedQuote }) => {
     await page.goto('/works');
     await expect(page.getByRole('heading', { level: 1, name: 'Obras' })).toBeVisible();
