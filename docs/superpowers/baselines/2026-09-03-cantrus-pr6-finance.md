@@ -1,7 +1,7 @@
 # Cantrus PR6 — Baseline de entrega financeira
 
-**Data:** 2026-09-03  
-**Branch:** `codex/cantrus-pr6-finance`  
+**Data:** 2026-09-03
+**Branch:** `codex/cantrus-pr6-finance`
 **Base funcional:** PR5 endurecido em `f376484`
 
 ## Escopo entregue

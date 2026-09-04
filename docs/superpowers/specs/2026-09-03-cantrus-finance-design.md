@@ -1,7 +1,7 @@
 # Cantrus Fase 3 — Venda, recebimentos e despesas
 
 **Data:** 2026-09-03
-**Base:** PR5 endurecido (`f376484`)  
+**Base:** PR5 endurecido (`f376484`)
 **Fonte:** `C:\Users\PAULO CESAR\Desktop\PRD_CANTRUS_V0.1.md`
 
 ## Objetivo
