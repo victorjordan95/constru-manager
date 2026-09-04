@@ -29,14 +29,42 @@ test.describe('Financeiro', () => {
     const row = monthTable.locator('tr', { hasText: acceptedQuote.clientName });
     await expect(row).toBeVisible();
 
-    // Mark the installment as paid — the action is behind a confirm dialog
-    await row.getByRole('button', { name: 'Marcar como pago' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Marcar como paga' }).click();
+    // Register the installment through the partial-payment dialog
+    await row.getByRole('button', { name: 'Registrar recebimento' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirmar recebimento' }).click();
 
     // The button only renders while the installment is pending, so its absence
     // is the real proof — "Pago" alone also matches "Marcar como pago".
-    await expect(row.getByRole('button', { name: 'Marcar como pago' })).toHaveCount(0, { timeout: 8000 });
+    await expect(row.getByRole('button', { name: 'Registrar recebimento' })).toHaveCount(0, { timeout: 8000 });
     await expect(row.getByText('Pago', { exact: true })).toBeVisible();
+  });
+
+  test('registra recebimento parcial e completa o saldo restante', async ({
+    financePage: page,
+    acceptedQuote,
+  }) => {
+    await page.goto('/finance');
+
+    const ledger = page
+      .getByRole('heading', { name: 'Contas a receber' })
+      .locator('xpath=following::table[1]');
+    const row = ledger.locator('tr', { hasText: acceptedQuote.clientName });
+    await expect(row).toBeVisible();
+
+    await row.getByRole('button', { name: 'Registrar recebimento' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Saldo restante')).toBeVisible();
+    await dialog.getByLabel('Valor recebido (R$)').fill('5000');
+    await dialog.getByRole('button', { name: 'Confirmar recebimento' }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toContainText(/R\$\s*70,00/);
+    await expect(row).toContainText(/Pendente|Vencido/);
+
+    await row.getByRole('button', { name: 'Registrar recebimento' }).click();
+    const finalDialog = page.getByRole('dialog');
+    await finalDialog.getByRole('button', { name: 'Confirmar recebimento' }).click();
+    await expect(row.getByRole('button', { name: 'Registrar recebimento' })).toHaveCount(0, { timeout: 8000 });
   });
 
   test('exibe despesa fixa do mês e marca como paga', async ({

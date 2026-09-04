@@ -1,7 +1,7 @@
 # Cantrus Fase 3 — Venda, recebimentos e despesas
 
-**Data:** 2026-09-03  
-**Base:** `codex/cantrus-pr5-professional-quote` (`8c5fec4`)  
+**Data:** 2026-09-03
+**Base:** PR5 endurecido (`f376484`)  
 **Fonte:** `C:\Users\PAULO CESAR\Desktop\PRD_CANTRUS_V0.1.md`
 
 ## Objetivo
@@ -20,6 +20,7 @@ Fechar o ciclo comercial-financeiro sem duplicidade: um orçamento aceito vira u
 - `Idempotency-Key` é obrigatório nas novas rotas de pagamento e é armazenado por organização; a repetição da mesma chave devolve o pagamento já existente sem novo lançamento.
 - O status de vencido é derivado de `dueDate`, `paidAmount` e relógio atual nas consultas. Assim, o painel não depende de um job para reconhecer atraso.
 - Alterações financeiras relevantes geram `AuditEvent` sem IP, user-agent, senha ou payload sensível: conversão de venda, recebimento, despesa, pagamento de despesa, saldo inicial e lançamento manual.
+- A migration cria `SalePayment` para cada recebimento legado de parcela já ligado a `CashTransaction`, recalcula os contadores e vincula o caixa existente sem mudar sua origem histórica. Registros novos começam com contadores zero.
 
 ## Modelo de dados
 
@@ -66,7 +67,7 @@ As rotas permanecem restritas a `ADMIN` e `FINANCE`.
 - `POST /finance/installments/:id/payments` — body `{ amount, paidAt?, method?, note? }`, header `Idempotency-Key`.
 - `POST /finance/sales/:id/payments` — mesmo body, para entrada/recebimento sem parcela.
 - `PATCH /finance/installments/:id/pay` — compatibilidade: registra o saldo restante como pagamento único.
-- `GET /finance/receivables?from&to&clientId&status` — parcelas/vendas com valor, pago, saldo, vencimento, cliente e situação.
+- `GET /finance/receivables?from&to&clientId&clientName&status` — parcelas/vendas com valor, pago, saldo, vencimento, cliente e situação.
 
 Os endpoints retornam `payment`, alvo atualizado e `remainingAmount`. Erros de negócio são explícitos: `PAYMENT_TOO_LARGE`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_CONFLICT`, `ALREADY_PAID` e `NOT_FOUND`.
 
@@ -84,7 +85,7 @@ expensesRealized  = CashTransaction EXPENSE no período
 estimatedProfit   = sold - expensesProjected
 ```
 
-Quando filtros `from`, `to`, `clientId` ou `status` forem enviados, vendas/parcelas e métricas usam o mesmo conjunto filtrado. O painel também retorna as linhas de recebíveis usadas para conferir cada total.
+Quando filtros `from`, `to`, `clientId`, `clientName` ou `status` forem enviados, vendas/parcelas e métricas usam o mesmo conjunto filtrado. Para uma entrada ou venda sem vencimento, o período de recebíveis usa a data de criação da venda como referência. O painel também retorna as linhas de recebíveis usadas para conferir cada total.
 
 ### Histórico
 

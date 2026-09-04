@@ -121,8 +121,9 @@ test.describe('Orçamentos', () => {
       headers: { 'X-Forwarded-For': '198.51.100.31' },
     });
     expect(firstPublicRes.status).toBe(200);
-    const firstPublic = (await firstPublicRes.json()) as { activeVersion: { id: string; version: number } };
-    expect(firstPublic.activeVersion).toEqual(expect.objectContaining({ id: firstShare.versionId, version: 1 }));
+    const firstPublic = (await firstPublicRes.json()) as { activeVersion: { version: number } };
+    expect(firstPublic.activeVersion).toEqual(expect.objectContaining({ version: 1 }));
+    expect(firstPublic.activeVersion).not.toHaveProperty('id');
 
     const addVersionRes = await apiFetch(`/quotes/${quote.id}/versions`, {
       method: 'POST',
@@ -159,8 +160,9 @@ test.describe('Orçamentos', () => {
       headers: { 'X-Forwarded-For': '198.51.100.33' },
     });
     expect(secondPublicRes.status).toBe(200);
-    const secondPublic = (await secondPublicRes.json()) as { activeVersion: { id: string; version: number } };
-    expect(secondPublic.activeVersion).toEqual(expect.objectContaining({ id: detail.activeVersion.id, version: 2 }));
+    const secondPublic = (await secondPublicRes.json()) as { activeVersion: { version: number } };
+    expect(secondPublic.activeVersion).toEqual(expect.objectContaining({ version: 2 }));
+    expect(secondPublic.activeVersion).not.toHaveProperty('id');
   });
 
   test('expira e cancela links públicos sem permitir decisão', async ({

@@ -1,6 +1,6 @@
 export type CashBookTransactionType = 'INCOME' | 'EXPENSE'
 
-export type CashBookOrigin = 'MANUAL' | 'INSTALLMENT' | 'FIXED_EXPENSE'
+export type CashBookOrigin = 'MANUAL' | 'INSTALLMENT' | 'FIXED_EXPENSE' | 'SALE_PAYMENT'
 
 export type CashBookTypeFilter = 'ALL' | CashBookTransactionType
 

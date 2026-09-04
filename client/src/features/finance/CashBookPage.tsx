@@ -37,6 +37,7 @@ const ORIGIN_LABEL: Record<CashBookTransaction['origin'], string> = {
   MANUAL: 'Manual',
   INSTALLMENT: 'Parcela',
   FIXED_EXPENSE: 'Despesa fixa',
+  SALE_PAYMENT: 'Recebimento de venda',
 }
 
 const TYPE_LABEL: Record<CashBookTransaction['type'], string> = {
@@ -48,6 +49,7 @@ const ORIGIN_TONE: Record<CashBookTransaction['origin'], { bg: string; color: st
   MANUAL: { bg: 'var(--color-primary-bg)', color: 'var(--color-primary)' },
   INSTALLMENT: { bg: 'rgba(34, 197, 94, 0.14)', color: 'var(--color-success)' },
   FIXED_EXPENSE: { bg: 'rgba(245, 158, 11, 0.14)', color: 'var(--color-warning)' },
+  SALE_PAYMENT: { bg: 'rgba(14, 116, 144, 0.14)', color: 'var(--color-primary)' },
 }
 
 export function CashBookPage() {
@@ -244,6 +246,7 @@ export function CashBookPage() {
               <option value="MANUAL">Manual</option>
               <option value="INSTALLMENT">Parcela</option>
               <option value="FIXED_EXPENSE">Despesa fixa</option>
+              <option value="SALE_PAYMENT">Recebimento de venda</option>
             </select>
           </div>
         </div>

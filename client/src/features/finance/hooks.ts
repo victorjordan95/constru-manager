@@ -8,7 +8,11 @@ import {
   getOverdueInstallments,
   getUpcomingInstallments,
   getDRE,
+  recordInstallmentPayment,
+  recordSalePayment,
+  getReceivables,
 } from './api';
+import type { PaymentInput } from './types';
 
 export function useFinanceSummary(month: number, year: number) {
   return useQuery({
@@ -62,6 +66,38 @@ export function usePayExpenseLog() {
   return useMutation({
     mutationFn: (id: string) => payExpenseLog(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['finance'] }),
+  });
+}
+
+export function useRecordInstallmentPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: PaymentInput }) => recordInstallmentPayment(id, input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['finance'] });
+      void qc.invalidateQueries({ queryKey: ['quotes'] });
+    },
+  });
+}
+
+export function useRecordSalePayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: PaymentInput }) => recordSalePayment(id, input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['finance'] });
+      void qc.invalidateQueries({ queryKey: ['quotes'] });
+    },
+  });
+}
+
+export function useReceivables(
+  status: 'OPEN' | 'PAID' | 'OVERDUE' | 'ALL' = 'OPEN',
+  filters: { from?: string; to?: string; clientName?: string } = {},
+) {
+  return useQuery({
+    queryKey: ['finance', 'receivables', status, filters.from ?? '', filters.to ?? '', filters.clientName ?? ''],
+    queryFn: () => getReceivables(status, filters),
   });
 }
 

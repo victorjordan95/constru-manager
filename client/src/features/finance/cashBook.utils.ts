@@ -18,6 +18,7 @@ const PRINT_ORIGIN_LABEL: Record<CashBookTransaction['origin'], string> = {
   MANUAL: 'Manual',
   INSTALLMENT: 'Parcela',
   FIXED_EXPENSE: 'Despesa fixa',
+  SALE_PAYMENT: 'Recebimento de venda',
 }
 
 export function buildCashBookQueryString(filters: CashBookFilters): string {

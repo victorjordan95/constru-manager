@@ -1,5 +1,5 @@
 import type { CurrentOrganization } from '@/features/organizations/types'
-import type { PublicQuote, PublicQuoteItem, PublicQuoteVersion, Quote, QuoteItem, QuoteSection, QuoteVersion, Sale } from './types'
+import type { PublicQuote, PublicQuoteItem, PublicQuoteVersion, Quote, QuoteItem, QuoteVersion, Sale } from './types'
 
 export interface QuotePdfOrganization {
   name: string

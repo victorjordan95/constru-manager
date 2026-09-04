@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import { useFinanceSummary, useUpdateOpeningBalance, usePayInstallment, usePayExpenseLog, useOverdueInstallments } from './hooks';
+import { useFinanceSummary, useUpdateOpeningBalance, usePayExpenseLog, useOverdueInstallments, useReceivables } from './hooks';
+import type { Receivable } from './types';
 import { formatCurrency } from '@/lib/format';
 import { CashFlowChart } from './CashFlowChart';
 import { PageLoading } from '@/components/PageLoading';
 import { PrintButton } from '@/components/PrintButton';
 import { useConfirm } from '@/components/useConfirm';
+import { ReceivePaymentModal } from './ReceivePaymentModal';
 
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -30,14 +32,22 @@ export function FinanceDashboardPage() {
   const [year, setYear] = useState(now.getFullYear());
   const [editingBalance, setEditingBalance] = useState(false);
   const [balanceInput, setBalanceInput] = useState('');
-  const [payingInstallmentId, setPayingInstallmentId] = useState<string | null>(null);
   const [payingExpenseLogId, setPayingExpenseLogId] = useState<string | null>(null);
+  const [receivableStatus, setReceivableStatus] = useState<'OPEN' | 'PAID' | 'OVERDUE' | 'ALL'>('OPEN');
+  const [clientFilter, setClientFilter] = useState('');
+  const [receivableFrom, setReceivableFrom] = useState('');
+  const [receivableTo, setReceivableTo] = useState('');
+  const [selectedReceivable, setSelectedReceivable] = useState<Receivable | null>(null);
 
   const { data, isLoading, error } = useFinanceSummary(month, year);
   const updateBalanceMutation = useUpdateOpeningBalance();
-  const payInstallmentMutation = usePayInstallment();
   const payExpenseLogMutation = usePayExpenseLog();
   const { data: overdueData } = useOverdueInstallments();
+  const { data: receivablesData, isLoading: receivablesLoading, error: receivablesError } = useReceivables(receivableStatus, {
+    from: receivableFrom || undefined,
+    to: receivableTo || undefined,
+    clientName: clientFilter.trim() || undefined,
+  });
   const { confirm, modal } = useConfirm();
 
   function prevMonth() {
@@ -62,19 +72,25 @@ export function FinanceDashboardPage() {
     }
   }
 
-  async function handlePayInstallment(id: string) {
-    const ok = await confirm({
-      title: 'Registrar recebimento',
-      message: 'Você deseja mesmo marcar esta parcela como paga?',
-      confirmLabel: 'Marcar como paga',
-    });
-    if (!ok) return;
-    setPayingInstallmentId(id);
-    try {
-      await payInstallmentMutation.mutateAsync(id);
-    } finally {
-      setPayingInstallmentId(null);
-    }
+  function openReceivablePayment(id: string) {
+    const target = receivablesData?.find((row) => row.id === id) ?? (() => {
+      const installment = data?.installments.find((row) => row.id === id);
+      if (!installment) return null;
+      return {
+        id: installment.id,
+        kind: 'INSTALLMENT' as const,
+        saleId: '',
+        quoteId: installment.quoteId,
+        clientId: '',
+        clientName: installment.clientName,
+        amount: installment.amount,
+        paidAmount: installment.paidAmount,
+        remainingAmount: installment.remainingAmount,
+        dueDate: installment.dueDate,
+        status: installment.status,
+      };
+    })();
+    if (target && target.remainingAmount > 0) setSelectedReceivable(target);
   }
 
   async function handlePayExpenseLog(id: string) {
@@ -111,11 +127,13 @@ export function FinanceDashboardPage() {
     fontWeight: 600,
   };
 
-  const netProfit = data.projected.incoming - data.projected.outgoing;
+  const netProfit = data.metrics.estimatedProfit;
+  const visibleReceivables = receivablesData;
 
   return (
     <div>
       {modal}
+      <ReceivePaymentModal target={selectedReceivable} onClose={() => setSelectedReceivable(null)} />
       {/* Header + Month selector */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -210,16 +228,14 @@ export function FinanceDashboardPage() {
                   <td data-label="Valor" data-mobile-summary style={{ padding: '6px 10px', fontWeight: 600 }}>{formatCurrency(inst.amount)}</td>
                   <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '6px 10px' }}>
                     <button
-                      onClick={() => void handlePayInstallment(inst.id)}
-                      disabled={payingInstallmentId === inst.id}
+                      onClick={() => openReceivablePayment(inst.id)}
                       style={{
                         ...btnStyle,
                         background: 'var(--color-danger)',
                         color: '#fff',
-                        opacity: payingInstallmentId === inst.id ? 0.6 : 1,
                       }}
                     >
-                      {payingInstallmentId === inst.id ? 'Salvando...' : 'Marcar como pago'}
+                      Registrar recebimento
                     </button>
                   </td>
                 </tr>
@@ -301,35 +317,115 @@ export function FinanceDashboardPage() {
         }}
       >
         <div style={cardBase}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Previsto Entrar</p>
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Vendido no período</p>
           <p style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--color-success, #16a34a)' }}>
-            {formatCurrency(data.projected.incoming)}
+            {formatCurrency(data.metrics.sold)}
           </p>
-          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Parcelas pendentes no mês</p>
+          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Vendas convertidas em caixa comercial</p>
         </div>
         <div style={cardBase}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Previsto Sair</p>
-          <p style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--color-danger)' }}>
-            {formatCurrency(data.projected.outgoing)}
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Recebido no período</p>
+          <p style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--color-success, #16a34a)' }}>
+            {formatCurrency(data.metrics.received)}
           </p>
-          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Despesas fixas pendentes</p>
+          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Lançamentos reais de recebimento</p>
         </div>
         <div style={cardBase}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Lucro Líquido</p>
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>A receber</p>
           <p
             style={{
               fontSize: '1.4rem',
               fontWeight: 700,
-              color: netProfit >= 0 ? 'var(--color-success, #16a34a)' : 'var(--color-danger)',
+              color: 'var(--color-primary)',
             }}
           >
+            {formatCurrency(data.metrics.toReceive)}
+          </p>
+          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Saldo aberto de todas as vendas</p>
+        </div>
+        <div style={cardBase}>
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Vencido</p>
+          <p style={{ fontSize: '1.4rem', fontWeight: 700, color: data.metrics.overdue > 0 ? 'var(--color-danger)' : 'var(--color-success, #16a34a)' }}>
+            {formatCurrency(data.metrics.overdue)}
+          </p>
+          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Parcelas abertas após o vencimento</p>
+        </div>
+        <div style={cardBase}>
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Lucro estimado</p>
+          <p style={{ fontSize: '1.4rem', fontWeight: 700, color: netProfit >= 0 ? 'var(--color-success, #16a34a)' : 'var(--color-danger)' }}>
             {formatCurrency(netProfit)}
           </p>
-          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Previsto entrar − previsto sair</p>
+          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Vendido − despesas previstas</p>
         </div>
       </div>
 
       <CashFlowChart />
+
+      {/* Receivables ledger */}
+      <section style={{ ...cardBase, marginBottom: 'var(--space-4)', padding: 0, overflow: 'hidden' }} aria-labelledby="receivables-title">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: 'var(--space-3)' }}>
+          <div>
+            <p style={{ margin: '0 0 4px', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Controle de recebimentos</p>
+            <h2 id="receivables-title" style={{ margin: 0, fontSize: '1.15rem' }}>Contas a receber</h2>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+            <label style={filterLabelStyle}>
+              Cliente
+              <input value={clientFilter} onChange={(event) => setClientFilter(event.target.value)} placeholder="Buscar cliente" style={{ ...inputSelectStyle, width: 150 }} />
+            </label>
+            <label style={filterLabelStyle}>
+              De
+              <input type="date" value={receivableFrom} onChange={(event) => setReceivableFrom(event.target.value)} style={inputSelectStyle} />
+            </label>
+            <label style={filterLabelStyle}>
+              Até
+              <input type="date" value={receivableTo} onChange={(event) => setReceivableTo(event.target.value)} style={inputSelectStyle} />
+            </label>
+            <label style={filterLabelStyle}>
+              Situação
+              <select value={receivableStatus} onChange={(event) => setReceivableStatus(event.target.value as typeof receivableStatus)} style={inputSelectStyle}>
+                <option value="OPEN">Em aberto</option>
+                <option value="OVERDUE">Vencidos</option>
+                <option value="PAID">Pagos</option>
+                <option value="ALL">Todos</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        {receivablesLoading ? (
+          <p style={{ margin: '0 var(--space-3) var(--space-3)', color: 'var(--color-neutral-600)' }}>Carregando recebíveis...</p>
+        ) : receivablesError ? (
+          <p role="alert" style={{ margin: '0 var(--space-3) var(--space-3)', color: 'var(--color-danger)' }}>Não foi possível carregar os recebíveis. Tente novamente.</p>
+        ) : !visibleReceivables || visibleReceivables.length === 0 ? (
+          <p style={{ margin: '0 var(--space-3) var(--space-3)', color: 'var(--color-neutral-600)' }}>Nenhum recebível nesta situação.</p>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ background: 'var(--color-primary-bg)', textAlign: 'left' }}>
+                  {['Cliente', 'Saldo restante', 'Vencimento', 'Situação', 'Total', 'Ação'].map((heading) => (
+                    <th key={heading} className={heading === 'Ação' ? 'no-print' : undefined} style={{ padding: '9px 12px', fontSize: '0.8rem', color: 'var(--color-primary)', whiteSpace: 'nowrap' }}>{heading}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleReceivables.map((row, index) => (
+                  <tr key={`${row.kind}-${row.id}`} style={{ borderTop: '1px solid var(--color-neutral-200)', background: index % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
+                    <td data-label="Cliente" data-mobile-title style={{ padding: '9px 12px', fontWeight: 600 }}>{row.clientName}</td>
+                    <td data-label="Saldo restante" data-mobile-summary style={{ padding: '9px 12px', color: row.status === 'OVERDUE' ? 'var(--color-danger)' : 'var(--color-primary)', fontWeight: 800 }}>{formatCurrency(row.remainingAmount)}</td>
+                    <td data-label="Vencimento" style={{ padding: '9px 12px' }}>{row.dueDate ? row.dueDate : '—'}</td>
+                    <td data-label="Situação" data-mobile-summary style={{ padding: '9px 12px' }}><span style={{ color: STATUS_COLOR[row.status], fontWeight: 700 }}>{STATUS_LABEL[row.status]}</span></td>
+                    <td data-label="Total" style={{ padding: '9px 12px' }}>{formatCurrency(row.amount)}</td>
+                    <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '9px 12px' }}>
+                      {row.status !== 'PAID' && <button type="button" onClick={() => setSelectedReceivable(row)} style={{ ...btnStyle, background: 'var(--color-primary)', color: '#fff' }}>Registrar recebimento</button>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* Installments table */}
       <h2 style={{ fontSize: '1.1rem', marginBottom: 'var(--space-2)' }}>Parcelas do Mês</h2>
@@ -361,16 +457,14 @@ export function FinanceDashboardPage() {
                 <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '8px 12px' }}>
                   {inst.status !== 'PAID' && (
                     <button
-                      onClick={() => void handlePayInstallment(inst.id)}
-                      disabled={payingInstallmentId === inst.id}
+                      onClick={() => openReceivablePayment(inst.id)}
                       style={{
                         ...btnStyle,
                         background: 'var(--color-primary)',
                         color: '#fff',
-                        opacity: payingInstallmentId === inst.id ? 0.6 : 1,
                       }}
                     >
-                      Marcar como pago
+                      Registrar recebimento
                     </button>
                   )}
                 </td>
@@ -440,3 +534,21 @@ export function FinanceDashboardPage() {
     </div>
   );
 }
+
+const inputSelectStyle: CSSProperties = {
+  border: '1px solid var(--color-neutral-300)',
+  borderRadius: 6,
+  padding: '8px 10px',
+  background: 'var(--color-surface)',
+  color: 'var(--color-neutral-900)',
+  fontWeight: 600,
+};
+
+const filterLabelStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 5,
+  color: 'var(--color-neutral-700)',
+  fontSize: '0.75rem',
+  fontWeight: 700,
+};

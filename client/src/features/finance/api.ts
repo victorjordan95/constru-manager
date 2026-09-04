@@ -1,5 +1,14 @@
 import { api } from '@/lib/axios';
-import type { FinanceSummary, CashflowMonth, OverdueInstallment, UpcomingInstallment, DREResponse } from './types';
+import type {
+  FinanceSummary,
+  CashflowMonth,
+  OverdueInstallment,
+  UpcomingInstallment,
+  DREResponse,
+  PaymentInput,
+  PaymentResponse,
+  Receivable,
+} from './types';
 
 export async function getFinanceSummary(month: number, year: number): Promise<FinanceSummary> {
   const { data } = await api.get<FinanceSummary>(`/finance/summary?month=${month}&year=${year}`);
@@ -22,6 +31,42 @@ export async function payInstallment(id: string): Promise<void> {
 
 export async function payExpenseLog(id: string): Promise<void> {
   await api.patch(`/finance/expense-logs/${id}/pay`);
+}
+
+function newIdempotencyKey(): string {
+  return typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID() : `payment-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export async function recordInstallmentPayment(id: string, input: PaymentInput): Promise<PaymentResponse> {
+  const { idempotencyKey, ...body } = input;
+  const { data } = await api.post<PaymentResponse>(
+    `/finance/installments/${id}/payments`,
+    body,
+    { headers: { 'Idempotency-Key': idempotencyKey ?? newIdempotencyKey() } },
+  );
+  return data;
+}
+
+export async function recordSalePayment(id: string, input: PaymentInput): Promise<PaymentResponse> {
+  const { idempotencyKey, ...body } = input;
+  const { data } = await api.post<PaymentResponse>(
+    `/finance/sales/${id}/payments`,
+    body,
+    { headers: { 'Idempotency-Key': idempotencyKey ?? newIdempotencyKey() } },
+  );
+  return data;
+}
+
+export async function getReceivables(
+  status: 'OPEN' | 'PAID' | 'OVERDUE' | 'ALL' = 'OPEN',
+  filters: { from?: string; to?: string; clientName?: string } = {},
+): Promise<Receivable[]> {
+  const params = new URLSearchParams({ status });
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+  if (filters.clientName) params.set('clientName', filters.clientName);
+  const { data } = await api.get<Receivable[]>(`/finance/receivables?${params.toString()}`);
+  return data;
 }
 
 export async function getCashflow(months = 6): Promise<CashflowMonth[]> {
