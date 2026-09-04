@@ -845,6 +845,22 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
       entityId: sale.id,
       metadata: { quoteId: id, paymentType: data.paymentType, total },
     })
+    const work = await tx.work.create({
+      data: {
+        organizationId,
+        saleId: sale.id,
+        name: quote.name ?? `Obra #${quote.quoteNumber}`,
+        status: 'PLANNING',
+      },
+    })
+    await recordAuditEvent(tx, {
+      organizationId,
+      actorUserId,
+      action: 'WORK_CREATED',
+      entityType: 'Work',
+      entityId: work.id,
+      metadata: { saleId: sale.id, quoteId: id },
+    })
     await tx.quote.update({ where: { id, organizationId }, data: { status: 'ACCEPTED' } })
 
     for (const [productId, qty] of productQtyMap) {

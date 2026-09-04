@@ -3,6 +3,10 @@ import path from 'path';
 
 const authDir = path.join(__dirname, '.auth');
 
+// The first Vite page load can be cold after a fresh build; auth setup should
+// not fail before the application flow has a chance to start.
+setup.setTimeout(60_000);
+
 const USERS = [
   {
     email: 'admin@constru.dev',

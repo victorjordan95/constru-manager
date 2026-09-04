@@ -12,6 +12,8 @@ export const ROUTE_ROLES: Record<string, readonly AppRole[]> = {
   '/products': ['ADMIN'],
   '/kits': ['ADMIN'],
   '/quotes': ['ADMIN', 'SALES'],
+  '/works': ['ADMIN', 'SALES', 'FINANCE'],
+  '/works/templates': ['ADMIN'],
   '/expenses': ['ADMIN', 'FINANCE'],
   '/finance': ['ADMIN', 'FINANCE'],
   '/cash-book': ['ADMIN', 'FINANCE'],

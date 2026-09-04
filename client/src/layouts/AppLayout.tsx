@@ -24,6 +24,7 @@ const icons = {
   clauses:      'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
   users:        'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   quotes:       'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M12 12h.01M12 16h.01M8 12h.01M8 16h.01M16 12h.01',
+  works:         'M4 19h16M6 16V8M10 16V4M14 16v-6M18 16V6',
   finance:      'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
   cashBook:     'M4 4h16v16H4zM8 2v4M16 2v4M4 10h16M8 14h3M8 18h8',
   dre:          'M18 20V10M12 20V4M6 20v-6',
@@ -162,6 +163,12 @@ export function AppLayout() {
                 )}
                 {(user?.role === 'SALES' || user?.role === 'ADMIN') && (
                   <NavItem to="/quotes" label="Orçamentos" iconPath={icons.quotes} onClick={close} currentPath={path} />
+                )}
+                {(user?.role === 'SALES' || user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
+                  <NavItem to="/works" label="Obras" iconPath={icons.works} onClick={close} currentPath={path} />
+                )}
+                {user?.role === 'ADMIN' && (
+                  <NavItem to="/works/templates" label="Modelos de obra" iconPath={icons.works} onClick={close} currentPath={path} />
                 )}
 
                 {/* Financeiro */}

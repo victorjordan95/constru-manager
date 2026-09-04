@@ -510,6 +510,8 @@ describe('POST /quotes/:id/accept', () => {
     expect(Array.isArray(res.body.stockWarnings)).toBe(true)
     const audit = await prisma.auditEvent.findFirst({ where: { entityType: 'Sale', entityId: res.body.quote.sale.id } })
     expect(audit).toEqual(expect.objectContaining({ action: 'SALE_CREATED', organizationId: testOrgId }))
+    const work = await prisma.work.findUnique({ where: { saleId: res.body.quote.sale.id } })
+    expect(work).toEqual(expect.objectContaining({ saleId: res.body.quote.sale.id, status: 'PLANNING' }))
   })
 
   it('accepts with INSTALLMENTS — status ACCEPTED, sale + installments created', async () => {

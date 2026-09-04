@@ -60,6 +60,21 @@ enum ExpenseLogStatus {
   PAID
 }
 
+enum WorkStatus {
+  PLANNING
+  IN_PROGRESS
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum WorkStageStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
 // ─── Models ──────────────────────────────────────────────────────────────────
 
 model Organization {
@@ -86,6 +101,8 @@ model Organization {
   auditEvents          AuditEvent[]
   financeSettings      FinanceSettings?
   clauses              Clause[]
+  works                Work[]
+  workTemplates        WorkTemplate[]
 
   @@index([subscriptionStatus])
 }
@@ -103,6 +120,9 @@ model User {
   authSessions        AuthSession[]
   salePayments        SalePayment[]
   auditEvents         AuditEvent[]
+  responsibleWorks    Work[]              @relation("WorkResponsible")
+  responsibleStages   WorkStage[]         @relation("StageResponsible")
+  workNotes           WorkNote[]           @relation("WorkNoteAuthor")
 }
 
 model AuthSession {
@@ -291,7 +311,84 @@ model Sale {
   paidAmount   Int           @default(0)
   installments Installment[]
   payments     SalePayment[]
+  work         Work?
   createdAt    DateTime      @default(now())
+}
+
+model Work {
+  id                String       @id @default(cuid())
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  saleId            String       @unique
+  sale              Sale         @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  name              String
+  address           String?
+  responsibleUserId String?
+  responsibleUser   User?        @relation("WorkResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  plannedStartAt    DateTime?
+  plannedEndAt      DateTime?
+  status            WorkStatus   @default(PLANNING)
+  stages            WorkStage[]
+  notes             WorkNote[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([organizationId, status])
+  @@index([organizationId, plannedEndAt])
+}
+
+model WorkStage {
+  id                String          @id @default(cuid())
+  workId            String
+  work              Work            @relation(fields: [workId], references: [id], onDelete: Cascade)
+  name              String
+  responsibleUserId String?
+  responsibleUser   User?           @relation("StageResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  dueDate           DateTime?
+  order             Int
+  status            WorkStageStatus @default(PENDING)
+  completedAt       DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([workId, order])
+  @@index([workId, status, dueDate])
+}
+
+model WorkTemplate {
+  id             String              @id @default(cuid())
+  organizationId String
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  isActive       Boolean             @default(true)
+  stages         WorkTemplateStage[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([organizationId, isActive])
+}
+
+model WorkTemplateStage {
+  id          String       @id @default(cuid())
+  templateId  String
+  template    WorkTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  name        String
+  order       Int
+  defaultDays Int?
+
+  @@unique([templateId, order])
+}
+
+model WorkNote {
+  id           String   @id @default(cuid())
+  workId       String
+  work         Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  authorUserId String?
+  authorUser   User?    @relation("WorkNoteAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  body         String
+  createdAt    DateTime @default(now())
+
+  @@index([workId, createdAt])
 }
 
 model Installment {

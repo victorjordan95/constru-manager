@@ -129,7 +129,9 @@ export default async function globalSetup() {
   });
 
   // 6. Wait for server to accept connections
-  await waitForServer('http://localhost:3001/auth/login');
+  // ts-node may need more than the default 30s on a cold workspace after
+  // Prisma Client generation; keep startup failures distinct from test failures.
+  await waitForServer('http://localhost:3001/auth/login', 60_000);
   console.log('[e2e] Test server ready on :3001');
 
   // 7. Create FINANCE user via API (seed only creates ADMIN + SALES)

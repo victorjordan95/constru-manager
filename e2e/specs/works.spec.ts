@@ -1,0 +1,81 @@
+import { test, expect } from '../fixtures/index';
+
+function yesterdayIso(): string {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+test.describe('Obras', () => {
+  test('acompanha etapas, progresso, prazo e observação no desktop', async ({ adminPage: page, acceptedQuote }) => {
+    await page.goto('/works');
+    await expect(page.getByRole('heading', { level: 1, name: 'Obras' })).toBeVisible();
+    const row = page.locator('.works-list__row', { hasText: acceptedQuote.clientName });
+    await expect(row).toContainText('0%');
+    await row.getByRole('button', { name: 'Abrir' }).click();
+
+    await expect(page).toHaveURL(/\/works\/[^/]+$/);
+    await expect(page.getByText(acceptedQuote.clientName)).toBeVisible();
+    await expect(page.getByText(/R\$\s*120,00/)).toBeVisible();
+
+    await page.getByRole('button', { name: '+ Adicionar etapa' }).click();
+    await page.getByLabel('Nome da etapa').fill('Vistoria inicial');
+    await page.getByLabel('Prazo da etapa').fill(yesterdayIso());
+    await page.getByRole('button', { name: 'Adicionar etapa' }).click();
+    await expect(page.getByText('Vistoria inicial')).toBeVisible();
+    await expect(page.locator('.works-stage__meta--overdue')).toContainText('Atrasada');
+
+    await page.getByRole('button', { name: 'Concluir etapa' }).click();
+    await expect(page.getByText('100% concluído')).toBeVisible();
+    await expect(page.getByText('Etapa concluída', { exact: true })).toBeVisible();
+
+    await page.getByRole('heading', { name: 'Detalhes da execução' }).locator('..').getByRole('button', { name: 'Editar', exact: true }).click();
+    await page.getByLabel('Endereço da obra').fill('Rua do Canteiro, 100');
+    await page.getByRole('button', { name: 'Salvar detalhes' }).click();
+    await expect(page.getByText('Rua do Canteiro, 100')).toBeVisible();
+
+    await page.getByRole('heading', { name: 'Detalhes da execução' }).locator('..').getByRole('button', { name: 'Editar', exact: true }).click();
+    await page.getByLabel('Endereço da obra').fill('');
+    await page.getByRole('button', { name: 'Salvar detalhes' }).click();
+    await expect(page.locator('.works-summary-grid__item', { hasText: 'Endereço' })).toContainText('Não definido');
+
+    await page.getByLabel('Nova observação').fill('Cliente confirmou a vistoria.');
+    await page.getByRole('button', { name: 'Registrar observação' }).click();
+    await expect(page.getByText('Cliente confirmou a vistoria.')).toBeVisible();
+  });
+
+  test('cria modelo e aplica etapas à obra', async ({ adminPage: page, acceptedQuote }) => {
+    await page.goto('/works/templates');
+    await page.getByLabel('Nome do modelo').fill('Reforma rápida E2E');
+    await page.getByLabel('Nome da etapa 1').fill('Proteção do ambiente');
+    await page.getByLabel('Dias da etapa 1').fill('2');
+    await page.getByRole('button', { name: 'Criar modelo' }).click();
+    await expect(page.getByText('Reforma rápida E2E')).toBeVisible();
+
+    await page.goto('/works');
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.getByLabel('Modelo de cronograma').selectOption({ label: 'Reforma rápida E2E · 1 etapas' });
+    await page.getByRole('button', { name: 'Aplicar modelo' }).click();
+    await expect(page.getByText('Proteção do ambiente')).toBeVisible();
+  });
+
+  test('mantém leitura utilizável e sem overflow em 390px', async ({ adminPage: page, acceptedQuote }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/works');
+    await expect(page.locator('.works-list__row', { hasText: acceptedQuote.clientName })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await expect(page.getByRole('heading', { name: 'Cronograma' })).toBeVisible();
+  });
+
+  test('permite consulta ao FINANCE e esconde mutações', async ({ financePage: page, acceptedQuote }) => {
+    await page.goto('/works');
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await expect(page.getByRole('heading', { name: 'Cronograma' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '+ Adicionar etapa' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Nova observação')).toHaveCount(0);
+  });
+});

@@ -28,6 +28,9 @@ import { UserFormPage } from '@/features/users/UserFormPage'
 import { OrganizationsPage } from '@/features/organizations/OrganizationsPage'
 import { OrganizationSettingsPage } from '@/features/organizations/OrganizationSettingsPage'
 import { ClausesManagementPage } from '@/features/clauses/ClausesManagementPage'
+import { WorksListPage } from '@/features/works/WorksListPage'
+import { WorkDetailPage } from '@/features/works/WorkDetailPage'
+import { WorksTemplatesPage } from '@/features/works/WorksTemplatesPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { SignupPage } from '@/pages/SignupPage'
 import { SubscriptionRequiredPage } from '@/pages/SubscriptionRequiredPage'
@@ -221,6 +224,27 @@ const quoteAddVersionRoute = createRoute({
   beforeLoad: () => requireRouteAccess('/quotes'),
 })
 
+const worksRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/works',
+  component: WorksListPage,
+  beforeLoad: () => requireRouteAccess('/works'),
+})
+
+const workDetailRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/works/$id',
+  component: WorkDetailPage,
+  beforeLoad: () => requireRouteAccess('/works'),
+})
+
+const workTemplatesRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/works/templates',
+  component: WorksTemplatesPage,
+  beforeLoad: () => requireRouteAccess('/works/templates'),
+})
+
 const expensesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/expenses',
@@ -321,6 +345,9 @@ const routeTree = rootRoute.addChildren([
     quoteCreateRoute,
     quoteDetailRoute,
     quoteAddVersionRoute,
+    worksRoute,
+    workDetailRoute,
+    workTemplatesRoute,
     expensesRoute,
     expenseCreateRoute,
     expenseEditRoute,
