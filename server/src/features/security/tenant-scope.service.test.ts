@@ -100,21 +100,27 @@ describe('tenant-scoped mutations', () => {
       .mockResolvedValueOnce({
         id: 'installment-1',
         amount: 500,
+        paidAmount: 0,
         status: 'PENDING',
-        sale: { quote: { client: { name: 'Client' } } },
+        sale: { id: 'sale-1', total: 500, paidAmount: 0, quote: { client: { name: 'Client' } } },
       } as never)
       .mockResolvedValueOnce({ id: 'installment-1', status: 'PAID' } as never);
-    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const create = jest.fn().mockResolvedValue({});
+    const update = jest.fn().mockResolvedValue({ id: 'installment-1', amount: 500, paidAmount: 500, dueDate: new Date(), paidAt: new Date() });
+    const create = jest.fn().mockResolvedValue({ id: 'payment-1', saleId: 'sale-1', installmentId: 'installment-1', amount: 500, paidAt: new Date(), method: null, note: null });
+    const saleUpdate = jest.fn().mockResolvedValue({ id: 'sale-1', total: 500, paidAmount: 500 });
     jest.spyOn(prisma, '$transaction').mockImplementation((async (callback: (tx: any) => Promise<unknown>) => callback({
-      installment: { updateMany },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'installment-1' }]),
+      installment: { findFirst: jest.fn().mockResolvedValue({ id: 'installment-1', amount: 500, paidAmount: 0, dueDate: new Date(), paidAt: null, sale: { id: 'sale-1', total: 500, paidAmount: 0, quote: { client: { name: 'Client' } } } }), update },
+      salePayment: { findUnique: jest.fn().mockResolvedValue(null), create },
       cashTransaction: { create },
+      sale: { update: saleUpdate },
+      auditEvent: { create: jest.fn().mockResolvedValue({}) },
     })) as never);
 
     await payInstallment('installment-1', 'org-1');
 
-    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ id: 'installment-1', sale: { quote: { organizationId: 'org-1' } } }),
+    expect(prisma.installment.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'installment-1', sale: { quote: { organizationId: 'org-1' } } },
     }));
   });
 
@@ -131,6 +137,7 @@ describe('tenant-scoped mutations', () => {
     jest.spyOn(prisma, '$transaction').mockImplementation((async (callback: (tx: any) => Promise<unknown>) => callback({
       expenseLog: { updateMany },
       cashTransaction: { create },
+      auditEvent: { create: jest.fn().mockResolvedValue({}) },
     })) as never);
 
     await payExpenseLog('log-1', 'org-1');

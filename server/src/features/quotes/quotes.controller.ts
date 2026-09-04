@@ -93,10 +93,10 @@ export async function handleDuplicateQuote(req: Request, res: Response, next: Ne
 
 export async function handleAcceptQuote(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { organizationId } = (req as AuthenticatedRequest).user
+    const { organizationId, userId } = (req as AuthenticatedRequest).user
     const parsed = acceptQuoteSchema.safeParse(req.body)
     if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
-    const result = await acceptQuote(req.params.id as string, organizationId!, parsed.data)
+    const result = await acceptQuote(req.params.id as string, organizationId!, parsed.data, userId)
     if ('error' in result) {
       const code = result.error
       const status = code === 'NOT_FOUND' ? 404 : 400

@@ -1,13 +1,40 @@
 import { Prisma, TransactionType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type {
+  AuditEventResponse,
+  AuditQuery,
   CashTransactionInput,
   CashTransactionQuery,
   CashTransactionResponse,
   DREResponse,
+  FinancePaymentResponse,
+  PaymentInput,
+  ReceivableResponse,
+  ReceivablesQuery,
+  SummaryQuery,
 } from './finance.types';
+import { lockInstallmentForUpdate, lockSaleForUpdate } from './finance-lock';
+import { recordAuditEvent } from '../../lib/audit';
 
 const MANUAL_TRANSACTION_ORIGIN = 'MANUAL';
+
+type PaymentError = 'NOT_FOUND' | 'ALREADY_PAID' | 'PAYMENT_TOO_LARGE' | 'IDEMPOTENCY_CONFLICT';
+type PaymentCommand = PaymentInput & { idempotencyKey?: string };
+
+type PaymentResult = {
+  replayed: boolean;
+  payment: FinancePaymentResponse;
+  sale: { id: string; total: number; paidAmount: number; remainingAmount: number };
+  installment?: {
+    id: string;
+    amount: number;
+    paidAmount: number;
+    remainingAmount: number;
+    dueDate: string;
+    status: 'PENDING' | 'PAID' | 'OVERDUE';
+    paidAt: string | null;
+  };
+} | { error: PaymentError };
 
 type CashTransactionResponseSource = {
   id: string;
@@ -29,10 +56,120 @@ function getUtcMonthRange(year: number, month: number): { start: Date; end: Date
   };
 }
 
+type FinanceMonth = {
+  month: number;
+  year: number;
+  start: Date;
+};
+
+function getMonthsInRange(start: Date, end: Date): FinanceMonth[] {
+  const months: FinanceMonth[] = [];
+  let cursor = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
+
+  while (cursor < end) {
+    const year = cursor.getUTCFullYear();
+    const month = cursor.getUTCMonth() + 1;
+    months.push({ month, year, start: cursor });
+    cursor = getUtcMonthRange(year, month).end;
+  }
+
+  return months;
+}
+
+function getExpenseLogReferenceDate(log: {
+  month: number;
+  year: number;
+  expense: { isRecurring: boolean; dueDay: number | null; dueDate: Date | null };
+}): Date | null {
+  if (log.expense.isRecurring && log.expense.dueDay !== null) {
+    return new Date(Date.UTC(log.year, log.month - 1, log.expense.dueDay));
+  }
+  return log.expense.dueDate;
+}
+
 function addUtcDays(date: Date, days: number): Date {
   const result = new Date(date);
   result.setUTCDate(result.getUTCDate() + days);
   return result;
+}
+
+export function getInstallmentStatus(
+  amount: number,
+  paidAmount: number,
+  dueDate: Date,
+  now = new Date(),
+): 'PENDING' | 'PAID' | 'OVERDUE' {
+  if (paidAmount >= amount) return 'PAID';
+  return dueDate < now ? 'OVERDUE' : 'PENDING';
+}
+
+function isSummaryStatusVisible(
+  status: 'PENDING' | 'PAID' | 'OVERDUE',
+  filter: SummaryQuery['status'],
+): boolean {
+  if (!filter || filter === 'ALL') return true;
+  if (filter === 'OPEN') return status !== 'PAID';
+  return status === filter;
+}
+
+function getRemainingAmount(amount: number, paidAmount: number): number {
+  return Math.max(amount - paidAmount, 0);
+}
+
+function toPaymentResponse(payment: {
+  id: string;
+  saleId: string;
+  installmentId: string | null;
+  amount: number;
+  paidAt: Date;
+  method: string | null;
+  note: string | null;
+}): FinancePaymentResponse {
+  return {
+    id: payment.id,
+    saleId: payment.saleId,
+    installmentId: payment.installmentId,
+    amount: payment.amount,
+    paidAt: payment.paidAt.toISOString(),
+    method: payment.method,
+    note: payment.note,
+  };
+}
+
+function toInstallmentPaymentView(installment: {
+  id: string;
+  amount: number;
+  paidAmount: number;
+  dueDate: Date;
+  paidAt: Date | null;
+}, now = new Date()) {
+  return {
+    id: installment.id,
+    amount: installment.amount,
+    paidAmount: installment.paidAmount,
+    remainingAmount: getRemainingAmount(installment.amount, installment.paidAmount),
+    dueDate: installment.dueDate.toISOString().slice(0, 10),
+    status: getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now),
+    paidAt: installment.paidAt?.toISOString() ?? null,
+  };
+}
+
+function toSalePaymentView(sale: { id: string; total: number; paidAmount: number }) {
+  return {
+    id: sale.id,
+    total: sale.total,
+    paidAmount: sale.paidAmount,
+    remainingAmount: getRemainingAmount(sale.total, sale.paidAmount),
+  };
+}
+
+function isSamePaymentRequest(
+  payment: { saleId: string; installmentId: string | null; amount: number },
+  saleId: string,
+  installmentId: string | null,
+  amount: number,
+): boolean {
+  return payment.saleId === saleId && payment.installmentId === installmentId && payment.amount === amount;
 }
 
 // ─── Pure helper ──────────────────────────────────────────────────────────────
@@ -70,36 +207,57 @@ export async function getOpeningBalance(organizationId: string): Promise<number>
   return settings?.openingBalance ?? 0;
 }
 
-export async function updateOpeningBalance(openingBalance: number, organizationId: string): Promise<number> {
-  const settings = await prisma.financeSettings.upsert({
-    where: { organizationId },
-    create: { organizationId, openingBalance },
-    update: { openingBalance },
+export async function updateOpeningBalance(
+  openingBalance: number,
+  organizationId: string,
+  actorUserId?: string | null,
+): Promise<number> {
+  return prisma.$transaction(async (tx) => {
+    const settings = await tx.financeSettings.upsert({
+      where: { organizationId },
+      create: { organizationId, openingBalance },
+      update: { openingBalance },
+    });
+    await recordAuditEvent(tx, {
+      organizationId,
+      actorUserId,
+      action: 'OPENING_BALANCE_UPDATED',
+      entityType: 'FinanceSettings',
+      entityId: settings.id,
+      metadata: { openingBalance },
+    });
+    return settings.openingBalance;
   });
-  return settings.openingBalance;
 }
 
 // ─── Summary ──────────────────────────────────────────────────────────────────
 
-export async function getFinanceSummary(month: number, year: number, organizationId: string) {
+export async function getFinanceSummary(
+  month: number,
+  year: number,
+  organizationId: string,
+  filters: Pick<SummaryQuery, 'from' | 'to' | 'clientId' | 'status'> = {},
+) {
   const { start: monthStart, end: monthEnd } = getUtcMonthRange(year, month);
+  const periodStart = filters.from ?? monthStart;
+  const periodEnd = filters.to ? addUtcDays(filters.to, 1) : monthEnd;
+  const expenseMonths = getMonthsInRange(periodStart, periodEnd);
 
   const activeExpenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
   for (const expense of activeExpenses) {
-    if (expense.endsAt && expense.endsAt < monthStart) {
-      await prisma.expense.update({ where: { id: expense.id, organizationId }, data: { isActive: false } });
-      continue;
+    for (const expenseMonth of expenseMonths) {
+      if (expense.endsAt && expense.endsAt < expenseMonth.start) continue;
+      if (!expense.isRecurring) {
+        if (!expense.dueDate) continue;
+        const d = expense.dueDate;
+        if (d.getUTCFullYear() !== expenseMonth.year || d.getUTCMonth() + 1 !== expenseMonth.month) continue;
+      }
+      await prisma.expenseLog.upsert({
+        where: { expenseId_month_year: { expenseId: expense.id, month: expenseMonth.month, year: expenseMonth.year } },
+        create: { expenseId: expense.id, month: expenseMonth.month, year: expenseMonth.year, status: 'PENDING' },
+        update: {},
+      });
     }
-    if (!expense.isRecurring) {
-      if (!expense.dueDate) continue;
-      const d = expense.dueDate;
-      if (d.getUTCFullYear() !== year || d.getUTCMonth() + 1 !== month) continue;
-    }
-    await prisma.expenseLog.upsert({
-      where: { expenseId_month_year: { expenseId: expense.id, month, year } },
-      create: { expenseId: expense.id, month, year, status: 'PENDING' },
-      update: {},
-    });
   }
 
   const openingBalance = await getOpeningBalance(organizationId);
@@ -112,32 +270,99 @@ export async function getFinanceSummary(month: number, year: number, organizatio
   const balance = computeBalance(openingBalance, allTransactions);
 
   const installments = await prisma.installment.findMany({
-    where: { dueDate: { gte: monthStart, lt: monthEnd }, sale: { quote: { organizationId } } },
+    where: {
+      dueDate: { gte: periodStart, lt: periodEnd },
+      sale: { quote: { organizationId, ...(filters.clientId ? { clientId: filters.clientId } : {}) } },
+    },
     include: {
       sale: { include: { quote: { include: { client: { select: { name: true } } } } } },
     },
     orderBy: { dueDate: 'asc' },
   });
 
-  const expenseLogs = await prisma.expenseLog.findMany({
-    where: { month, year, expense: { organizationId, isActive: true } },
-    include: { expense: { select: { name: true, category: true, dueDay: true, dueDate: true, isRecurring: true, amount: true } } },
-    orderBy: [{ expense: { dueDay: { sort: 'asc', nulls: 'last' } } }],
+  const expenseLogs = expenseMonths.length === 0
+    ? []
+    : await prisma.expenseLog.findMany({
+      where: {
+        expense: { organizationId, isActive: true },
+        OR: expenseMonths.map((expenseMonth) => ({ month: expenseMonth.month, year: expenseMonth.year })),
+      },
+      include: { expense: { select: { name: true, category: true, dueDay: true, dueDate: true, isRecurring: true, amount: true } } },
+      orderBy: [{ year: 'asc' }, { month: 'asc' }, { expense: { dueDay: { sort: 'asc', nulls: 'last' } } }],
+    });
+
+  const visibleExpenseLogs = expenseLogs.filter((log) => {
+    if (!filters.from && !filters.to) return true;
+    const referenceDate = getExpenseLogReferenceDate(log);
+    return referenceDate !== null && referenceDate >= periodStart && referenceDate < periodEnd;
   });
 
-  const incoming = installments.filter((i) => i.status !== 'PAID').reduce((s, i) => s + i.amount, 0);
-  const outgoing = expenseLogs.filter((l) => l.status === 'PENDING').reduce((s, l) => s + l.expense.amount, 0);
+  const now = new Date();
+  const visibleInstallments = installments.filter((installment) => {
+    const status = getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now);
+    return isSummaryStatusVisible(status, filters.status);
+  });
+  const incoming = visibleInstallments.reduce((s, i) => s + getRemainingAmount(i.amount, i.paidAmount), 0);
+  const outgoing = visibleExpenseLogs.filter((l) => l.status === 'PENDING').reduce((s, l) => s + l.expense.amount, 0);
 
   const monthTransactions = await prisma.cashTransaction.findMany({
     where: {
       organizationId,
-      date: { gte: monthStart, lt: monthEnd },
+      date: { gte: periodStart, lt: periodEnd },
     },
     select: { type: true, amount: true },
   });
   const paidIncome = monthTransactions.filter((t) => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
   const paidExpense = monthTransactions.filter((t) => t.type === 'EXPENSE').reduce((s, t) => s + t.amount, 0);
   const netProfit = paidIncome - paidExpense;
+
+  const [salesForMetrics, allInstallments, paymentsThisMonth] = await Promise.all([
+    prisma.sale.findMany({
+      where: { quote: { organizationId, ...(filters.clientId ? { clientId: filters.clientId } : {}) } },
+      select: {
+        id: true,
+        total: true,
+        paidAmount: true,
+        createdAt: true,
+        installments: { select: { amount: true, paidAmount: true, dueDate: true } },
+      },
+    }),
+    prisma.installment.findMany({
+      where: { sale: { quote: { organizationId, ...(filters.clientId ? { clientId: filters.clientId } : {}) } } },
+      select: { saleId: true, amount: true, paidAmount: true, dueDate: true },
+    }),
+    prisma.salePayment.findMany({
+      where: { organizationId, paidAt: { gte: periodStart, lt: periodEnd } },
+      select: { saleId: true, amount: true },
+    }),
+  ]);
+  const salesInScope = salesForMetrics.filter((sale) => {
+    if (!filters.from && !filters.to) return true;
+    return sale.createdAt >= periodStart && sale.createdAt < periodEnd;
+  });
+  const filteredSales = salesInScope.filter((sale) => {
+    if (!filters.status || filters.status === 'ALL') return true;
+    if (filters.status === 'PAID') return sale.paidAmount >= sale.total;
+    if (filters.status === 'OPEN') return sale.paidAmount < sale.total;
+    return sale.installments.some((installment) => getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now) === 'OVERDUE');
+  });
+  const filteredSaleIds = new Set(filteredSales.map((sale) => sale.id));
+  const receivable = filteredSales.reduce((sum, sale) => sum + getRemainingAmount(sale.total, sale.paidAmount), 0);
+  const sold = filteredSales
+    .filter((sale) => sale.createdAt >= periodStart && sale.createdAt < periodEnd)
+    .reduce((sum, sale) => sum + sale.total, 0);
+  const overdue = allInstallments
+    .filter((installment) => {
+      const status = getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now);
+      const inExplicitPeriod = !filters.from && !filters.to
+        ? true
+        : installment.dueDate >= periodStart && installment.dueDate < periodEnd;
+      return filteredSaleIds.has(installment.saleId) && inExplicitPeriod && status === 'OVERDUE';
+    })
+    .reduce((sum, installment) => sum + getRemainingAmount(installment.amount, installment.paidAmount), 0);
+  const paidThisMonth = paymentsThisMonth
+    .filter((payment) => filteredSaleIds.has(payment.saleId))
+    .reduce((sum, payment) => sum + payment.amount, 0);
 
   return {
     balance,
@@ -146,15 +371,29 @@ export async function getFinanceSummary(month: number, year: number, organizatio
     year,
     projected: { incoming, outgoing },
     realized: { netProfit },
-    installments: installments.map((i) => ({
+    metrics: {
+      sold,
+      received: paidThisMonth,
+      toReceive: receivable,
+      overdue,
+      expensesProjected: outgoing,
+      expensesRealized: paidExpense,
+      estimatedProfit: sold - outgoing,
+      // Kept as aliases for consumers already using the first Fase 3 draft.
+      receivable,
+      paidThisMonth,
+    },
+    installments: visibleInstallments.map((i) => ({
       id: i.id,
       dueDate: i.dueDate.toISOString().slice(0, 10),
       amount: i.amount,
-      status: i.status,
+      paidAmount: i.paidAmount,
+      remainingAmount: getRemainingAmount(i.amount, i.paidAmount),
+      status: getInstallmentStatus(i.amount, i.paidAmount, i.dueDate, now),
       clientName: i.sale.quote.client.name,
       quoteId: i.sale.quote.id,
     })),
-    expenseLogs: expenseLogs.map((l) => ({
+    expenseLogs: visibleExpenseLogs.map((l) => ({
       id: l.id,
       expenseName: l.expense.name,
       category: l.expense.category,
@@ -169,44 +408,423 @@ export async function getFinanceSummary(month: number, year: number, organizatio
 
 // ─── Pay installment ──────────────────────────────────────────────────────────
 
-export async function payInstallment(id: string, organizationId: string) {
+function buildInstallmentPaymentResult(
+  payment: {
+    id: string;
+    saleId: string;
+    installmentId: string | null;
+    amount: number;
+    paidAt: Date;
+    method: string | null;
+    note: string | null;
+  },
+  sale: { id: string; total: number; paidAmount: number },
+  installment: {
+    id: string;
+    amount: number;
+    paidAmount: number;
+    dueDate: Date;
+    paidAt: Date | null;
+  },
+  replayed: boolean,
+): PaymentResult {
+  return {
+    replayed,
+    payment: toPaymentResponse(payment),
+    sale: toSalePaymentView(sale),
+    installment: toInstallmentPaymentView(installment),
+  };
+}
+
+function buildSalePaymentResult(
+  payment: {
+    id: string;
+    saleId: string;
+    installmentId: string | null;
+    amount: number;
+    paidAt: Date;
+    method: string | null;
+    note: string | null;
+  },
+  sale: { id: string; total: number; paidAmount: number },
+  replayed: boolean,
+): PaymentResult {
+  return {
+    replayed,
+    payment: toPaymentResponse(payment),
+    sale: toSalePaymentView(sale),
+  };
+}
+
+type PaymentOptions = {
+  legacyInstallmentLink?: boolean;
+};
+
+async function resolveInstallmentPaymentReplay(
+  payment: {
+    id: string;
+    saleId: string;
+    installmentId: string | null;
+    amount: number;
+    paidAt: Date;
+    method: string | null;
+    note: string | null;
+  },
+  installmentId: string,
+  organizationId: string,
+  input: PaymentCommand,
+): Promise<PaymentResult> {
+  const installment = await prisma.installment.findFirst({
+    where: { id: installmentId, sale: { quote: { organizationId } } },
+    include: { sale: { select: { id: true, total: true, paidAmount: true } } },
+  });
+  if (!installment) return { error: 'NOT_FOUND' };
+  if (!isSamePaymentRequest(payment, installment.saleId, installmentId, input.amount)) {
+    return { error: 'IDEMPOTENCY_CONFLICT' };
+  }
+  return buildInstallmentPaymentResult(payment, installment.sale, installment, true);
+}
+
+export async function recordInstallmentPayment(
+  id: string,
+  organizationId: string,
+  input: PaymentCommand,
+  actorUserId?: string | null,
+  options: PaymentOptions = {},
+): Promise<PaymentResult> {
+  const idempotencyKey = input.idempotencyKey;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const target = await tx.installment.findFirst({
+        where: { id, sale: { quote: { organizationId } } },
+        select: { id: true, saleId: true },
+      });
+      if (!target) return { error: 'NOT_FOUND' as const };
+
+      // Every payment path serializes on the sale row. This prevents a
+      // sale-level payment and a different installment payment from both
+      // spending the same remaining balance concurrently.
+      if (!(await lockSaleForUpdate(tx, target.saleId, organizationId))) return { error: 'NOT_FOUND' as const };
+      if (!(await lockInstallmentForUpdate(tx, id, organizationId))) return { error: 'NOT_FOUND' as const };
+      const installment = await tx.installment.findFirst({
+        where: { id, sale: { quote: { organizationId } } },
+        include: {
+          sale: { include: { quote: { include: { client: { select: { name: true } } } } } },
+        },
+      });
+      if (!installment) return { error: 'NOT_FOUND' as const };
+
+      const existing = idempotencyKey
+        ? await tx.salePayment.findUnique({
+            where: { organizationId_idempotencyKey: { organizationId, idempotencyKey } },
+            select: { id: true, saleId: true, installmentId: true, amount: true, paidAt: true, method: true, note: true },
+          })
+        : null;
+      if (existing) {
+        if (!isSamePaymentRequest(existing, installment.sale.id, id, input.amount)) return { error: 'IDEMPOTENCY_CONFLICT' as const };
+        return buildInstallmentPaymentResult(existing, installment.sale, installment, true);
+      }
+
+      const remainingAmount = getRemainingAmount(installment.amount, installment.paidAmount);
+      if (remainingAmount === 0) return { error: 'ALREADY_PAID' as const };
+      if (input.amount > remainingAmount || input.amount > getRemainingAmount(installment.sale.total, installment.sale.paidAmount)) {
+        return { error: 'PAYMENT_TOO_LARGE' as const };
+      }
+
+      const paidAt = input.paidAt ?? new Date();
+      const payment = await tx.salePayment.create({
+        data: {
+          organizationId,
+          saleId: installment.sale.id,
+          installmentId: id,
+          amount: input.amount,
+          paidAt,
+          method: input.method ?? null,
+          note: input.note ?? null,
+          idempotencyKey: idempotencyKey ?? null,
+          createdById: actorUserId ?? null,
+        },
+        select: { id: true, saleId: true, installmentId: true, amount: true, paidAt: true, method: true, note: true },
+      });
+      await tx.cashTransaction.create({
+        data: {
+          organizationId,
+          type: 'INCOME',
+          amount: input.amount,
+          date: paidAt,
+          origin: options.legacyInstallmentLink ? 'INSTALLMENT' : 'SALE_PAYMENT',
+          description: installment.sale.quote.client.name,
+          ...(options.legacyInstallmentLink ? { installmentId: id } : {}),
+          salePaymentId: payment.id,
+        },
+      });
+
+      const updatedInstallment = await tx.installment.update({
+        where: { id },
+        data: {
+          paidAmount: { increment: input.amount },
+          status: getInstallmentStatus(installment.amount, installment.paidAmount + input.amount, installment.dueDate, paidAt),
+          paidAt: installment.paidAmount + input.amount >= installment.amount ? paidAt : null,
+        },
+      });
+      const updatedSale = await tx.sale.update({
+        where: { id: installment.sale.id },
+        data: { paidAmount: { increment: input.amount } },
+      });
+      await recordAuditEvent(tx, {
+        organizationId,
+        actorUserId,
+        action: 'SALE_PAYMENT_RECORDED',
+        entityType: 'SalePayment',
+        entityId: payment.id,
+        metadata: { saleId: installment.sale.id, installmentId: id, amount: input.amount },
+      });
+      return buildInstallmentPaymentResult(payment, updatedSale, updatedInstallment, false);
+    });
+  } catch (error) {
+    if (idempotencyKey && error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const existing = await prisma.salePayment.findUnique({
+        where: { organizationId_idempotencyKey: { organizationId, idempotencyKey } },
+        select: { id: true, saleId: true, installmentId: true, amount: true, paidAt: true, method: true, note: true },
+      });
+      if (existing) return resolveInstallmentPaymentReplay(existing, id, organizationId, input);
+    }
+    throw error;
+  }
+}
+
+export async function recordSalePayment(
+  saleId: string,
+  organizationId: string,
+  input: PaymentCommand,
+  actorUserId?: string | null,
+): Promise<PaymentResult> {
+  const idempotencyKey = input.idempotencyKey;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      if (!(await lockSaleForUpdate(tx, saleId, organizationId))) return { error: 'NOT_FOUND' as const };
+      const sale = await tx.sale.findFirst({
+        where: { id: saleId, quote: { organizationId } },
+        include: {
+          quote: { include: { client: { select: { name: true } } } },
+          payments: { select: { amount: true, installmentId: true } },
+        },
+      });
+      if (!sale) return { error: 'NOT_FOUND' as const };
+
+      const existing = idempotencyKey
+        ? await tx.salePayment.findUnique({
+            where: { organizationId_idempotencyKey: { organizationId, idempotencyKey } },
+            select: { id: true, saleId: true, installmentId: true, amount: true, paidAt: true, method: true, note: true },
+          })
+        : null;
+      if (existing) {
+        if (!isSamePaymentRequest(existing, saleId, null, input.amount)) return { error: 'IDEMPOTENCY_CONFLICT' as const };
+        return buildSalePaymentResult(existing, sale, true);
+      }
+
+      const saleLevelAmount = sale.paymentType === 'INSTALLMENTS' ? sale.downPayment : sale.total;
+      const saleLevelPaid = sale.payments
+        .filter((payment) => payment.installmentId === null)
+        .reduce((sum, payment) => sum + payment.amount, 0);
+      const remainingAmount = getRemainingAmount(saleLevelAmount, saleLevelPaid);
+      if (remainingAmount === 0) return { error: 'ALREADY_PAID' as const };
+      if (input.amount > remainingAmount) return { error: 'PAYMENT_TOO_LARGE' as const };
+
+      const paidAt = input.paidAt ?? new Date();
+      const payment = await tx.salePayment.create({
+        data: {
+          organizationId,
+          saleId,
+          amount: input.amount,
+          paidAt,
+          method: input.method ?? null,
+          note: input.note ?? null,
+          idempotencyKey: idempotencyKey ?? null,
+          createdById: actorUserId ?? null,
+        },
+        select: { id: true, saleId: true, installmentId: true, amount: true, paidAt: true, method: true, note: true },
+      });
+      await tx.cashTransaction.create({
+        data: {
+          organizationId,
+          type: 'INCOME',
+          amount: input.amount,
+          date: paidAt,
+          origin: 'SALE_PAYMENT',
+          description: sale.quote.client.name,
+          salePaymentId: payment.id,
+        },
+      });
+      const updatedSale = await tx.sale.update({
+        where: { id: saleId },
+        data: { paidAmount: { increment: input.amount } },
+      });
+      await recordAuditEvent(tx, {
+        organizationId,
+        actorUserId,
+        action: 'SALE_PAYMENT_RECORDED',
+        entityType: 'SalePayment',
+        entityId: payment.id,
+        metadata: { saleId, amount: input.amount },
+      });
+      return buildSalePaymentResult(payment, updatedSale, false);
+    });
+  } catch (error) {
+    if (idempotencyKey && error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const existing = await prisma.salePayment.findUnique({
+        where: { organizationId_idempotencyKey: { organizationId, idempotencyKey } },
+        select: { id: true, saleId: true, installmentId: true, amount: true, paidAt: true, method: true, note: true },
+      });
+      if (existing) {
+        if (!isSamePaymentRequest(existing, saleId, null, input.amount)) return { error: 'IDEMPOTENCY_CONFLICT' };
+        const sale = await prisma.sale.findFirst({ where: { id: saleId, quote: { organizationId } } });
+        if (!sale) return { error: 'NOT_FOUND' };
+        return buildSalePaymentResult(existing, sale, true);
+      }
+    }
+    throw error;
+  }
+}
+
+export async function payInstallment(id: string, organizationId: string, actorUserId?: string | null) {
   const installment = await prisma.installment.findFirst({
     where: { id, sale: { quote: { organizationId } } },
-    include: {
-      sale: { include: { quote: { include: { client: { select: { name: true } } } } } },
-    },
   });
   if (!installment) return { error: 'NOT_FOUND' as const };
-  if (installment.status === 'PAID') return { error: 'ALREADY_PAID' as const };
+  const remainingAmount = getRemainingAmount(installment.amount, installment.paidAmount);
+  if (remainingAmount === 0) return { error: 'ALREADY_PAID' as const };
 
-  const now = new Date();
-  const succeeded = await prisma.$transaction(async (tx) => {
-    const updated = await tx.installment.updateMany({
-      where: { id, sale: { quote: { organizationId } }, status: 'PENDING' },
-      data: { status: 'PAID', paidAt: now },
-    });
-    if (updated.count !== 1) return false;
+  const result = await recordInstallmentPayment(
+    id,
+    organizationId,
+    { amount: remainingAmount, idempotencyKey: `legacy-installment:${id}` },
+    actorUserId,
+    { legacyInstallmentLink: true },
+  );
+  if ('error' in result) return result;
+  if (result.replayed) return { error: 'ALREADY_PAID' as const };
 
-    await tx.cashTransaction.create({
-      data: {
-        organizationId,
-        type: 'INCOME',
-        amount: installment.amount,
-        date: now,
-        origin: 'INSTALLMENT',
-        description: installment.sale.quote.client.name,
-        installmentId: id,
-      },
-    });
-    return true;
-  });
-  if (!succeeded) return { error: 'NOT_FOUND' as const };
-
-  const updated = await prisma.installment.findFirst({
-    where: { id, sale: { quote: { organizationId } } },
-  });
+  const updated = await prisma.installment.findFirst({ where: { id, sale: { quote: { organizationId } } } });
   if (!updated) return { error: 'NOT_FOUND' as const };
   return { installment: updated };
+}
+
+export async function getReceivables(
+  organizationId: string,
+  query: ReceivablesQuery = { status: 'OPEN', limit: 100 },
+): Promise<ReceivableResponse[]> {
+  const sales = await prisma.sale.findMany({
+    where: {
+      quote: {
+        organizationId,
+        ...(query.clientId ? { clientId: query.clientId } : {}),
+        ...(query.clientName ? { client: { name: { contains: query.clientName, mode: 'insensitive' } } } : {}),
+      },
+    },
+    include: {
+      quote: { select: { id: true, clientId: true, client: { select: { name: true } } } },
+      installments: { orderBy: { dueDate: 'asc' } },
+      payments: { select: { amount: true, installmentId: true } },
+    },
+    orderBy: { createdAt: 'asc' },
+  });
+  const now = new Date();
+  const rows: Array<{ data: ReceivableResponse; referenceDate: Date }> = [];
+
+  for (const sale of sales) {
+    const saleLevelPaid = sale.payments
+      .filter((payment) => payment.installmentId === null)
+      .reduce((sum, payment) => sum + payment.amount, 0);
+    const saleLevelAmount = sale.installments.length > 0 ? sale.downPayment : sale.total;
+    if (saleLevelAmount > 0) {
+      const paidAmount = sale.installments.length > 0 ? saleLevelPaid : sale.paidAmount;
+      const remainingAmount = getRemainingAmount(saleLevelAmount, paidAmount);
+      const status = remainingAmount === 0 ? 'PAID' : 'PENDING';
+      rows.push({
+        referenceDate: sale.createdAt,
+        data: {
+          id: sale.id,
+          kind: 'SALE',
+          saleId: sale.id,
+          quoteId: sale.quote.id,
+          clientId: sale.quote.clientId,
+          clientName: sale.quote.client.name,
+          amount: saleLevelAmount,
+          paidAmount,
+          remainingAmount,
+          dueDate: null,
+          status,
+        },
+      });
+    }
+
+    for (const installment of sale.installments) {
+      rows.push({
+        referenceDate: installment.dueDate,
+        data: {
+          id: installment.id,
+          kind: 'INSTALLMENT',
+          saleId: sale.id,
+          quoteId: sale.quote.id,
+          clientId: sale.quote.clientId,
+          clientName: sale.quote.client.name,
+          amount: installment.amount,
+          paidAmount: installment.paidAmount,
+          remainingAmount: getRemainingAmount(installment.amount, installment.paidAmount),
+          dueDate: installment.dueDate.toISOString().slice(0, 10),
+          status: getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now),
+        },
+      });
+    }
+  }
+
+  const filtered = rows.filter((row) => {
+    if (query.status === 'OPEN' && row.data.status === 'PAID') return false;
+    if (query.status !== 'ALL' && query.status !== 'OPEN' && row.data.status !== query.status) return false;
+    if (query.from && row.referenceDate < query.from) return false;
+    if (query.to && row.referenceDate >= addUtcDays(query.to, 1)) return false;
+    return true;
+  });
+  filtered.sort((left, right) => {
+    if (!left.data.dueDate && !right.data.dueDate) return left.data.clientName.localeCompare(right.data.clientName);
+    if (!left.data.dueDate) return 1;
+    if (!right.data.dueDate) return -1;
+    return left.data.dueDate.localeCompare(right.data.dueDate);
+  });
+  return filtered.slice(0, query.limit).map((row) => row.data);
+}
+
+export async function listAuditEvents(
+  organizationId: string,
+  query: AuditQuery = { limit: 100 },
+): Promise<AuditEventResponse[]> {
+  const dateFilter = query.from || query.to
+    ? {
+        ...(query.from ? { gte: query.from } : {}),
+        ...(query.to ? { lt: addUtcDays(query.to, 1) } : {}),
+      }
+    : undefined;
+  const events = await prisma.auditEvent.findMany({
+    where: {
+      organizationId,
+      ...(query.action ? { action: query.action } : {}),
+      ...(query.entityType ? { entityType: query.entityType } : {}),
+      ...(dateFilter ? { createdAt: dateFilter } : {}),
+    },
+    orderBy: { createdAt: 'desc' },
+    take: query.limit,
+    select: { id: true, action: true, entityType: true, entityId: true, metadata: true, actorUserId: true, createdAt: true },
+  });
+  return events.map((event) => ({
+    id: event.id,
+    action: event.action,
+    entityType: event.entityType,
+    entityId: event.entityId,
+    metadata: event.metadata,
+    actorUserId: event.actorUserId,
+    createdAt: event.createdAt.toISOString(),
+  }));
 }
 
 // ─── Cashflow ─────────────────────────────────────────────────────────────────
@@ -244,7 +862,6 @@ export async function getOverdueInstallments(organizationId: string) {
 
   const installments = await prisma.installment.findMany({
     where: {
-      status: 'PENDING',
       dueDate: { lt: now },
       sale: { quote: { organizationId } },
     },
@@ -254,13 +871,15 @@ export async function getOverdueInstallments(organizationId: string) {
     orderBy: { dueDate: 'asc' },
   });
 
-  return installments.map((inst) => ({
+  return installments
+    .filter((inst) => getInstallmentStatus(inst.amount, inst.paidAmount, inst.dueDate, now) === 'OVERDUE')
+    .map((inst) => ({
     id: inst.id,
     clientName: inst.sale.quote.client.name,
-    amount: inst.amount,
+    amount: getRemainingAmount(inst.amount, inst.paidAmount),
     dueDate: inst.dueDate.toISOString().slice(0, 10),
     daysOverdue: Math.floor((now.getTime() - inst.dueDate.getTime()) / (1000 * 60 * 60 * 24)),
-  }));
+    }));
 }
 
 // ─── Upcoming installments ────────────────────────────────────────────────────
@@ -271,7 +890,6 @@ export async function getUpcomingInstallments(organizationId: string) {
 
   const installments = await prisma.installment.findMany({
     where: {
-      status: 'PENDING',
       dueDate: { gte: now, lte: in15Days },
       sale: { quote: { organizationId } },
     },
@@ -281,18 +899,20 @@ export async function getUpcomingInstallments(organizationId: string) {
     orderBy: { dueDate: 'asc' },
   });
 
-  return installments.map((inst) => ({
+  return installments
+    .filter((inst) => getInstallmentStatus(inst.amount, inst.paidAmount, inst.dueDate, now) === 'PENDING')
+    .map((inst) => ({
     id: inst.id,
     clientName: inst.sale.quote.client.name,
-    amount: inst.amount,
+    amount: getRemainingAmount(inst.amount, inst.paidAmount),
     dueDate: inst.dueDate.toISOString().slice(0, 10),
     daysUntilDue: Math.ceil((inst.dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)),
-  }));
+    }));
 }
 
 // ─── Pay expense log ──────────────────────────────────────────────────────────
 
-export async function payExpenseLog(id: string, organizationId: string) {
+export async function payExpenseLog(id: string, organizationId: string, actorUserId?: string | null) {
   const log = await prisma.expenseLog.findFirst({
     where: { id, expense: { organizationId } },
     include: { expense: { select: { name: true, amount: true, category: true } } },
@@ -319,6 +939,14 @@ export async function payExpenseLog(id: string, organizationId: string) {
         category: log.expense.category ?? null,
         expenseLogId: id,
       },
+    });
+    await recordAuditEvent(tx, {
+      organizationId,
+      actorUserId,
+      action: 'EXPENSE_LOG_PAID',
+      entityType: 'ExpenseLog',
+      entityId: id,
+      metadata: { amount: log.expense.amount, expenseId: log.expenseId },
     });
     return true;
   });
@@ -371,27 +999,39 @@ export async function listCashTransactions(
 export async function createManualCashTransaction(
   input: CashTransactionInput,
   organizationId: string,
+  actorUserId?: string | null,
 ): Promise<CashTransactionResponse> {
-  const transaction = await prisma.cashTransaction.create({
-    data: {
+  const transaction = await prisma.$transaction(async (tx) => {
+    const created = await tx.cashTransaction.create({
+      data: {
+        organizationId,
+        type: input.type,
+        amount: input.amount,
+        date: input.date,
+        origin: MANUAL_TRANSACTION_ORIGIN,
+        description: input.description,
+        category: input.category?.trim() || null,
+      },
+      select: {
+        id: true,
+        type: true,
+        amount: true,
+        date: true,
+        origin: true,
+        description: true,
+        category: true,
+        createdAt: true,
+      },
+    });
+    await recordAuditEvent(tx, {
       organizationId,
-      type: input.type,
-      amount: input.amount,
-      date: input.date,
-      origin: MANUAL_TRANSACTION_ORIGIN,
-      description: input.description,
-      category: input.category?.trim() || null,
-    },
-    select: {
-      id: true,
-      type: true,
-      amount: true,
-      date: true,
-      origin: true,
-      description: true,
-      category: true,
-      createdAt: true,
-    },
+      actorUserId,
+      action: 'MANUAL_CASH_CREATED',
+      entityType: 'CashTransaction',
+      entityId: created.id,
+      metadata: { type: input.type, amount: input.amount },
+    });
+    return created;
   });
 
   return toCashTransactionResponse(transaction);
@@ -401,6 +1041,7 @@ export async function updateManualCashTransaction(
   id: string,
   input: CashTransactionInput,
   organizationId: string,
+  actorUserId?: string | null,
 ): Promise<CashTransactionMutationResult<CashTransactionResponse>> {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.cashTransaction.findFirst({
@@ -437,6 +1078,15 @@ export async function updateManualCashTransaction(
     });
     if (!transaction) return { error: 'NOT_FOUND' };
 
+    await recordAuditEvent(tx, {
+      organizationId,
+      actorUserId,
+      action: 'MANUAL_CASH_UPDATED',
+      entityType: 'CashTransaction',
+      entityId: id,
+      metadata: { type: input.type, amount: input.amount },
+    });
+
     return toCashTransactionResponse(transaction);
   });
 }
@@ -444,6 +1094,7 @@ export async function updateManualCashTransaction(
 export async function deleteManualCashTransaction(
   id: string,
   organizationId: string,
+  actorUserId?: string | null,
 ): Promise<CashTransactionMutationResult<{ success: true }>> {
   return prisma.$transaction(async (tx) => {
     const existing = await tx.cashTransaction.findFirst({
@@ -457,6 +1108,14 @@ export async function deleteManualCashTransaction(
       where: { id, organizationId, origin: MANUAL_TRANSACTION_ORIGIN },
     });
     if (result.count !== 1) return { error: 'NOT_FOUND' };
+
+    await recordAuditEvent(tx, {
+      organizationId,
+      actorUserId,
+      action: 'MANUAL_CASH_DELETED',
+      entityType: 'CashTransaction',
+      entityId: id,
+    });
 
     return { success: true };
   });
@@ -487,8 +1146,8 @@ export async function getDRE(month: number, year: number, organizationId: string
 
   const [installments, expenseLogs, incomeTransactions, expenseTransactions] = await Promise.all([
     prisma.installment.findMany({
-      where: { dueDate: { gte: monthStart, lt: monthEnd }, status: { not: 'PAID' }, sale: { quote: { organizationId } } },
-      select: { amount: true },
+      where: { dueDate: { gte: monthStart, lt: monthEnd }, sale: { quote: { organizationId } } },
+      select: { amount: true, paidAmount: true, dueDate: true },
     }),
     prisma.expenseLog.findMany({
       where: { month, year, status: 'PENDING', expense: { organizationId, isActive: true } },
@@ -514,7 +1173,7 @@ export async function getDRE(month: number, year: number, organizationId: string
     }),
   ]);
 
-  const receitaPrevista  = installments.reduce((s, i) => s + i.amount, 0);
+  const receitaPrevista  = installments.reduce((s, i) => s + getRemainingAmount(i.amount, i.paidAmount), 0);
   const despesaPrevista  = expenseLogs.reduce((s, l) => s + l.expense.amount, 0);
   const receitaRealizada = incomeTransactions.reduce((s, t) => s + t.amount, 0);
   const despesaRealizada = expenseTransactions.reduce((s, t) => s + t.amount, 0);

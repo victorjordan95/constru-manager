@@ -5,6 +5,10 @@ import {
   handleGetBalance,
   handleUpdateBalance,
   handleGetSummary,
+  handleGetReceivables,
+  handleListAuditEvents,
+  handleRecordInstallmentPayment,
+  handleRecordSalePayment,
   handlePayInstallment,
   handlePayExpenseLog,
   handleGetCashflow,
@@ -24,6 +28,8 @@ financeRouter.use(authenticate, authorize('ADMIN', 'FINANCE'));
 financeRouter.get('/balance', handleGetBalance);
 financeRouter.put('/balance', handleUpdateBalance);
 financeRouter.get('/summary', handleGetSummary);
+financeRouter.get('/receivables', handleGetReceivables);
+financeRouter.get('/audit', handleListAuditEvents);
 financeRouter.get('/cashflow', handleGetCashflow);
 financeRouter.get('/overdue', handleGetOverdue);
 financeRouter.get('/upcoming', handleGetUpcoming);
@@ -33,4 +39,6 @@ financeRouter.post('/transactions', handleCreateTransaction);
 financeRouter.put('/transactions/:id', handleUpdateTransaction);
 financeRouter.delete('/transactions/:id', handleDeleteTransaction);
 financeRouter.patch('/installments/:id/pay', handlePayInstallment);
+financeRouter.post('/installments/:id/payments', handleRecordInstallmentPayment);
+financeRouter.post('/sales/:id/payments', handleRecordSalePayment);
 financeRouter.patch('/expense-logs/:id/pay', handlePayExpenseLog);

@@ -16,6 +16,7 @@ import {
   serializePublicSnapshot,
 } from '../public/public.service'
 import { lockQuoteForUpdate } from '../../lib/quote-lock'
+import { recordAuditEvent } from '../../lib/audit'
 
 export type StockWarning = {
   productId: string
@@ -746,7 +747,7 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
   return true
 }
 
-export async function acceptQuote(id: string, organizationId: string, data: AcceptQuoteInput) {
+export async function acceptQuote(id: string, organizationId: string, data: AcceptQuoteInput, actorUserId?: string | null) {
   const result = await prisma.$transaction(async (tx) => {
     if (!(await lockQuoteForUpdate(tx, id))) return { error: 'NOT_FOUND' as const }
 
@@ -818,7 +819,7 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
       }
     }
 
-    await tx.sale.create({
+    const sale = await tx.sale.create({
       data: {
         quoteId: id,
         paymentType: data.paymentType,
@@ -835,6 +836,14 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
             }
           : {}),
       },
+    })
+    await recordAuditEvent(tx, {
+      organizationId,
+      actorUserId,
+      action: 'SALE_CREATED',
+      entityType: 'Sale',
+      entityId: sale.id,
+      metadata: { quoteId: id, paymentType: data.paymentType, total },
     })
     await tx.quote.update({ where: { id, organizationId }, data: { status: 'ACCEPTED' } })
 

@@ -63,42 +63,46 @@ enum ExpenseLogStatus {
 // ─── Models ──────────────────────────────────────────────────────────────────
 
 model Organization {
-  id              String           @id @default(cuid())
-  name            String
-  isActive        Boolean          @default(true)
-  logoUrl         String?
-  address         String?
-  email           String?
-  phone           String?
-  nextQuoteNumber      Int              @default(400)
-  stripeCustomerId     String?          @unique
-  stripeSubscriptionId String?          @unique
+  id                   String            @id @default(cuid())
+  name                 String
+  isActive             Boolean           @default(true)
+  logoUrl              String?
+  address              String?
+  email                String?
+  phone                String?
+  nextQuoteNumber      Int               @default(400)
+  stripeCustomerId     String?           @unique
+  stripeSubscriptionId String?           @unique
   subscriptionStatus   String?
-  createdAt            DateTime         @default(now())
-  users           User[]
-  clients         Client[]
-  products        Product[]
-  kits            Kit[]
-  quotes          Quote[]
-  expenses        Expense[]
-  cashTransactions CashTransaction[]
-  financeSettings FinanceSettings?
-  clauses         Clause[]
+  createdAt            DateTime          @default(now())
+  users                User[]
+  clients              Client[]
+  products             Product[]
+  kits                 Kit[]
+  quotes               Quote[]
+  expenses             Expense[]
+  cashTransactions     CashTransaction[]
+  salePayments         SalePayment[]
+  auditEvents          AuditEvent[]
+  financeSettings      FinanceSettings?
+  clauses              Clause[]
 
   @@index([subscriptionStatus])
 }
 
 model User {
-  id             String        @id @default(cuid())
-  email          String        @unique
-  passwordHash   String
-  role           Role
-  isActive       Boolean       @default(true)
-  createdAt      DateTime      @default(now())
-  organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id])
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  passwordHash        String
+  role                Role
+  isActive            Boolean              @default(true)
+  createdAt           DateTime             @default(now())
+  organizationId      String?
+  organization        Organization?        @relation(fields: [organizationId], references: [id])
   passwordResetTokens PasswordResetToken[]
-  authSessions    AuthSession[]
+  authSessions        AuthSession[]
+  salePayments        SalePayment[]
+  auditEvents         AuditEvent[]
 }
 
 model AuthSession {
@@ -171,49 +175,49 @@ model KitItem {
 }
 
 model Quote {
-  id                  String         @id @default(cuid())
+  id                  String                @id @default(cuid())
   quoteNumber         Int
   name                String?
   serviceType         String?
-  cashDiscountPercent Int            @default(5)
-  maxInstallments     Int            @default(3)
+  cashDiscountPercent Int                   @default(5)
+  maxInstallments     Int                   @default(3)
   validUntil          DateTime?
-  client          Client         @relation(fields: [clientId], references: [id])
-  clientId        String
-  status          QuoteStatus    @default(PENDING_REVIEW)
-  activeVersionId String?        @unique
-  activeVersion   QuoteVersion?  @relation("ActiveVersion", fields: [activeVersionId], references: [id])
-  versions        QuoteVersion[] @relation("AllVersions")
-  sale            Sale?
-  organizationId  String
-  organization    Organization   @relation(fields: [organizationId], references: [id])
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  isActive           Boolean                @default(true)
-  publicToken        String?               @unique
-  customClausesText  String?
-  selectedClauses    QuoteSelectedClause[]
-  publicLinks        QuotePublicLink[]
-  decisions          QuoteDecision[]
+  client              Client                @relation(fields: [clientId], references: [id])
+  clientId            String
+  status              QuoteStatus           @default(PENDING_REVIEW)
+  activeVersionId     String?               @unique
+  activeVersion       QuoteVersion?         @relation("ActiveVersion", fields: [activeVersionId], references: [id])
+  versions            QuoteVersion[]        @relation("AllVersions")
+  sale                Sale?
+  organizationId      String
+  organization        Organization          @relation(fields: [organizationId], references: [id])
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  isActive            Boolean               @default(true)
+  publicToken         String?               @unique
+  customClausesText   String?
+  selectedClauses     QuoteSelectedClause[]
+  publicLinks         QuotePublicLink[]
+  decisions           QuoteDecision[]
 
   @@index([organizationId, isActive])
 }
 
 model QuoteVersion {
-  id        String         @id @default(cuid())
-  quote     Quote          @relation("AllVersions", fields: [quoteId], references: [id])
-  quoteId   String
-  activeFor Quote?         @relation("ActiveVersion")
-  version   Int
-  subtotal  Int
-  laborCost Int            @default(0)
-  discount  Int            @default(0)
-  total     Int
-  items     QuoteItem[]
-  sections  QuoteSection[]
+  id          String            @id @default(cuid())
+  quote       Quote             @relation("AllVersions", fields: [quoteId], references: [id])
+  quoteId     String
+  activeFor   Quote?            @relation("ActiveVersion")
+  version     Int
+  subtotal    Int
+  laborCost   Int               @default(0)
+  discount    Int               @default(0)
+  total       Int
+  items       QuoteItem[]
+  sections    QuoteSection[]
   publicLinks QuotePublicLink[] @relation("PublicVersion")
-  decisions QuoteDecision[] @relation("DecisionVersion")
-  createdAt DateTime       @default(now())
+  decisions   QuoteDecision[]   @relation("DecisionVersion")
+  createdAt   DateTime          @default(now())
 }
 
 model QuotePublicLink {
@@ -234,18 +238,18 @@ model QuotePublicLink {
 }
 
 model QuoteDecision {
-  id        String           @id @default(cuid())
+  id        String            @id @default(cuid())
   quoteId   String
   versionId String
   decision  QuoteDecisionType
   reason    String?
-  source    String           @default("PUBLIC_LINK")
-  decidedAt DateTime         @default(now())
+  source    String            @default("PUBLIC_LINK")
+  decidedAt DateTime          @default(now())
   ipAddress String?
   userAgent String?
-  createdAt DateTime         @default(now())
-  quote     Quote            @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  version   QuoteVersion     @relation("DecisionVersion", fields: [versionId], references: [id], onDelete: Cascade)
+  createdAt DateTime          @default(now())
+  quote     Quote             @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  version   QuoteVersion      @relation("DecisionVersion", fields: [versionId], references: [id], onDelete: Cascade)
 
   @@unique([quoteId, versionId])
   @@index([quoteId, decidedAt])
@@ -284,7 +288,9 @@ model Sale {
   paymentType  PaymentType
   downPayment  Int           @default(0)
   total        Int
+  paidAmount   Int           @default(0)
   installments Installment[]
+  payments     SalePayment[]
   createdAt    DateTime      @default(now())
 }
 
@@ -294,26 +300,30 @@ model Installment {
   saleId      String
   dueDate     DateTime
   amount      Int
+  paidAmount  Int               @default(0)
   status      InstallmentStatus @default(PENDING)
   paidAt      DateTime?
   transaction CashTransaction?
+  payments    SalePayment[]
 }
 
 model CashTransaction {
-  id                String           @id @default(cuid())
-  organizationId    String
-  organization      Organization     @relation(fields: [organizationId], references: [id])
-  type              TransactionType
-  amount            Int
-  date              DateTime
-  origin            String
-  description       String?
-  category          String?
-  createdAt         DateTime         @default(now())
-  installmentId     String?          @unique
-  installment       Installment?     @relation(fields: [installmentId], references: [id])
-  expenseLogId   String?     @unique @map("fixedExpenseLogId")
-  expenseLog     ExpenseLog? @relation(fields: [expenseLogId], references: [id])
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  type           TransactionType
+  amount         Int
+  date           DateTime
+  origin         String
+  description    String?
+  category       String?
+  createdAt      DateTime        @default(now())
+  installmentId  String?         @unique
+  installment    Installment?    @relation(fields: [installmentId], references: [id])
+  expenseLogId   String?         @unique @map("fixedExpenseLogId")
+  expenseLog     ExpenseLog?     @relation(fields: [expenseLogId], references: [id])
+  salePaymentId  String?         @unique
+  salePayment    SalePayment?    @relation(fields: [salePaymentId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, date])
   @@index([organizationId, type, date])
@@ -380,6 +390,46 @@ model RateLimitBucket {
 
   @@unique([key, bucket])
   @@index([expiresAt])
+}
+
+model SalePayment {
+  id              String           @id @default(cuid())
+  organizationId  String
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  saleId          String
+  sale            Sale             @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  installmentId   String?
+  installment     Installment?     @relation(fields: [installmentId], references: [id], onDelete: Cascade)
+  amount          Int
+  paidAt          DateTime         @default(now())
+  method          String?
+  note            String?
+  idempotencyKey  String?
+  createdById     String?
+  createdBy       User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  cashTransaction CashTransaction?
+  createdAt       DateTime         @default(now())
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, paidAt])
+  @@index([saleId, paidAt])
+  @@index([installmentId, paidAt])
+}
+
+model AuditEvent {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actorUserId    String?
+  actorUser      User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  action         String
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, entityType, entityId, createdAt])
 }
 
 model Clause {
