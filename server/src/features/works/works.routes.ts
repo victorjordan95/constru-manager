@@ -4,11 +4,16 @@ import { authorize } from '../../middlewares/authorize'
 import {
   handleAddNote,
   handleApplyTemplate,
+  handleCreateWorkDiary,
+  handleCreateWorkFile,
   handleCreateStage,
   handleCreateTemplate,
   handleDeleteStage,
   handleDeleteTemplate,
+  handleDeleteWorkFile,
   handleGetWork,
+  handleListWorkDiary,
+  handleListWorkFiles,
   handleListTemplates,
   handleListWorkUsers,
   handleListWorks,
@@ -16,6 +21,8 @@ import {
   handleUpdateStage,
   handleUpdateTemplate,
   handleUpdateWork,
+  diaryPhotoUpload,
+  workFileUpload,
 } from './works.controller'
 
 export const worksRouter = Router()
@@ -28,6 +35,11 @@ worksRouter.delete('/templates/:id', authorize('ADMIN'), handleDeleteTemplate)
 worksRouter.get('/people', authorize('ADMIN', 'SALES', 'FINANCE'), handleListWorkUsers)
 
 worksRouter.get('/', authorize('ADMIN', 'SALES', 'FINANCE'), handleListWorks)
+worksRouter.get('/:id/files', authorize('ADMIN', 'SALES', 'FINANCE'), handleListWorkFiles)
+worksRouter.post('/:id/files', authorize('ADMIN', 'SALES'), workFileUpload, handleCreateWorkFile)
+worksRouter.delete('/:id/files/:fileId', authorize('ADMIN', 'SALES'), handleDeleteWorkFile)
+worksRouter.get('/:id/diary', authorize('ADMIN', 'SALES', 'FINANCE'), handleListWorkDiary)
+worksRouter.post('/:id/diary', authorize('ADMIN', 'SALES'), diaryPhotoUpload, handleCreateWorkDiary)
 worksRouter.get('/:id', authorize('ADMIN', 'SALES', 'FINANCE'), handleGetWork)
 worksRouter.put('/:id', authorize('ADMIN', 'SALES'), handleUpdateWork)
 worksRouter.post('/:id/stages', authorize('ADMIN', 'SALES'), handleCreateStage)

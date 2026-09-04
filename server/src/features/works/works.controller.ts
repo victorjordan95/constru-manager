@@ -1,13 +1,20 @@
-import { Request, Response, NextFunction } from 'express'
+import { Request, Response, NextFunction, type RequestHandler } from 'express'
+import multer from 'multer'
+import { WorkFileCategory } from '@prisma/client'
 import { AuthenticatedRequest } from '../auth/auth.types'
 import {
   addWorkNote,
   applyTemplate,
+  createWorkDiary,
+  createWorkFile,
   createStage,
   createTemplate,
   deactivateTemplate,
   deleteStage,
+  deleteWorkFile,
   getWork,
+  listWorkDiary,
+  listWorkFiles,
   listTemplates,
   listWorkUsers,
   listWorks,
@@ -15,14 +22,18 @@ import {
   updateStage,
   updateTemplate,
   updateWork,
+  WORK_FILE_MAX_SIZE,
 } from './works.service'
 import {
   createStageSchema,
+  diaryEntrySchema,
   noteSchema,
   reorderStagesSchema,
   templateSchema,
   updateStageSchema,
   updateWorkSchema,
+  workFileCategorySchema,
+  workFileQuerySchema,
   workQuerySchema,
 } from './works.types'
 
@@ -34,6 +45,27 @@ function sendServiceError(res: Response, error: string): void {
   const status = error === 'NOT_FOUND' ? 404 : error === 'STAGE_STARTED' || error === 'INVALID_STAGE_ORDER' ? 409 : 400
   res.status(status).json({ error, code: error })
 }
+
+function withMulter(middleware: RequestHandler): RequestHandler {
+  return (req, res, next) => middleware(req, res, (error) => {
+    if (error instanceof multer.MulterError) {
+      const code = error.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'FILE_UPLOAD_LIMIT'
+      res.status(400).json({ error: code, code })
+      return
+    }
+    next(error)
+  })
+}
+
+export const workFileUpload = withMulter(multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: WORK_FILE_MAX_SIZE, files: 1 },
+}).single('file'))
+
+export const diaryPhotoUpload = withMulter(multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: WORK_FILE_MAX_SIZE, files: 10 },
+}).array('photos', 10))
 
 export async function handleListWorks(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -125,6 +157,69 @@ export async function handleAddNote(req: Request, res: Response, next: NextFunct
     const result = await addWorkNote(req.params.id as string, user.organizationId!, user.userId, parsed.data.body)
     if ('error' in result) { sendServiceError(res, result.error ?? 'INVALID_REQUEST'); return }
     res.status(201).json(result.note)
+  } catch (error) { next(error) }
+}
+
+export async function handleListWorkFiles(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const parsed = workFileQuerySchema.safeParse(req.query)
+    if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
+    const result = await listWorkFiles(req.params.id as string, auth(req).organizationId!, parsed.data)
+    if ('error' in result) { sendServiceError(res, result.error ?? 'INVALID_REQUEST'); return }
+    res.json(result.files)
+  } catch (error) { next(error) }
+}
+
+export async function handleCreateWorkFile(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const category = workFileCategorySchema.safeParse(req.body.category)
+    if (!category.success) { res.status(400).json({ error: 'INVALID_CATEGORY', code: 'INVALID_CATEGORY' }); return }
+    const description = req.body.description === undefined || req.body.description === '' ? null : String(req.body.description).trim()
+    if (description && description.length > 500) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
+    const user = auth(req)
+    const result = await createWorkFile(req.params.id as string, user.organizationId!, user.userId, req.file, category.data as WorkFileCategory, description)
+    if ('error' in result) { sendServiceError(res, result.error ?? 'INVALID_REQUEST'); return }
+    res.status(201).json(result.file)
+  } catch (error) { next(error) }
+}
+
+export async function handleDeleteWorkFile(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = auth(req)
+    const result = await deleteWorkFile(req.params.id as string, req.params.fileId as string, user.organizationId!, user.userId)
+    if ('error' in result) { sendServiceError(res, result.error ?? 'INVALID_REQUEST'); return }
+    res.status(204).send()
+  } catch (error) { next(error) }
+}
+
+export async function handleListWorkDiary(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const result = await listWorkDiary(req.params.id as string, auth(req).organizationId!)
+    if ('error' in result) { sendServiceError(res, result.error ?? 'INVALID_REQUEST'); return }
+    res.json(result.entries)
+  } catch (error) { next(error) }
+}
+
+export async function handleCreateWorkDiary(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (typeof req.body.body !== 'string' || !req.body.body.trim()) {
+      res.status(400).json({ error: 'DIARY_BODY_REQUIRED', code: 'DIARY_BODY_REQUIRED' })
+      return
+    }
+    if (req.body.body.length > 4000) {
+      res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' })
+      return
+    }
+    const parsed = diaryEntrySchema.safeParse({ body: req.body.body, happenedAt: req.body.happenedAt })
+    if (!parsed.success) {
+      res.status(400).json({ error: 'INVALID_DIARY_DATE', code: 'INVALID_DIARY_DATE' })
+      return
+    }
+    const user = auth(req)
+    const photos = Array.isArray(req.files) ? req.files : []
+    const result = await createWorkDiary(req.params.id as string, user.organizationId!, user.userId, parsed.data, photos)
+    if ('error' in result) { sendServiceError(res, result.error ?? 'INVALID_REQUEST'); return }
+    res.status(201).json(result.entry)
   } catch (error) { next(error) }
 }
 

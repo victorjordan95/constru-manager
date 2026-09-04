@@ -1,6 +1,7 @@
-import { Prisma, WorkStageStatus, WorkStatus } from '@prisma/client'
+import { Prisma, WorkFileCategory, WorkStageStatus, WorkStatus } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import { recordAuditEvent } from '../../lib/audit'
+import { destroyWorkAsset, getWorkAssetUrl, uploadWorkAssetBuffer, type WorkAssetStorageMetadata } from '../../lib/cloudinary'
 import {
   calculateProgress,
   getNextStage,
@@ -11,9 +12,11 @@ import {
 } from './works.utils'
 import type {
   CreateStageInput,
+  DiaryEntryInput,
   TemplateInput,
   UpdateStageInput,
   UpdateWorkInput,
+  WorkFileQuery,
   WorkQuery,
 } from './works.types'
 
@@ -24,6 +27,13 @@ type WorkError =
   | 'INVALID_STAGE_ORDER'
   | 'STAGE_STARTED'
   | 'INVALID_TEMPLATE'
+  | 'FILE_REQUIRED'
+  | 'FILE_TOO_LARGE'
+  | 'FILE_TYPE_INVALID'
+  | 'INVALID_CATEGORY'
+  | 'DIARY_BODY_REQUIRED'
+  | 'INVALID_DIARY_DATE'
+  | 'INVALID_DIARY_PHOTO'
 
 type ListStageSource = {
   id?: string
@@ -79,6 +89,21 @@ const workListInclude = {
   },
 } satisfies Prisma.WorkInclude
 
+const workFileInclude = {
+  uploadedByUser: { select: { id: true, email: true } },
+} satisfies Prisma.WorkFileInclude
+
+const workDiaryInclude = {
+  authorUser: { select: { id: true, email: true } },
+  files: {
+    orderBy: { createdAt: 'asc' as const },
+    include: workFileInclude,
+  },
+} satisfies Prisma.WorkDiaryEntryInclude
+
+type WorkFileSource = Prisma.WorkFileGetPayload<{ include: typeof workFileInclude }>
+type WorkDiarySource = Prisma.WorkDiaryEntryGetPayload<{ include: typeof workDiaryInclude }>
+
 const workDetailInclude = {
   ...workListInclude,
   stages: {
@@ -89,6 +114,14 @@ const workDetailInclude = {
     orderBy: { createdAt: 'desc' as const },
     include: { authorUser: { select: { id: true, email: true } } },
   },
+  files: {
+    orderBy: { createdAt: 'desc' as const },
+    include: workFileInclude,
+  },
+  diaryEntries: {
+    orderBy: [{ happenedAt: 'desc' as const }, { createdAt: 'desc' as const }],
+    include: workDiaryInclude,
+  },
 } satisfies Prisma.WorkInclude
 
 const templateInclude = {
@@ -97,6 +130,35 @@ const templateInclude = {
 
 function toIso(value: Date | null): string | null {
   return value?.toISOString() ?? null
+}
+
+function workAssetStorage(file: Pick<WorkFileSource, 'storagePublicId' | 'storageResourceType' | 'storageFormat'>): WorkAssetStorageMetadata {
+  return { publicId: file.storagePublicId, resourceType: file.storageResourceType, format: file.storageFormat }
+}
+
+function workFileResponse(file: WorkFileSource) {
+  return {
+    id: file.id,
+    originalName: file.originalName,
+    category: file.category,
+    description: file.description,
+    mimeType: file.mimeType,
+    sizeBytes: file.sizeBytes,
+    uploadedByUser: file.uploadedByUser,
+    createdAt: file.createdAt.toISOString(),
+    downloadUrl: getWorkAssetUrl(workAssetStorage(file)),
+  }
+}
+
+function workDiaryResponse(entry: WorkDiarySource) {
+  return {
+    id: entry.id,
+    body: entry.body,
+    happenedAt: entry.happenedAt.toISOString(),
+    authorUser: entry.authorUser,
+    createdAt: entry.createdAt.toISOString(),
+    files: entry.files.map(workFileResponse),
+  }
 }
 
 export function toWorkListResponse(work: WorkListSource, now = new Date()) {
@@ -156,7 +218,7 @@ async function getHistory(organizationId: string, entityIds: string[]) {
   const events = await prisma.auditEvent.findMany({
     where: {
       organizationId,
-      entityType: { in: ['Work', 'WorkStage', 'WorkNote'] },
+      entityType: { in: ['Work', 'WorkStage', 'WorkNote', 'WorkFile', 'WorkDiaryEntry'] },
       entityId: { in: entityIds },
     },
     include: { actorUser: { select: { id: true, email: true } } },
@@ -218,7 +280,15 @@ export async function getWork(id: string, organizationId: string) {
         authorUser: note.authorUser,
         createdAt: note.createdAt.toISOString(),
       })),
-      history: await getHistory(organizationId, [id, ...work.stages.map((stage) => stage.id), ...work.notes.map((note) => note.id)]),
+      files: work.files.map(workFileResponse),
+      diaryEntries: work.diaryEntries.map(workDiaryResponse),
+      history: await getHistory(organizationId, [
+        id,
+        ...work.stages.map((stage) => stage.id),
+        ...work.notes.map((note) => note.id),
+        ...work.files.map((file) => file.id),
+        ...work.diaryEntries.map((entry) => entry.id),
+      ]),
     },
   }
 }
@@ -235,6 +305,36 @@ async function userBelongsToOrganization(
 
 function hasInvalidDateRange(start: Date | null, end: Date | null): boolean {
   return Boolean(start && end && end < start)
+}
+
+export const WORK_FILE_MAX_SIZE = 10 * 1024 * 1024
+export const WORK_FILE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
+])
+export const WORK_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+
+export type WorkUploadFile = {
+  buffer: Buffer
+  originalname: string
+  mimetype: string
+  size: number
+}
+
+export function validateWorkUpload(file: WorkUploadFile | undefined, category: string, photosOnly = false): WorkError | null {
+  if (!file) return 'FILE_REQUIRED'
+  if (file.size > WORK_FILE_MAX_SIZE) return 'FILE_TOO_LARGE'
+  if (!WORK_FILE_MIME_TYPES.has(file.mimetype)) return 'FILE_TYPE_INVALID'
+  if (photosOnly && !WORK_IMAGE_MIME_TYPES.has(file.mimetype)) return 'INVALID_DIARY_PHOTO'
+  if (!photosOnly && category === WorkFileCategory.PHOTO && !WORK_IMAGE_MIME_TYPES.has(file.mimetype)) return 'FILE_TYPE_INVALID'
+  return null
 }
 
 async function findWorkForOrganization(id: string, organizationId: string) {
@@ -455,6 +555,187 @@ export async function applyTemplate(workId: string, templateId: string, organiza
     return { ok: true as const }
   })
   return result
+}
+
+export async function listWorkFiles(workId: string, organizationId: string, filters: WorkFileQuery = {}) {
+  const work = await findWorkForOrganization(workId, organizationId)
+  if (!work) return { error: 'NOT_FOUND' as const }
+  const files = await prisma.workFile.findMany({
+    where: {
+      organizationId,
+      workId,
+      ...(filters.category ? { category: filters.category } : {}),
+      ...(filters.search
+        ? {
+            OR: [
+              { originalName: { contains: filters.search, mode: 'insensitive' } },
+              { description: { contains: filters.search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    },
+    include: workFileInclude,
+    orderBy: { createdAt: 'desc' },
+  })
+  return { files: files.map(workFileResponse) }
+}
+
+export async function listWorkDiary(workId: string, organizationId: string) {
+  const work = await findWorkForOrganization(workId, organizationId)
+  if (!work) return { error: 'NOT_FOUND' as const }
+  const entries = await prisma.workDiaryEntry.findMany({
+    where: { organizationId, workId },
+    include: workDiaryInclude,
+    orderBy: [{ happenedAt: 'desc' }, { createdAt: 'desc' }],
+  })
+  return { entries: entries.map(workDiaryResponse) }
+}
+
+async function removeUploadedAssets(assets: WorkAssetStorageMetadata[]) {
+  await Promise.all(assets.map(async (asset) => {
+    try {
+      await destroyWorkAsset(asset)
+    } catch (error) {
+      console.error('[Cloudinary work asset cleanup]', error instanceof Error ? error.message : 'cleanup failed')
+    }
+  }))
+}
+
+export async function createWorkFile(
+  workId: string,
+  organizationId: string,
+  actorUserId: string,
+  file: WorkUploadFile | undefined,
+  category: WorkFileCategory,
+  description: string | null,
+) {
+  const work = await findWorkForOrganization(workId, organizationId)
+  if (!work) return { error: 'NOT_FOUND' as const }
+  const validationError = validateWorkUpload(file, category)
+  if (validationError) return { error: validationError }
+  if (!file) return { error: 'FILE_REQUIRED' as const }
+
+  const storage = await uploadWorkAssetBuffer(file.buffer, `work-assets/${organizationId}/${workId}`)
+  try {
+    const created = await prisma.$transaction(async (tx) => {
+      const saved = await tx.workFile.create({
+        data: {
+          organizationId,
+          workId,
+          originalName: file.originalname.slice(0, 255),
+          storagePublicId: storage.publicId,
+          storageResourceType: storage.resourceType,
+          storageFormat: storage.format,
+          mimeType: file.mimetype,
+          sizeBytes: file.size,
+          category,
+          description,
+          uploadedByUserId: actorUserId,
+        },
+        include: workFileInclude,
+      })
+      await recordAuditEvent(tx, {
+        organizationId,
+        actorUserId,
+        action: 'WORK_FILE_UPLOADED',
+        entityType: 'WorkFile',
+        entityId: saved.id,
+        metadata: { workId, category, mimeType: file.mimetype, sizeBytes: file.size },
+      })
+      return saved
+    })
+    return { file: workFileResponse(created) }
+  } catch (error) {
+    await removeUploadedAssets([storage])
+    throw error
+  }
+}
+
+export async function deleteWorkFile(workId: string, fileId: string, organizationId: string, actorUserId: string) {
+  const file = await prisma.workFile.findFirst({
+    where: { id: fileId, workId, organizationId },
+    select: { id: true, storagePublicId: true, storageResourceType: true, storageFormat: true },
+  })
+  if (!file) return { error: 'NOT_FOUND' as const }
+  await prisma.$transaction(async (tx) => {
+    await tx.workFile.delete({ where: { id: fileId } })
+    await recordAuditEvent(tx, { organizationId, actorUserId, action: 'WORK_FILE_DELETED', entityType: 'WorkFile', entityId: fileId, metadata: { workId } })
+  })
+  await removeUploadedAssets([workAssetStorage(file)])
+  return { ok: true as const }
+}
+
+export async function createWorkDiary(
+  workId: string,
+  organizationId: string,
+  actorUserId: string,
+  input: DiaryEntryInput,
+  photos: WorkUploadFile[],
+) {
+  const work = await findWorkForOrganization(workId, organizationId)
+  if (!work) return { error: 'NOT_FOUND' as const }
+  if (!input.body.trim()) return { error: 'DIARY_BODY_REQUIRED' as const }
+  if (Number.isNaN(input.happenedAt.getTime())) return { error: 'INVALID_DIARY_DATE' as const }
+  const invalidPhoto = photos.map((photo) => validateWorkUpload(photo, WorkFileCategory.PHOTO, true)).find(Boolean)
+  if (invalidPhoto) return { error: invalidPhoto }
+
+  const uploaded: Array<{ file: WorkUploadFile; storage: WorkAssetStorageMetadata }> = []
+  try {
+    for (const photo of photos) {
+      const storage = await uploadWorkAssetBuffer(photo.buffer, `work-assets/${organizationId}/${workId}/diary`)
+      uploaded.push({ file: photo, storage })
+    }
+    const entry = await prisma.$transaction(async (tx) => {
+      const created = await tx.workDiaryEntry.create({
+        data: {
+          organizationId,
+          workId,
+          authorUserId: actorUserId,
+          body: input.body,
+          happenedAt: input.happenedAt,
+          files: {
+            create: uploaded.map(({ file, storage }) => ({
+              organization: { connect: { id: organizationId } },
+              work: { connect: { id: workId } },
+              originalName: file.originalname.slice(0, 255),
+              storagePublicId: storage.publicId,
+              storageResourceType: storage.resourceType,
+              storageFormat: storage.format,
+              mimeType: file.mimetype,
+              sizeBytes: file.size,
+              category: WorkFileCategory.PHOTO,
+              uploadedByUser: { connect: { id: actorUserId } },
+            })),
+          },
+        },
+      })
+      const withFiles = await tx.workDiaryEntry.findUnique({ where: { id: created.id }, include: workDiaryInclude })
+      if (!withFiles) throw new Error('Created diary entry could not be loaded')
+      await recordAuditEvent(tx, {
+        organizationId,
+        actorUserId,
+        action: 'WORK_DIARY_CREATED',
+        entityType: 'WorkDiaryEntry',
+        entityId: created.id,
+        metadata: { workId, photoCount: uploaded.length },
+      })
+      for (const file of withFiles.files) {
+        await recordAuditEvent(tx, {
+          organizationId,
+          actorUserId,
+          action: 'WORK_FILE_UPLOADED',
+          entityType: 'WorkFile',
+          entityId: file.id,
+          metadata: { workId, diaryEntryId: created.id, category: WorkFileCategory.PHOTO, mimeType: file.mimeType, sizeBytes: file.sizeBytes },
+        })
+      }
+      return withFiles
+    })
+    return { entry: workDiaryResponse(entry) }
+  } catch (error) {
+    await removeUploadedAssets(uploaded.map(({ storage }) => storage))
+    throw error
+  }
 }
 
 export async function addWorkNote(workId: string, organizationId: string, actorUserId: string, body: string) {

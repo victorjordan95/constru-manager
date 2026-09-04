@@ -1,6 +1,9 @@
 import { api } from '@/lib/axios'
 import type {
   CreateStagePayload,
+  WorkDiaryEntry,
+  WorkFile,
+  WorkFileCategory,
   TemplatePayload,
   UpdateStagePayload,
   UpdateWorkPayload,
@@ -54,6 +57,42 @@ export async function applyTemplate(workId: string, templateId: string): Promise
 
 export async function addWorkNote(workId: string, body: string): Promise<WorkDetail['notes'][number]> {
   const { data } = await api.post<WorkDetail['notes'][number]>(`/works/${workId}/notes`, { body })
+  return data
+}
+
+export async function listWorkFiles(workId: string, filters: { category?: WorkFileCategory; search?: string } = {}): Promise<WorkFile[]> {
+  const params = new URLSearchParams()
+  if (filters.category) params.set('category', filters.category)
+  if (filters.search?.trim()) params.set('search', filters.search.trim())
+  const query = params.toString()
+  const { data } = await api.get<WorkFile[]>(`/works/${workId}/files${query ? `?${query}` : ''}`)
+  return data
+}
+
+export async function uploadWorkFile(workId: string, file: File, category: WorkFileCategory, description: string): Promise<WorkFile> {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('category', category)
+  if (description.trim()) formData.append('description', description.trim())
+  const { data } = await api.post<WorkFile>(`/works/${workId}/files`, formData)
+  return data
+}
+
+export async function deleteWorkFile(workId: string, fileId: string): Promise<void> {
+  await api.delete(`/works/${workId}/files/${fileId}`)
+}
+
+export async function listWorkDiary(workId: string): Promise<WorkDiaryEntry[]> {
+  const { data } = await api.get<WorkDiaryEntry[]>(`/works/${workId}/diary`)
+  return data
+}
+
+export async function createWorkDiary(workId: string, body: string, happenedAt: string, photos: File[]): Promise<WorkDiaryEntry> {
+  const formData = new FormData()
+  formData.append('body', body)
+  formData.append('happenedAt', happenedAt)
+  photos.forEach((photo) => formData.append('photos', photo))
+  const { data } = await api.post<WorkDiaryEntry>(`/works/${workId}/diary`, formData)
   return data
 }
 

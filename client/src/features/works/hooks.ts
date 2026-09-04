@@ -2,11 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   addWorkNote,
   applyTemplate,
+  createWorkDiary,
   createStage,
   createTemplate,
   deactivateTemplate,
   deleteStage,
+  deleteWorkFile,
   getWork,
+  uploadWorkFile,
   listTemplates,
   listWorks,
   listWorkUsers,
@@ -17,6 +20,7 @@ import {
 } from './api'
 import type {
   CreateStagePayload,
+  WorkFileCategory,
   TemplatePayload,
   UpdateStagePayload,
   UpdateWorkPayload,
@@ -91,6 +95,30 @@ export function useAddWorkNote() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: string }) => addWorkNote(id, body),
+    onSuccess: (_data, variables) => invalidateWorkQueries(queryClient, variables.id),
+  })
+}
+
+export function useUploadWorkFile() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, file, category, description }: { id: string; file: File; category: WorkFileCategory; description: string }) => uploadWorkFile(id, file, category, description),
+    onSuccess: (_data, variables) => invalidateWorkQueries(queryClient, variables.id),
+  })
+}
+
+export function useDeleteWorkFile() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, fileId }: { id: string; fileId: string }) => deleteWorkFile(id, fileId),
+    onSuccess: (_data, variables) => invalidateWorkQueries(queryClient, variables.id),
+  })
+}
+
+export function useCreateWorkDiary() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body, happenedAt, photos }: { id: string; body: string; happenedAt: string; photos: File[] }) => createWorkDiary(id, body, happenedAt, photos),
     onSuccess: (_data, variables) => invalidateWorkQueries(queryClient, variables.id),
   })
 }

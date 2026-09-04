@@ -99,4 +99,58 @@ test.describe('Obras', () => {
     await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
     await expect(page.getByLabel('Nova observação')).toHaveCount(0);
   });
+
+  test('registra uma visita no diário da obra', async ({ adminPage: page, acceptedQuote }) => {
+    await page.goto('/works');
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.getByLabel('Data do diário').fill(yesterdayIso());
+    await page.getByLabel('Texto do diário').fill('Equipe concluiu a vistoria e liberou a próxima etapa.');
+    await page.getByRole('button', { name: 'Registrar no diário' }).click();
+
+    const entry = page.locator('.works-diary-entry', { hasText: 'Equipe concluiu a vistoria' });
+    await expect(entry).toBeVisible();
+    await expect(entry).toContainText('Equipe concluiu a vistoria e liberou a próxima etapa.');
+  });
+
+  test('envia um arquivo pela área de evidências', async ({ adminPage: page, acceptedQuote }) => {
+    let uploaded = false;
+    const uploadedFile = {
+      id: 'e2e-file-preview',
+      originalName: 'projeto.pdf',
+      category: 'PROJECT',
+      description: 'Projeto aprovado',
+      mimeType: 'application/pdf',
+      sizeBytes: 1024,
+      uploadedByUser: { id: 'e2e-user', email: 'admin@constru.dev' },
+      createdAt: new Date().toISOString(),
+      downloadUrl: 'https://assets.example.test/project.pdf',
+    };
+
+    await page.route('**/works/**', async (route) => {
+      const url = new URL(route.request().url());
+      if (route.request().method() === 'POST' && /\/works\/[^/]+\/files$/.test(url.pathname)) {
+        uploaded = true;
+        await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(uploadedFile) });
+        return;
+      }
+      if (uploaded && route.request().method() === 'GET' && /\/works\/[^/]+$/.test(url.pathname)) {
+        const response = await route.fetch();
+        const data = await response.json() as { files?: unknown[] };
+        data.files = [uploadedFile, ...(data.files ?? [])];
+        await route.fulfill({ response, body: JSON.stringify(data) });
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.goto('/works');
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.getByLabel('Categoria do arquivo').selectOption('PROJECT');
+    await page.getByLabel('Arquivo da obra').setInputFiles({ name: 'projeto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test') });
+    await page.getByLabel('Descrição do arquivo').fill('Projeto aprovado');
+    await page.getByRole('button', { name: 'Enviar arquivo' }).click();
+
+    await expect(page.getByText('projeto.pdf')).toBeVisible();
+    await expect(page.getByText('Projeto aprovado')).toBeVisible();
+  });
 });

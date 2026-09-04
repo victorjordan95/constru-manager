@@ -3,6 +3,7 @@ import type { WorkStageStatus, WorkStatus } from './works.utils'
 export type { WorkStageStatus, WorkStatus }
 
 export type ResponsibleUser = { id: string; email: string } | null
+export type WorkFileCategory = 'CONTRACT' | 'PROJECT' | 'RECEIPT' | 'PHOTO' | 'INVOICE' | 'OTHER'
 
 export interface WorkStage {
   id: string
@@ -50,6 +51,27 @@ export interface WorkNote {
   createdAt: string
 }
 
+export interface WorkFile {
+  id: string
+  originalName: string
+  category: WorkFileCategory
+  description: string | null
+  mimeType: string
+  sizeBytes: number
+  uploadedByUser: ResponsibleUser
+  createdAt: string
+  downloadUrl: string
+}
+
+export interface WorkDiaryEntry {
+  id: string
+  body: string
+  happenedAt: string
+  authorUser: ResponsibleUser
+  createdAt: string
+  files: WorkFile[]
+}
+
 export interface WorkHistoryEvent {
   id: string
   action: string
@@ -63,6 +85,8 @@ export interface WorkHistoryEvent {
 export interface WorkDetail extends WorkListItem {
   stages: WorkStage[]
   notes: WorkNote[]
+  files: WorkFile[]
+  diaryEntries: WorkDiaryEntry[]
   history: WorkHistoryEvent[]
 }
 

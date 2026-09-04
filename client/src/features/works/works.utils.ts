@@ -1,5 +1,6 @@
 export type WorkStatus = 'PLANNING' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED' | 'CANCELLED'
 export type WorkStageStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
+export type WorkFileCategory = 'CONTRACT' | 'PROJECT' | 'RECEIPT' | 'PHOTO' | 'INVOICE' | 'OTHER'
 
 const WORK_STATUS_LABELS: Record<WorkStatus, string> = {
   PLANNING: 'Planejamento',
@@ -16,12 +17,37 @@ const STAGE_STATUS_LABELS: Record<WorkStageStatus, string> = {
   CANCELLED: 'Cancelada',
 }
 
+const WORK_FILE_CATEGORY_LABELS: Record<WorkFileCategory, string> = {
+  CONTRACT: 'Contrato',
+  PROJECT: 'Projeto',
+  RECEIPT: 'Comprovante',
+  PHOTO: 'Foto',
+  INVOICE: 'Nota',
+  OTHER: 'Outro',
+}
+
 export function formatWorkStatus(status: WorkStatus): string {
   return WORK_STATUS_LABELS[status]
 }
 
 export function formatWorkStageStatus(status: WorkStageStatus): string {
   return STAGE_STATUS_LABELS[status]
+}
+
+export function formatWorkFileCategory(category: WorkFileCategory): string {
+  return WORK_FILE_CATEGORY_LABELS[category]
+}
+
+export function formatWorkFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  const units = ['KB', 'MB', 'GB']
+  let value = bytes
+  let unitIndex = -1
+  do {
+    value /= 1024
+    unitIndex += 1
+  } while (value >= 1024 && unitIndex < units.length - 1)
+  return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value)} ${units[unitIndex]}`
 }
 
 export function filterWorks<T extends { name: string; clientName: string; status: WorkStatus; overdue: boolean }>(

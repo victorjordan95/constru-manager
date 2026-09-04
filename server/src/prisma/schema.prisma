@@ -75,6 +75,15 @@ enum WorkStageStatus {
   CANCELLED
 }
 
+enum WorkFileCategory {
+  CONTRACT
+  PROJECT
+  RECEIPT
+  PHOTO
+  INVOICE
+  OTHER
+}
+
 // ─── Models ──────────────────────────────────────────────────────────────────
 
 model Organization {
@@ -103,6 +112,8 @@ model Organization {
   clauses              Clause[]
   works                Work[]
   workTemplates        WorkTemplate[]
+  workFiles            WorkFile[]
+  workDiaryEntries     WorkDiaryEntry[]
 
   @@index([subscriptionStatus])
 }
@@ -123,6 +134,8 @@ model User {
   responsibleWorks    Work[]              @relation("WorkResponsible")
   responsibleStages   WorkStage[]         @relation("StageResponsible")
   workNotes           WorkNote[]           @relation("WorkNoteAuthor")
+  uploadedWorkFiles   WorkFile[]           @relation("WorkFileUploader")
+  workDiaryEntries    WorkDiaryEntry[]     @relation("WorkDiaryAuthor")
 }
 
 model AuthSession {
@@ -330,6 +343,8 @@ model Work {
   status            WorkStatus   @default(PLANNING)
   stages            WorkStage[]
   notes             WorkNote[]
+  files             WorkFile[]
+  diaryEntries      WorkDiaryEntry[]
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
 
@@ -389,6 +404,47 @@ model WorkNote {
   createdAt    DateTime @default(now())
 
   @@index([workId, createdAt])
+}
+
+model WorkFile {
+  id                  String            @id @default(cuid())
+  organizationId      String
+  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workId              String
+  work                Work              @relation(fields: [workId], references: [id], onDelete: Cascade)
+  diaryEntryId        String?
+  diaryEntry          WorkDiaryEntry?   @relation(fields: [diaryEntryId], references: [id], onDelete: SetNull)
+  originalName        String
+  storagePublicId     String
+  storageResourceType String
+  storageFormat       String?
+  mimeType            String
+  sizeBytes           Int
+  category            WorkFileCategory
+  description         String?
+  uploadedByUserId    String?
+  uploadedByUser      User?             @relation("WorkFileUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  createdAt           DateTime          @default(now())
+
+  @@index([organizationId, workId, createdAt])
+  @@index([workId, category, createdAt])
+  @@index([diaryEntryId])
+}
+
+model WorkDiaryEntry {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workId         String
+  work           Work         @relation(fields: [workId], references: [id], onDelete: Cascade)
+  authorUserId   String?
+  authorUser     User?        @relation("WorkDiaryAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  body           String
+  happenedAt     DateTime
+  files          WorkFile[]
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, workId, happenedAt])
 }
 
 model Installment {

@@ -227,6 +227,206 @@
   font-size: 1.05rem;
 }
 
+.works-section-count {
+  flex: 0 0 auto;
+  color: var(--color-neutral-600);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.works-file-upload,
+.works-diary-form {
+  padding: 14px 0;
+  border-top: 1px solid var(--color-neutral-200);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.works-file-upload__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.works-form-error {
+  color: var(--color-danger);
+  font-size: 0.84rem;
+  font-weight: 650;
+  margin: 0;
+}
+
+.works-file-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.works-file-toolbar label {
+  display: grid;
+  gap: 5px;
+  color: var(--color-neutral-700);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.works-file-toolbar input,
+.works-file-toolbar select {
+  border: 1px solid var(--color-neutral-300);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-neutral-900);
+  padding: 9px 10px;
+  min-width: 0;
+}
+
+.works-empty-copy {
+  margin: 12px 0 2px;
+}
+
+.works-file-list {
+  display: grid;
+  gap: 8px;
+}
+
+.works-file {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.works-file__preview {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--color-neutral-100);
+  color: var(--color-primary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.works-file__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.works-file__content,
+.works-file__title {
+  min-width: 0;
+}
+
+.works-file__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.works-file__title strong {
+  overflow-wrap: anywhere;
+}
+
+.works-file__category {
+  border-radius: 99px;
+  padding: 3px 7px;
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-700);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.works-file__content p {
+  color: var(--color-neutral-700);
+  font-size: 0.82rem;
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.works-file__meta,
+.works-diary-entry__created {
+  color: var(--color-neutral-600);
+  font-size: 0.74rem;
+  margin-top: 6px;
+}
+
+.works-file__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.works-diary-list {
+  display: grid;
+  gap: 0;
+  margin-top: 16px;
+}
+
+.works-diary-entry {
+  display: grid;
+  grid-template-columns: 125px minmax(0, 1fr);
+  gap: 16px;
+  padding: 15px 0;
+  border-top: 1px solid var(--color-neutral-200);
+}
+
+.works-diary-entry__date {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  color: var(--color-neutral-600);
+  font-size: 0.76rem;
+}
+
+.works-diary-entry__date time {
+  color: var(--color-neutral-900);
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.works-diary-entry__body {
+  min-width: 0;
+}
+
+.works-diary-entry__body p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.works-diary-entry__photos {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.works-diary-entry__photos a,
+.works-diary-entry__photos img {
+  display: block;
+  width: 78px;
+  height: 62px;
+}
+
+.works-diary-entry__photos img {
+  border: 1px solid var(--color-neutral-300);
+  border-radius: 6px;
+  object-fit: cover;
+}
+
 .works-summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -513,8 +713,36 @@
 
   .works-summary-grid,
   .works-inline-form__grid,
-  .works-detail-form__grid {
+  .works-detail-form__grid,
+  .works-file-toolbar {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .works-file-upload__footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .works-file-upload__footer button {
+    width: 100%;
+  }
+
+  .works-file {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .works-file__actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+
+  .works-file__actions .works-action-button {
+    flex: 1 1 auto;
+  }
+
+  .works-diary-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
 
   .works-template-stage-row {

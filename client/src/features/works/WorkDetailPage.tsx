@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { PageLoading } from '@/components/PageLoading'
@@ -10,17 +10,20 @@ import { useToast } from '@/stores/toastStore'
 import {
   useAddWorkNote,
   useApplyTemplate,
+  useCreateWorkDiary,
   useCreateStage,
   useDeleteStage,
+  useDeleteWorkFile,
   useReorderStages,
+  useUploadWorkFile,
   useUpdateStage,
   useUpdateWork,
   useWork,
   useWorkTemplates,
   useWorkUsers,
 } from './hooks'
-import type { CreateStagePayload, UpdateStagePayload, UpdateWorkPayload, WorkStage, WorkStatus } from './types'
-import { formatWorkDate, formatWorkStatus } from './works.utils'
+import type { CreateStagePayload, UpdateStagePayload, UpdateWorkPayload, WorkFileCategory, WorkStage, WorkStatus } from './types'
+import { formatWorkDate, formatWorkFileCategory, formatWorkFileSize, formatWorkStatus } from './works.utils'
 import { WorkStageEditor } from './WorkStageEditor'
 import { WorkStatusBadge } from './WorkStatusBadge'
 import './works.css'
@@ -33,6 +36,15 @@ const WORK_STATUSES: Array<{ value: WorkStatus; label: string }> = [
   { value: 'CANCELLED', label: 'Cancelada' },
 ]
 
+const WORK_FILE_CATEGORIES: Array<{ value: WorkFileCategory; label: string }> = [
+  { value: 'CONTRACT', label: 'Contrato' },
+  { value: 'PROJECT', label: 'Projeto' },
+  { value: 'RECEIPT', label: 'Comprovante' },
+  { value: 'PHOTO', label: 'Foto' },
+  { value: 'INVOICE', label: 'Nota' },
+  { value: 'OTHER', label: 'Outro' },
+]
+
 const STAGE_ACTION_LABEL: Record<string, string> = {
   WORK_CREATED: 'Obra criada',
   WORK_UPDATED: 'Dados da obra atualizados',
@@ -43,6 +55,29 @@ const STAGE_ACTION_LABEL: Record<string, string> = {
   WORK_STAGES_REORDERED: 'Etapas reordenadas',
   WORK_TEMPLATE_APPLIED: 'Modelo aplicado',
   WORK_NOTE_CREATED: 'Observação registrada',
+  WORK_FILE_UPLOADED: 'Arquivo enviado',
+  WORK_FILE_DELETED: 'Arquivo removido',
+  WORK_DIARY_CREATED: 'Registro de diário criado',
+}
+
+function getAssetErrorMessage(error: unknown, fallback: string): string {
+  const code = (error as { response?: { data?: { code?: string } } })?.response?.data?.code
+  const messages: Record<string, string> = {
+    FILE_REQUIRED: 'Escolha um arquivo antes de enviar.',
+    FILE_TOO_LARGE: 'O arquivo excede o limite de 10 MB.',
+    FILE_TYPE_INVALID: 'Formato não permitido para esta categoria.',
+    INVALID_CATEGORY: 'Escolha uma categoria válida.',
+    INVALID_DIARY_PHOTO: 'O diário aceita somente fotos JPG, PNG ou WebP.',
+    DIARY_BODY_REQUIRED: 'Escreva o que aconteceu antes de registrar.',
+    INVALID_DIARY_DATE: 'Informe uma data válida para o registro.',
+  }
+  return (code && messages[code]) || fallback
+}
+
+function fileKind(mimeType: string, originalName: string): string {
+  if (mimeType.startsWith('image/')) return 'IMG'
+  const extension = originalName.split('.').pop()?.toUpperCase()
+  return extension && extension.length <= 4 ? extension : 'ARQ'
 }
 
 function toDateInput(value: string | null): string {
@@ -82,6 +117,9 @@ export function WorkDetailPage() {
   const deleteStageMutation = useDeleteStage()
   const applyTemplateMutation = useApplyTemplate()
   const addNoteMutation = useAddWorkNote()
+  const uploadFileMutation = useUploadWorkFile()
+  const deleteFileMutation = useDeleteWorkFile()
+  const createDiaryMutation = useCreateWorkDiary()
   const toast = useToast()
   const { confirm, modal } = useConfirm()
   const [editingDetails, setEditingDetails] = useState(false)
@@ -90,10 +128,30 @@ export function WorkDetailPage() {
   const [selectedTemplateId, setSelectedTemplateId] = useState('')
   const [noteBody, setNoteBody] = useState('')
   const [details, setDetails] = useState<UpdateWorkPayload | null>(null)
+  const [fileCategory, setFileCategory] = useState<WorkFileCategory>('PHOTO')
+  const [fileCategoryFilter, setFileCategoryFilter] = useState<WorkFileCategory | ''>('')
+  const [fileSearch, setFileSearch] = useState('')
+  const [fileDescription, setFileDescription] = useState('')
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [fileError, setFileError] = useState('')
+  const [diaryBody, setDiaryBody] = useState('')
+  const [diaryDate, setDiaryDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [diaryPhotos, setDiaryPhotos] = useState<File[]>([])
+  const [diaryError, setDiaryError] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const diaryInputRef = useRef<HTMLInputElement>(null)
 
   usePageTitle(work ? work.name : 'Obra')
 
   const stageCountLabel = useMemo(() => `${work?.stages.length ?? 0} etapa${work?.stages.length === 1 ? '' : 's'}`, [work?.stages.length])
+  const visibleFiles = useMemo(() => {
+    const normalizedSearch = fileSearch.trim().toLocaleLowerCase('pt-BR')
+    return (work?.files ?? []).filter((file) => {
+      const matchesCategory = !fileCategoryFilter || file.category === fileCategoryFilter
+      const searchable = `${file.originalName} ${file.description ?? ''}`.toLocaleLowerCase('pt-BR')
+      return matchesCategory && (!normalizedSearch || searchable.includes(normalizedSearch))
+    })
+  }, [fileCategoryFilter, fileSearch, work?.files])
 
   function toggleDetailsEditor() {
     if (!work) return
@@ -217,6 +275,53 @@ export function WorkDetailPage() {
     }
   }
 
+  async function uploadFile() {
+    if (!work || !selectedFile) return
+    setFileError('')
+    try {
+      await uploadFileMutation.mutateAsync({ id: work.id, file: selectedFile, category: fileCategory, description: fileDescription })
+      setSelectedFile(null)
+      setFileDescription('')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      toast.success('Arquivo enviado para a obra.')
+    } catch (error) {
+      const message = getAssetErrorMessage(error, 'Não foi possível enviar o arquivo.')
+      setFileError(message)
+      toast.error(message)
+    }
+  }
+
+  async function removeFile(fileId: string, originalName: string) {
+    if (!work) return
+    const ok = await confirm({ title: 'Remover arquivo', message: `Remover “${originalName}” da obra?`, confirmLabel: 'Remover', danger: true })
+    if (!ok) return
+    try {
+      await deleteFileMutation.mutateAsync({ id: work.id, fileId })
+      toast.success('Arquivo removido.')
+    } catch {
+      toast.error('Não foi possível remover o arquivo.')
+    }
+  }
+
+  async function addDiaryEntry() {
+    if (!work || !diaryBody.trim() || !diaryDate) return
+    setDiaryError('')
+    const happenedAt = toIsoDate(diaryDate)
+    if (!happenedAt) return
+    try {
+      await createDiaryMutation.mutateAsync({ id: work.id, body: diaryBody.trim(), happenedAt, photos: diaryPhotos })
+      setDiaryBody('')
+      setDiaryPhotos([])
+      setDiaryDate(new Date().toISOString().slice(0, 10))
+      if (diaryInputRef.current) diaryInputRef.current.value = ''
+      toast.success('Registro adicionado ao diário.')
+    } catch (error) {
+      const message = getAssetErrorMessage(error, 'Não foi possível registrar no diário.')
+      setDiaryError(message)
+      toast.error(message)
+    }
+  }
+
   if (isLoading) return <PageLoading />
   if (error || !work) return <p style={{ color: 'var(--color-danger)' }}>Obra não encontrada.</p>
 
@@ -281,6 +386,48 @@ export function WorkDetailPage() {
                 ))}
               </div>
             )}
+          </section>
+
+          <section className="works-panel" aria-labelledby="works-files-title">
+            <div className="works-panel__header">
+              <div><h2 id="works-files-title">Arquivos e fotos</h2><p className="works-list__muted">Evidências da obra, organizadas por categoria e disponíveis somente para a equipe.</p></div>
+              <span className="works-section-count">{work.files.length} {work.files.length === 1 ? 'arquivo' : 'arquivos'}</span>
+            </div>
+            {canEdit && <form className="works-inline-form works-file-upload" onSubmit={(event) => { event.preventDefault(); void uploadFile() }}>
+              <div className="works-inline-form__grid">
+                <label>Categoria<select aria-label="Categoria do arquivo" value={fileCategory} onChange={(event) => setFileCategory(event.target.value as WorkFileCategory)}>{WORK_FILE_CATEGORIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                <label>Arquivo<input ref={fileInputRef} aria-label="Arquivo da obra" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.txt" onChange={(event) => { setSelectedFile(event.target.files?.[0] ?? null); setFileError('') }} /></label>
+                <label className="works-inline-form__full">Descrição<input aria-label="Descrição do arquivo" value={fileDescription} maxLength={500} placeholder="Ex.: antes da demolição, projeto aprovado" onChange={(event) => setFileDescription(event.target.value)} /></label>
+              </div>
+              <div className="works-file-upload__footer">
+                <span className="works-list__muted">Até 10 MB. JPG, PNG, WebP, PDF, Word, Excel ou TXT.</span>
+                <button className="works-action-button works-action-button--primary" type="submit" disabled={!selectedFile || uploadFileMutation.isPending}>{uploadFileMutation.isPending ? 'Enviando…' : 'Enviar arquivo'}</button>
+              </div>
+              {fileError && <p className="works-form-error" role="alert">{fileError}</p>}
+            </form>}
+            <div className="works-file-toolbar">
+              <label>Buscar<input aria-label="Buscar arquivos" value={fileSearch} placeholder="Nome ou descrição" onChange={(event) => setFileSearch(event.target.value)} /></label>
+              <label>Categoria<select aria-label="Filtrar arquivos por categoria" value={fileCategoryFilter} onChange={(event) => setFileCategoryFilter(event.target.value as WorkFileCategory | '')}><option value="">Todas as categorias</option>{WORK_FILE_CATEGORIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+            </div>
+            {visibleFiles.length === 0 ? <p className="works-list__muted works-empty-copy">{work.files.length === 0 ? 'Ainda não há arquivos. Envie o contrato, o projeto ou a primeira foto da obra.' : 'Nenhum arquivo corresponde à busca atual.'}</p> : <div className="works-file-list">{visibleFiles.map((file) => <article className="works-file" key={file.id}>
+              <div className="works-file__preview">
+                {file.mimeType.startsWith('image/') ? <img src={file.downloadUrl} alt={`Prévia de ${file.originalName}`} /> : <span aria-hidden="true">{fileKind(file.mimeType, file.originalName)}</span>}
+              </div>
+              <div className="works-file__content"><div className="works-file__title"><strong>{file.originalName}</strong><span className="works-file__category">{formatWorkFileCategory(file.category)}</span></div>{file.description && <p>{file.description}</p>}<div className="works-file__meta">{formatWorkFileSize(file.sizeBytes)} · {file.uploadedByUser?.email ?? 'Usuário removido'} · {formatWorkDate(file.createdAt)}</div></div>
+              <div className="works-file__actions"><a className="works-action-button" href={file.downloadUrl} target="_blank" rel="noreferrer">Abrir</a>{canEdit && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeFile(file.id, file.originalName)} disabled={deleteFileMutation.isPending}>Remover</button>}</div>
+            </article>)}</div>}
+          </section>
+
+          <section className="works-panel" aria-labelledby="works-diary-title">
+            <div className="works-panel__header"><div><h2 id="works-diary-title">Diário da obra</h2><p className="works-list__muted">Registre visitas, decisões e ocorrências com a data em que aconteceram.</p></div><span className="works-section-count">{work.diaryEntries.length} {work.diaryEntries.length === 1 ? 'registro' : 'registros'}</span></div>
+            {canEdit && <form className="works-inline-form works-diary-form" onSubmit={(event) => { event.preventDefault(); void addDiaryEntry() }}>
+              <div className="works-inline-form__grid"><label>Data do registro<input aria-label="Data do diário" type="date" value={diaryDate} onChange={(event) => setDiaryDate(event.target.value)} required /></label><label>Fotos da visita<input ref={diaryInputRef} aria-label="Fotos do diário" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { setDiaryPhotos(Array.from(event.target.files ?? []).slice(0, 10)); setDiaryError('') }} /></label></div>
+              <label>O que aconteceu<textarea aria-label="Texto do diário" rows={4} maxLength={4000} placeholder="Descreva a visita, avanço, decisão ou pendência…" value={diaryBody} onChange={(event) => setDiaryBody(event.target.value)} required /></label>
+              {diaryPhotos.length > 0 && <p className="works-list__muted">{diaryPhotos.length} {diaryPhotos.length === 1 ? 'foto selecionada' : 'fotos selecionadas'}: {diaryPhotos.map((photo) => photo.name).join(', ')}</p>}
+              <div className="works-stage__actions"><button className="works-action-button works-action-button--primary" type="submit" disabled={!diaryBody.trim() || !diaryDate || createDiaryMutation.isPending}>{createDiaryMutation.isPending ? 'Registrando…' : 'Registrar no diário'}</button></div>
+              {diaryError && <p className="works-form-error" role="alert">{diaryError}</p>}
+            </form>}
+            {work.diaryEntries.length === 0 ? <p className="works-list__muted works-empty-copy">Nenhum registro ainda. O diário ajuda a preservar o contexto da execução para toda a equipe.</p> : <div className="works-diary-list">{work.diaryEntries.map((entry) => <article className="works-diary-entry" key={entry.id}><div className="works-diary-entry__date"><time dateTime={entry.happenedAt}>{formatWorkDate(entry.happenedAt)}</time><span>{entry.authorUser?.email ?? 'Usuário removido'}</span></div><div className="works-diary-entry__body"><p>{entry.body}</p>{entry.files.length > 0 && <div className="works-diary-entry__photos">{entry.files.map((file) => <a href={file.downloadUrl} target="_blank" rel="noreferrer" key={file.id}><img src={file.downloadUrl} alt={`Foto do diário: ${file.originalName}`} /></a>)}</div>}<span className="works-diary-entry__created">Registrado em {formatWorkDate(entry.createdAt)}</span></div></article>)}</div>}
           </section>
 
           <section className="works-panel" aria-labelledby="works-notes-title">
