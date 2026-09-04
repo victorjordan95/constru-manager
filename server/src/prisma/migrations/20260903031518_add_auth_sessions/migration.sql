@@ -1,5 +1,10 @@
 -- AlterEnum
-ALTER TYPE "QuoteStatus" ADD VALUE 'EXPIRED';
+DO $$
+BEGIN
+    ALTER TYPE "QuoteStatus" ADD VALUE 'EXPIRED';
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
 
 -- CreateTable
 CREATE TABLE "AuthSession" (
