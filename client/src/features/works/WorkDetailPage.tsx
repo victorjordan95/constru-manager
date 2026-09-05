@@ -138,6 +138,7 @@ export function WorkDetailPage() {
   const [diaryDate, setDiaryDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [diaryPhotos, setDiaryPhotos] = useState<File[]>([])
   const [diaryError, setDiaryError] = useState('')
+  const [pdfGenerating, setPdfGenerating] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const diaryInputRef = useRef<HTMLInputElement>(null)
 
@@ -322,6 +323,21 @@ export function WorkDetailPage() {
     }
   }
 
+  async function handleDownloadReport() {
+    if (!work || pdfGenerating) return
+    setPdfGenerating(true)
+    try {
+      const { createWorkReportPdf } = await import('./workReportPdf')
+      const report = createWorkReportPdf(work)
+      report.document.save(report.filename)
+      toast.success('Relatório da obra baixado.')
+    } catch {
+      toast.error('Não foi possível gerar o relatório. Tente novamente.')
+    } finally {
+      setPdfGenerating(false)
+    }
+  }
+
   if (isLoading) return <PageLoading />
   if (error || !work) return <p style={{ color: 'var(--color-danger)' }}>Obra não encontrada.</p>
 
@@ -339,6 +355,7 @@ export function WorkDetailPage() {
           <p className="works-detail__client">{work.clientName} · orçamento #{work.quoteNumber}</p>
         </div>
         <div className="page-actions">
+          <button className="works-action-button" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}>{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}</button>
           {canEdit && <select aria-label="Status da obra" value={work.status} onChange={(event) => void changeStatus(event.target.value as WorkStatus)} disabled={updateWorkMutation.isPending}>
             {WORK_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>}

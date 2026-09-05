@@ -72,6 +72,18 @@ test.describe('Obras', () => {
     await expect(page.getByText('Cliente confirmou a vistoria.')).toBeVisible();
   });
 
+  test('baixa relatório operacional da obra', async ({ adminPage: page, acceptedQuote }) => {
+    await page.goto('/works');
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /.+/ })).toBeVisible();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Baixar relatório' }).click();
+    const download = await downloadPromise;
+
+    expect(download.suggestedFilename()).toMatch(/^relatorio-obra-[a-z0-9-]+\.pdf$/);
+  });
+
   test('cria modelo e aplica etapas à obra', async ({ adminPage: page, acceptedQuote }) => {
     await page.goto('/works/templates');
     await page.getByLabel('Nome do modelo').fill('Reforma rápida E2E');
