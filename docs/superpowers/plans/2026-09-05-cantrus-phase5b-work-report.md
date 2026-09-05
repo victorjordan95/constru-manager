@@ -31,17 +31,17 @@
 - Consumes: `WorkDetail` de `client/src/features/works/types.ts` e formatadores existentes de `works.utils.ts`.
 - Produces: `createWorkReportPdf(work: WorkDetail): { document: jsPDF; filename: string }`.
 
-- [ ] **Step 1: Escrever o teste vermelho para o nome seguro e os dados básicos**
+- [x] **Step 1: Escrever o teste vermelho para o nome seguro e os dados básicos**
 
 Criar uma obra mínima com nome contendo acentos e espaços e afirmar que `createWorkReportPdf` retorna `relatorio-obra-reforma-cozinha.pdf`, um documento `jsPDF` e uma saída PDF não vazia. Incluir uma etapa, um diário, uma observação e um arquivo na fixture para verificar que o documento é criado com o conteúdo completo.
 
-- [ ] **Step 2: Rodar somente o teste para confirmar o RED**
+- [x] **Step 2: Rodar somente o teste para confirmar o RED**
 
 Rodar `npm test -- src/features/works/workReportPdf.test.ts` no diretório `client`.
 
 Esperado: falha porque `workReportPdf.ts` ainda não existe ou porque `createWorkReportPdf` ainda não está exportada. Não corrigir a falha criando implementação antes desta confirmação.
 
-- [ ] **Step 3: Implementar a geração mínima do PDF**
+- [x] **Step 3: Implementar a geração mínima do PDF**
 
 Criar `createWorkReportPdf` com estas regras concretas:
 
@@ -56,13 +56,13 @@ Criar `createWorkReportPdf` com estas regras concretas:
 9. Listar arquivos sem buscar `downloadUrl`, apenas com nome, categoria, tamanho e data.
 10. Retornar `{ document: doc, filename: `relatorio-obra-${slug || 'obra'}.pdf` }`.
 
-- [ ] **Step 4: Rodar o teste para confirmar o GREEN**
+- [x] **Step 4: Rodar o teste para confirmar o GREEN**
 
 Rodar novamente `npm test -- src/features/works/workReportPdf.test.ts`.
 
 Esperado: o teste passa sem warnings de runtime e confirma que a saída PDF possui bytes.
 
-- [ ] **Step 5: Commitar o gerador testado**
+- [x] **Step 5: Commitar o gerador testado**
 
 ```bash
 git add client/src/features/works/workReportPdf.ts client/src/features/works/workReportPdf.test.ts
@@ -73,24 +73,24 @@ git commit -m "feat: generate work report PDF"
 
 **Files:**
 - Modify: `client/src/features/works/WorkDetailPage.tsx`
-- Modify: `client/src/features/works/works.css`
+- Inspect: `client/src/features/works/works.css` (the existing `.page-actions` responsive rules are sufficient; no change required)
 - Test: `e2e/specs/works.spec.ts`
 
 **Interfaces:**
 - Consumes: `createWorkReportPdf(work)` da Task 1.
 - Produces: botão acessível `Baixar relatório` e download autenticado com o nome retornado pelo gerador.
 
-- [ ] **Step 1: Escrever o E2E vermelho para o download**
+- [x] **Step 1: Escrever o E2E vermelho para o download**
 
 Adicionar um teste em `e2e/specs/works.spec.ts` que abra uma obra pela fixture `acceptedQuote`, espere o botão `Baixar relatório`, aguarde `page.waitForEvent('download')`, clique no botão e afirme que `download.suggestedFilename()` corresponde a `/^relatorio-obra-[a-z0-9-]+\.pdf$/`.
 
-- [ ] **Step 2: Rodar o E2E para confirmar o RED**
+- [x] **Step 2: Rodar o E2E para confirmar o RED**
 
 Com API e client locais disponíveis, rodar `npx playwright test e2e/specs/works.spec.ts -g "baixa relatório"` a partir da raiz.
 
 Esperado: falha porque o botão ainda não existe.
 
-- [ ] **Step 3: Integrar estado, lazy import e feedback**
+- [x] **Step 3: Integrar estado, lazy import e feedback**
 
 Adicionar `pdfGenerating` ao estado da página e `handleDownloadReport`. O handler deve:
 
@@ -111,13 +111,13 @@ try {
 
 Renderizar o botão no `.page-actions` antes do seletor de status. O botão não deve depender de `canEdit`, deve usar a classe de ação existente e deve trocar o texto para `Gerando relatório…` enquanto estiver desabilitado. Acrescentar apenas os ajustes de quebra de linha necessários para que o grupo de ações continue utilizável em telas estreitas.
 
-- [ ] **Step 4: Rodar o E2E para confirmar o GREEN**
+- [x] **Step 4: Rodar o E2E para confirmar o GREEN**
 
 Rodar novamente `npx playwright test e2e/specs/works.spec.ts -g "baixa relatório"`.
 
 Esperado: o teste passa e o arquivo sugerido termina em `.pdf`.
 
-- [ ] **Step 5: Commitar a integração**
+- [x] **Step 5: Commitar a integração**
 
 ```bash
 git add client/src/features/works/WorkDetailPage.tsx client/src/features/works/works.css e2e/specs/works.spec.ts
@@ -134,21 +134,21 @@ git commit -m "feat: add work report download"
 - Consumes: commits das Tasks 1 e 2.
 - Produces: branch pronta para revisão, sem deploy automático.
 
-- [ ] **Step 1: Rodar os testes do client**
+- [x] **Step 1: Rodar os testes do client**
 
 Rodar `npm test`, `npm run lint` e `npm run build` em `client`.
 
 Esperado: todos passam. A falha de integração do `server` por ausência de PostgreSQL local deve ser reportada separadamente, sem alterar o escopo do recurso.
 
-- [ ] **Step 2: Rodar o conjunto E2E de Obras e checar responsividade**
+- [x] **Step 2: Rodar o conjunto E2E de Obras e checar responsividade**
 
 Rodar `npx playwright test e2e/specs/works.spec.ts` com os serviços locais disponíveis. Confirmar também que o teste existente de 390 px continua passando.
 
-- [ ] **Step 3: Executar a crítica visual e o detector do Impeccable**
+- [x] **Step 3: Executar a crítica visual e o detector do Impeccable**
 
 Com o contexto de produto carregado, rodar `npx impeccable detect --json client/src/features/works/WorkDetailPage.tsx client/src/features/works/works.css`. Inspecionar o resultado; corrigir apenas problemas introduzidos pelo botão ou pelo grupo de ações.
 
-- [ ] **Step 4: Atualizar conhecimento durável**
+- [x] **Step 4: Atualizar conhecimento durável**
 
 Registrar a entrega na página Wiki `Cantrus Fase 5 Arquivos Diario 2026-09`, manter filtros avançados como próximo passo e atualizar `wiki/index.md` se uma nova página for criada.
 
