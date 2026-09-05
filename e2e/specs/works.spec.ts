@@ -10,9 +10,16 @@ test.describe('Obras', () => {
   test('ocupa a largura útil em telas operacionais amplas', async ({ adminPage: page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
 
-    for (const route of ['/home', '/works', '/finance', '/dre']) {
+    const routes = [
+      ['/home', 'Painel'],
+      ['/works', 'Obras'],
+      ['/finance', 'Financeiro'],
+      ['/dre', 'DRE'],
+    ] as const;
+
+    for (const [route, heading] of routes) {
       await page.goto(route);
-      await expect(page.locator('main')).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
       const width = await page.locator('main').evaluate((main) => {
         const element = main.firstElementChild;
         if (!element) throw new Error('Página sem conteúdo no shell principal');
