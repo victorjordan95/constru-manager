@@ -152,7 +152,7 @@ Com o contexto de produto carregado, rodar `npx impeccable detect --json client/
 
 Registrar a entrega na página Wiki `Cantrus Fase 5 Arquivos Diario 2026-09`, manter filtros avançados como próximo passo e atualizar `wiki/index.md` se uma nova página for criada.
 
-- [ ] **Step 5: Commitar a verificação e preparar a integração**
+- [x] **Step 5: Commitar a verificação e preparar a integração**
 
 ```bash
 git add docs/superpowers/specs/2026-09-05-cantrus-phase5b-work-report-design.md docs/superpowers/plans/2026-09-05-cantrus-phase5b-work-report.md
