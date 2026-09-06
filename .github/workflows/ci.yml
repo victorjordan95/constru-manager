@@ -89,6 +89,7 @@ jobs:
         working-directory: client
       - run: npm ci
         working-directory: server
+      - run: npx playwright install --with-deps chromium
       - run: npx tsc -p e2e/tsconfig.json --noEmit
       - run: npm run e2e
       - uses: actions/upload-artifact@v4
