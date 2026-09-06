@@ -50,13 +50,13 @@ export function formatWorkFileSize(bytes: number): string {
   return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value)} ${units[unitIndex]}`
 }
 
-export function filterWorks<T extends { name: string; clientName: string; status: WorkStatus; overdue: boolean }>(
+export function filterWorks<T extends { name: string; code?: string; clientName: string; status: WorkStatus; overdue: boolean }>(
   works: T[],
   filters: { search?: string; status?: WorkStatus; onlyOverdue?: boolean },
 ): T[] {
   const search = filters.search?.trim().toLocaleLowerCase('pt-BR') ?? ''
   return works.filter((work) => {
-    const matchesSearch = !search || `${work.name} ${work.clientName}`.toLocaleLowerCase('pt-BR').includes(search)
+    const matchesSearch = !search || `${work.name} ${work.clientName} ${work.code ?? ''}`.toLocaleLowerCase('pt-BR').includes(search)
     const matchesStatus = !filters.status || work.status === filters.status
     const matchesOverdue = !filters.onlyOverdue || work.overdue
     return matchesSearch && matchesStatus && matchesOverdue
@@ -66,4 +66,11 @@ export function filterWorks<T extends { name: string; clientName: string; status
 export function formatWorkDate(value: string | null): string {
   if (!value) return 'Sem data'
   return new Date(value).toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+}
+
+export const propertyTypes = [
+  ['RESIDENTIAL', 'Residencial'], ['COMMERCIAL', 'Comercial'], ['INDUSTRIAL', 'Industrial'], ['MIXED', 'Misto'], ['OTHER', 'Outro'],
+] as const
+export function formatPropertyType(value: string | null | undefined) {
+  return propertyTypes.find(([key]) => key === value)?.[1] ?? 'Não informado'
 }

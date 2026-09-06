@@ -16,6 +16,7 @@ import {
   serializePublicSnapshot,
 } from '../public/public.service'
 import { lockQuoteForUpdate } from '../../lib/quote-lock'
+import { lockSaleForUpdate } from '../finance/finance-lock'
 import { recordAuditEvent } from '../../lib/audit'
 
 export type StockWarning = {
@@ -687,6 +688,15 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
   await prisma.$transaction(async (tx) => {
     // Reverse sale + financial data
     if (quote.sale) {
+      await lockSaleForUpdate(tx, quote.sale.id, organizationId)
+      const work = await tx.work.findUnique({ where: { saleId: quote.sale.id }, select: { id: true } })
+      if (work) {
+        await tx.$queryRaw`SELECT id FROM "Work" WHERE id = ${work.id} FOR UPDATE`
+        const records = await tx.work.findUniqueOrThrow({ where: { id: work.id }, select: { _count: { select: { costs: true, budgetLines: true, changeOrders: true } } } })
+        if (Object.values(records._count).some(count => count > 0)) {
+          throw Object.assign(new Error('WORK_HAS_RECORDS'), { code: 'WORK_HAS_RECORDS', statusCode: 409 })
+        }
+      }
       const installmentIds = quote.sale.installments.map((i) => i.id)
       await tx.cashTransaction.deleteMany({ where: { installmentId: { in: installmentIds } } })
       await tx.installment.deleteMany({ where: { saleId: quote.sale.id } })
@@ -694,12 +704,12 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
     }
 
     // Restore stock if quote was accepted
-    if (quote.status === 'ACCEPTED' && quote.activeVersion) {
+    if (quote.status === 'ACCEPTED') {
       const productQtyMap = new Map<string, number>()
-      const isMultiSection = quote.activeVersion.sections.length > 0
+      const isMultiSection = (quote.activeVersion?.sections.length ?? 0) > 0
       const allItems = isMultiSection
-        ? quote.activeVersion.sections.flatMap((s) => s.items)
-        : quote.activeVersion.items
+        ? quote.activeVersion!.sections.flatMap((s) => s.items)
+        : quote.activeVersion?.items ?? []
 
       for (const item of allItems) {
         if (item.productId) {
@@ -714,6 +724,12 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
         }
       }
 
+      // Recorded outflows are authoritative even if a kit or quote version changed.
+      const outflows = await tx.stockMovement.findMany({ where: { type: 'OUTFLOW', reason: `Aprovação do orçamento ${id}`, product: { organizationId } } })
+      if (outflows.length) {
+        productQtyMap.clear()
+        for (const movement of outflows) productQtyMap.set(movement.productId, (productQtyMap.get(movement.productId) ?? 0) + movement.quantity)
+      }
       for (const [productId, qty] of productQtyMap) {
         const updated = await tx.product.updateMany({
           where: { id: productId, organizationId },
@@ -849,6 +865,7 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
       data: {
         organizationId,
         saleId: sale.id,
+        clientId: quote.clientId,
         name: quote.name ?? `Obra #${quote.quoteNumber}`,
         status: 'PLANNING',
       },

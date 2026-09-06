@@ -50,6 +50,12 @@ afterAll(async () => {
 // ─── POST /expenses (recurring) ───────────────────────────────────────────────
 
 describe('POST /expenses — recurring', () => {
+  it('rejects clearing required recurrence day and adding an incompatible one-off date', async () => {
+    const created = await request(app).post('/expenses').set('Authorization', `Bearer ${adminToken}`).send({ isRecurring: true, name: `${UNIQUE} Required date`, amount: 10000, dueDay: 5 })
+    await request(app).put(`/expenses/${created.body.id}`).set('Authorization', `Bearer ${adminToken}`).send({ dueDay: null }).expect(400)
+    await request(app).put(`/expenses/${created.body.id}`).set('Authorization', `Bearer ${adminToken}`).send({ dueDate: '2027-01-01T00:00:00.000Z' }).expect(400)
+    expect((await prisma.expense.findUnique({ where: { id: created.body.id } }))!.dueDay).toBe(5)
+  })
   it('creates recurring expense (ADMIN)', async () => {
     const res = await request(app)
       .post('/expenses')

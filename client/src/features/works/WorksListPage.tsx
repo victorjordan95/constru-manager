@@ -8,6 +8,8 @@ import { useWorks } from './hooks'
 import type { WorkListItem, WorkStatus } from './types'
 import { filterWorks, formatWorkDate } from './works.utils'
 import { WorkStatusBadge } from './WorkStatusBadge'
+import { WorkCreateForm } from './WorkCreateForm'
+import { useAuthStore } from '@/stores/authStore'
 import './works.css'
 
 const WORK_STATUSES: Array<{ value: WorkStatus; label: string }> = [
@@ -35,11 +37,11 @@ function WorkRow({ work }: { work: WorkListItem }) {
   return (
     <article className="works-list__row">
       <div>
-        <span className="works-list__label">Obra</span>
+        <span className="works-list__label">{work.code}</span>
         <Link className="works-list__name" to={'/works/$id' as never} params={{ id: work.id } as never}>
           {work.name}
         </Link>
-        <div className="works-list__muted">{work.clientName} · orçamento #{work.quoteNumber}</div>
+        <div className="works-list__muted">{work.clientName}{work.quoteNumber !== null ? ` · orçamento #${work.quoteNumber}` : ''}</div>
         {work.overdue && <div className="works-overdue"><span aria-hidden="true">!</span> Atrasada</div>}
       </div>
       <div>
@@ -56,7 +58,7 @@ function WorkRow({ work }: { work: WorkListItem }) {
       <div>
         <span className="works-list__label">Prazo final</span>
         <strong>{formatWorkDate(work.plannedEndAt)}</strong>
-        <div className="works-list__muted">{formatCurrency(work.total)}</div>
+        <div className="works-list__muted">{work.total === null ? 'Sem contrato vinculado' : formatCurrency(work.total)}</div>
       </div>
       <div className="works-list__actions">
         <Link to={'/works/$id' as never} params={{ id: work.id } as never}>
@@ -69,6 +71,9 @@ function WorkRow({ work }: { work: WorkListItem }) {
 
 export function WorksListPage() {
   usePageTitle('Obras')
+  const role = useAuthStore(state => state.user?.role)
+  const canCreate = role === 'ADMIN' || role === 'SALES'
+  const [creating, setCreating] = useState(false)
   const { data: works, isLoading, error } = useWorks()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<WorkStatus | ''>('')
@@ -98,10 +103,10 @@ export function WorksListPage() {
           <h1>Obras</h1>
           <p className="works-page__eyebrow">Acompanhe prazos, etapas e o próximo passo de cada execução.</p>
         </div>
-        <Link to="/quotes">
-          <button className="works-action-button" type="button">Ir para orçamentos</button>
-        </Link>
+        {canCreate && <button className="works-action-button works-action-button--primary" type="button" aria-expanded={creating} onClick={() => setCreating(value => !value)}>{creating ? 'Fechar cadastro' : '+ Nova obra'}</button>}
       </header>
+
+      {creating && <WorkCreateForm onClose={() => setCreating(false)} />}
 
       <section className="works-metrics" aria-label="Resumo das obras">
         <button className="works-metric" type="button" onClick={() => { setStatus('IN_PROGRESS'); setOnlyOverdue(false) }}>
@@ -139,7 +144,7 @@ export function WorksListPage() {
         </div>
 
         {!works || works.length === 0 ? (
-          <EmptyState iconPath={WORK_ICON} title="Nenhuma obra criada" description="Uma obra aparece aqui quando um orçamento é aceito. Comece pelos seus orçamentos." action={<Link to="/quotes"><button className="works-action-button works-action-button--primary" type="button">Ver orçamentos</button></Link>} />
+          <EmptyState iconPath={WORK_ICON} title="Nenhuma obra criada" description="Cadastre uma obra para acompanhar gastos, prazos e execução. Orçamentos aceitos também geram obras automaticamente." action={canCreate && !creating ? <button className="works-action-button works-action-button--primary" type="button" onClick={() => setCreating(true)}>Criar primeira obra</button> : undefined} />
         ) : filteredWorks.length === 0 ? (
           <EmptyState iconPath={WORK_ICON} title="Nenhuma obra encontrada" description="Tente outro termo ou limpe os filtros para ver todas as obras." action={<button className="works-action-button" type="button" onClick={() => { setSearch(''); setStatus(''); setOnlyOverdue(false) }}>Limpar filtros</button>} />
         ) : (

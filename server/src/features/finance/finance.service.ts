@@ -100,7 +100,9 @@ export function getInstallmentStatus(
   now = new Date(),
 ): 'PENDING' | 'PAID' | 'OVERDUE' {
   if (paidAmount >= amount) return 'PAID';
-  return dueDate < now ? 'OVERDUE' : 'PENDING';
+  // Due dates are calendar days stored in UTC, not payment cutoff instants.
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  return dueDate < today ? 'OVERDUE' : 'PENDING';
 }
 
 function isSummaryStatusVisible(
@@ -886,11 +888,12 @@ export async function getOverdueInstallments(organizationId: string) {
 
 export async function getUpcomingInstallments(organizationId: string) {
   const now = new Date();
-  const in15Days = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000);
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const in15Days = addUtcDays(today, 15);
 
   const installments = await prisma.installment.findMany({
     where: {
-      dueDate: { gte: now, lte: in15Days },
+      dueDate: { gte: today, lte: in15Days },
       sale: { quote: { organizationId } },
     },
     include: {

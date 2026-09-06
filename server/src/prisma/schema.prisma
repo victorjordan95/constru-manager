@@ -119,23 +119,25 @@ model Organization {
 }
 
 model User {
-  id                  String               @id @default(cuid())
-  email               String               @unique
-  passwordHash        String
-  role                Role
-  isActive            Boolean              @default(true)
-  createdAt           DateTime             @default(now())
-  organizationId      String?
-  organization        Organization?        @relation(fields: [organizationId], references: [id])
-  passwordResetTokens PasswordResetToken[]
-  authSessions        AuthSession[]
-  salePayments        SalePayment[]
-  auditEvents         AuditEvent[]
-  responsibleWorks    Work[]              @relation("WorkResponsible")
-  responsibleStages   WorkStage[]         @relation("StageResponsible")
-  workNotes           WorkNote[]           @relation("WorkNoteAuthor")
-  uploadedWorkFiles   WorkFile[]           @relation("WorkFileUploader")
-  workDiaryEntries    WorkDiaryEntry[]     @relation("WorkDiaryAuthor")
+  id                    String                 @id @default(cuid())
+  email                 String                 @unique
+  passwordHash          String
+  role                  Role
+  isActive              Boolean                @default(true)
+  createdAt             DateTime               @default(now())
+  organizationId        String?
+  organization          Organization?          @relation(fields: [organizationId], references: [id])
+  passwordResetTokens   PasswordResetToken[]
+  authSessions          AuthSession[]
+  salePayments          SalePayment[]
+  auditEvents           AuditEvent[]
+  responsibleWorks      Work[]                 @relation("WorkResponsible")
+  responsibleStages     WorkStage[]            @relation("StageResponsible")
+  workNotes             WorkNote[]             @relation("WorkNoteAuthor")
+  uploadedWorkFiles     WorkFile[]             @relation("WorkFileUploader")
+  workDiaryEntries      WorkDiaryEntry[]       @relation("WorkDiaryAuthor")
+  workBudgetRevisions   WorkBudgetRevision[]   @relation("WorkBudgetRevisionCreator")
+  workFinancialClosures WorkFinancialClosure[] @relation("WorkFinancialClosureCreator")
 }
 
 model AuthSession {
@@ -166,6 +168,8 @@ model Client {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])
   quotes         Quote[]
+
+  works Work[]
 
   @@unique([taxId, organizationId])
 }
@@ -329,42 +333,55 @@ model Sale {
 }
 
 model Work {
-  id                String       @id @default(cuid())
+  id                String                 @id @default(cuid())
+  workNumber        Int                    @unique @default(autoincrement())
   organizationId    String
-  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  saleId            String       @unique
-  sale              Sale         @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  saleId            String?                @unique
+  sale              Sale?                  @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  clientId          String?
+  client            Client?                @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  propertyType      String?
+  areaM2            Float?
+  description       String?
   name              String
   address           String?
   responsibleUserId String?
-  responsibleUser   User?        @relation("WorkResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  responsibleUser   User?                  @relation("WorkResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
   plannedStartAt    DateTime?
   plannedEndAt      DateTime?
-  status            WorkStatus   @default(PLANNING)
+  status            WorkStatus             @default(PLANNING)
   stages            WorkStage[]
   notes             WorkNote[]
   files             WorkFile[]
   diaryEntries      WorkDiaryEntry[]
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
+  budgetLines       WorkBudgetLine[]
+  costs             WorkCost[]
+  changeOrders      WorkChangeOrder[]
+  budgetRevisions   WorkBudgetRevision[]
+  financialClosures WorkFinancialClosure[]
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
 
   @@index([organizationId, status])
   @@index([organizationId, plannedEndAt])
 }
 
 model WorkStage {
-  id                String          @id @default(cuid())
+  id                String           @id @default(cuid())
   workId            String
-  work              Work            @relation(fields: [workId], references: [id], onDelete: Cascade)
+  work              Work             @relation(fields: [workId], references: [id], onDelete: Cascade)
   name              String
   responsibleUserId String?
-  responsibleUser   User?           @relation("StageResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+  responsibleUser   User?            @relation("StageResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
   dueDate           DateTime?
   order             Int
-  status            WorkStageStatus @default(PENDING)
+  status            WorkStageStatus  @default(PENDING)
   completedAt       DateTime?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  budgetLines       WorkBudgetLine[]
+  costs             WorkCost[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
   @@unique([workId, order])
   @@index([workId, status, dueDate])
@@ -407,13 +424,13 @@ model WorkNote {
 }
 
 model WorkFile {
-  id                  String            @id @default(cuid())
+  id                  String           @id @default(cuid())
   organizationId      String
-  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization        Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   workId              String
-  work                Work              @relation(fields: [workId], references: [id], onDelete: Cascade)
+  work                Work             @relation(fields: [workId], references: [id], onDelete: Cascade)
   diaryEntryId        String?
-  diaryEntry          WorkDiaryEntry?   @relation(fields: [diaryEntryId], references: [id], onDelete: SetNull)
+  diaryEntry          WorkDiaryEntry?  @relation(fields: [diaryEntryId], references: [id], onDelete: SetNull)
   originalName        String
   storagePublicId     String
   storageResourceType String
@@ -423,8 +440,9 @@ model WorkFile {
   category            WorkFileCategory
   description         String?
   uploadedByUserId    String?
-  uploadedByUser      User?             @relation("WorkFileUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
-  createdAt           DateTime          @default(now())
+  uploadedByUser      User?            @relation("WorkFileUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  createdAt           DateTime         @default(now())
+  costs               WorkCost[]
 
   @@index([organizationId, workId, createdAt])
   @@index([workId, category, createdAt])
@@ -461,25 +479,154 @@ model Installment {
 }
 
 model CashTransaction {
-  id             String          @id @default(cuid())
-  organizationId String
-  organization   Organization    @relation(fields: [organizationId], references: [id])
-  type           TransactionType
-  amount         Int
-  date           DateTime
-  origin         String
-  description    String?
-  category       String?
-  createdAt      DateTime        @default(now())
-  installmentId  String?         @unique
-  installment    Installment?    @relation(fields: [installmentId], references: [id])
-  expenseLogId   String?         @unique @map("fixedExpenseLogId")
-  expenseLog     ExpenseLog?     @relation(fields: [expenseLogId], references: [id])
-  salePaymentId  String?         @unique
-  salePayment    SalePayment?    @relation(fields: [salePaymentId], references: [id], onDelete: Cascade)
+  id                String           @id @default(cuid())
+  organizationId    String
+  organization      Organization     @relation(fields: [organizationId], references: [id])
+  type              TransactionType
+  amount            Int
+  date              DateTime
+  origin            String
+  description       String?
+  category          String?
+  createdAt         DateTime         @default(now())
+  installmentId     String?          @unique
+  installment       Installment?     @relation(fields: [installmentId], references: [id])
+  expenseLogId      String?          @unique @map("fixedExpenseLogId")
+  expenseLog        ExpenseLog?      @relation(fields: [expenseLogId], references: [id])
+  salePaymentId     String?          @unique
+  salePayment       SalePayment?     @relation(fields: [salePaymentId], references: [id], onDelete: Cascade)
+  workCostId        String?
+  workCost          WorkCost?        @relation(fields: [workCostId], references: [id], onDelete: SetNull)
+  workCostPaymentId String?          @unique
+  workCostPayment   WorkCostPayment? @relation(fields: [workCostPaymentId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, date])
   @@index([organizationId, type, date])
+  @@index([workCostId])
+}
+
+enum WorkCostStatus {
+  COMMITTED
+  PAID
+  CANCELLED
+}
+
+enum ChangeOrderStatus {
+  DRAFT
+  SHARED
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+model WorkBudgetLine {
+  id          String     @id @default(cuid())
+  workId      String
+  work        Work       @relation(fields: [workId], references: [id], onDelete: Cascade)
+  stageId     String?
+  stage       WorkStage? @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  description String
+  amount      Int
+  requestKey  String
+  createdAt   DateTime   @default(now())
+
+  @@unique([workId, requestKey])
+  @@index([workId])
+}
+
+model WorkCost {
+  id            String            @id @default(cuid())
+  workId        String
+  work          Work              @relation(fields: [workId], references: [id], onDelete: Cascade)
+  stageId       String?
+  stage         WorkStage?        @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  receiptFileId String?
+  receiptFile   WorkFile?         @relation(fields: [receiptFileId], references: [id], onDelete: SetNull)
+  description   String
+  category      String
+  amount        Int
+  supplierName  String?
+  quantity      Decimal?          @db.Decimal(12, 3)
+  unit          String?
+  unitAmount    Int?
+  incurredAt    DateTime?
+  dueDate       DateTime?
+  status        WorkCostStatus    @default(COMMITTED)
+  paidAt        DateTime?
+  requestKey    String
+  transactions  CashTransaction[]
+  payments      WorkCostPayment[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([workId, requestKey])
+  @@index([workId, status])
+}
+
+model WorkCostPayment {
+  id          String           @id @default(cuid())
+  workCostId  String
+  workCost    WorkCost         @relation(fields: [workCostId], references: [id], onDelete: Cascade)
+  amount      Int
+  paidAt      DateTime
+  requestKey  String
+  transaction CashTransaction?
+  createdAt   DateTime         @default(now())
+
+  @@unique([workCostId, requestKey])
+  @@index([workCostId, paidAt])
+}
+
+model WorkBudgetRevision {
+  id              String   @id @default(cuid())
+  workId          String
+  work            Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  version         Int
+  note            String?
+  total           Int
+  snapshot        Json
+  requestKey      String
+  createdByUserId String?
+  createdByUser   User?    @relation("WorkBudgetRevisionCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+
+  @@unique([workId, version])
+  @@unique([workId, requestKey])
+  @@index([workId, createdAt])
+}
+
+model WorkFinancialClosure {
+  id              String   @id @default(cuid())
+  workId          String
+  work            Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  snapshot        Json
+  requestKey      String
+  createdByUserId String?
+  createdByUser   User?    @relation("WorkFinancialClosureCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+
+  @@unique([workId, requestKey])
+  @@index([workId, createdAt])
+}
+
+model WorkChangeOrder {
+  id             String            @id @default(cuid())
+  workId         String
+  work           Work              @relation(fields: [workId], references: [id], onDelete: Cascade)
+  title          String
+  scope          String
+  amount         Int
+  additionalDays Int               @default(0)
+  dueDate        DateTime
+  validUntil     DateTime
+  status         ChangeOrderStatus @default(DRAFT)
+  tokenHash      String?           @unique
+  snapshot       Json?
+  decidedBy      String?
+  decidedAt      DateTime?
+  createdAt      DateTime          @default(now())
+
+  @@index([workId, createdAt])
 }
 
 model Expense {

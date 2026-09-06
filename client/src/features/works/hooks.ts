@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   addWorkNote,
+  createWork,
   applyTemplate,
   createWorkDiary,
   createStage,
@@ -36,6 +37,11 @@ export function useWorks(filters: { status?: WorkStatus; search?: string } = {})
 
 export function useWork(id: string) {
   return useQuery({ queryKey: ['works', id], queryFn: () => getWork(id), enabled: Boolean(id) })
+}
+
+export function useCreateWork() {
+  const queryClient = useQueryClient()
+  return useMutation({ mutationFn: createWork, onSuccess: () => invalidateWorkQueries(queryClient) })
 }
 
 function invalidateWorkQueries(queryClient: ReturnType<typeof useQueryClient>, id?: string) {
@@ -79,7 +85,10 @@ export function useDeleteStage() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, stageId }: { id: string; stageId: string }) => deleteStage(id, stageId),
-    onSuccess: (_data, variables) => invalidateWorkQueries(queryClient, variables.id),
+    onSuccess: (_data, variables) => {
+      invalidateWorkQueries(queryClient, variables.id)
+      void queryClient.invalidateQueries({ queryKey: ['work-costs', variables.id] })
+    },
   })
 }
 

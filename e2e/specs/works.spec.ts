@@ -44,7 +44,7 @@ test.describe('Obras', () => {
 
     await expect(page).toHaveURL(/\/works\/[^/]+$/);
     await expect(page.getByText(acceptedQuote.clientName)).toBeVisible();
-    await expect(page.getByText(/R\$\s*120,00/)).toBeVisible();
+    await expect(page.getByText(/R\$\s*120,00/).first()).toBeVisible();
 
     await page.getByRole('button', { name: '+ Adicionar etapa' }).click();
     await page.getByLabel('Nome da etapa').fill('Vistoria inicial');

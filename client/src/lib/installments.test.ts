@@ -28,7 +28,11 @@ describe('calculateInstallments', () => {
   it('advances months correctly', () => {
     const rows = calculateInstallments(20000, 2, '2026-01-31')
     expect(rows[0].dueDate).toBe('2026-01-31')
-    // JS Date rolls Jan 31 + 1 month to Mar 3 in non-leap year — accepted behavior
-    expect(rows[1].dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(rows[1].dueDate).toBe('2026-02-28')
+  })
+
+  it('restores the original day after a shorter month and supports leap years', () => {
+    expect(calculateInstallments(30000, 3, '2028-01-31').map(row => row.dueDate))
+      .toEqual(['2028-01-31', '2028-02-29', '2028-03-31'])
   })
 })

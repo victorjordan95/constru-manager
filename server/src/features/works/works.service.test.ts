@@ -4,6 +4,7 @@ describe('toWorkListResponse', () => {
   it('exposes client, sale value, progress, next stage and overdue state', () => {
     const response = toWorkListResponse({
       id: 'work-1',
+      workNumber: 12,
       name: 'Obra Centro',
       address: 'Rua A, 10',
       status: 'IN_PROGRESS',
@@ -25,6 +26,7 @@ describe('toWorkListResponse', () => {
 
     expect(response).toMatchObject({
       id: 'work-1',
+      code: 'OBR-000012',
       clientName: 'Cliente Centro',
       quoteNumber: 401,
       total: 125000,

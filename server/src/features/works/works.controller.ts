@@ -3,6 +3,7 @@ import multer from 'multer'
 import { WorkFileCategory } from '@prisma/client'
 import { AuthenticatedRequest } from '../auth/auth.types'
 import {
+  createWork,
   addWorkNote,
   applyTemplate,
   createWorkDiary,
@@ -25,6 +26,7 @@ import {
   WORK_FILE_MAX_SIZE,
 } from './works.service'
 import {
+  createWorkSchema,
   createStageSchema,
   diaryEntrySchema,
   noteSchema,
@@ -42,7 +44,7 @@ function auth(req: Request): AuthenticatedRequest['user'] {
 }
 
 function sendServiceError(res: Response, error: string): void {
-  const status = error === 'NOT_FOUND' ? 404 : error === 'STAGE_STARTED' || error === 'INVALID_STAGE_ORDER' ? 409 : 400
+  const status = error === 'NOT_FOUND' ? 404 : ['STAGE_STARTED', 'INVALID_STAGE_ORDER', 'CLIENT_LINKED_TO_SALE'].includes(error) ? 409 : 400
   res.status(status).json({ error, code: error })
 }
 
@@ -72,6 +74,17 @@ export async function handleListWorks(req: Request, res: Response, next: NextFun
     const parsed = workQuerySchema.safeParse(req.query)
     if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
     res.json(await listWorks(auth(req).organizationId!, parsed.data))
+  } catch (error) { next(error) }
+}
+
+export async function handleCreateWork(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const parsed = createWorkSchema.safeParse(req.body)
+    if (!parsed.success) { res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' }); return }
+    const user = auth(req)
+    const result = await createWork(user.organizationId!, user.userId, parsed.data)
+    if ('error' in result) { sendServiceError(res, result.error ?? 'INVALID_REQUEST'); return }
+    res.status(201).json(result.work)
   } catch (error) { next(error) }
 }
 

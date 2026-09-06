@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { Outlet, Link, useNavigate, useLocation } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/authStore'
 import { queryClient } from '@/lib/queryClient'
@@ -48,13 +48,14 @@ function NavItem({
   onClick: () => void
   currentPath: string
 }) {
-  const active = currentPath === to || (to !== '/home' && currentPath.startsWith(to))
+  const active = currentPath === to || (to !== '/home' && currentPath.startsWith(`${to}/`) && !(to === '/works' && currentPath.startsWith('/works/templates')))
   const [hovered, setHovered] = useState(false)
 
   return (
     <li>
       <Link
         to={to}
+        aria-current={active ? 'page' : undefined}
         onClick={onClick}
         className={!active && hovered ? 'sidebar-nav-link' : undefined}
         onMouseEnter={() => setHovered(true)}
@@ -80,14 +81,11 @@ function NavItem({
   )
 }
 
-function SectionLabel({ label }: { label: string }) {
-  return (
-    <li style={{ paddingLeft: 10, paddingTop: 12, paddingBottom: 2 }}>
-      <span style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)' }}>
-        {label}
-      </span>
-    </li>
-  )
+function NavGroup({ id, label, open, toggle, children }: { id: string; label: string; open: boolean; toggle: () => void; children: ReactNode }) {
+  return <li className="sidebar-group">
+    <button className="sidebar-group__toggle" type="button" aria-expanded={open} aria-controls={`nav-${id}`} onClick={toggle}><span>{label}</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ transform: open ? 'rotate(180deg)' : undefined }}><path d="m6 9 6 6 6-6" /></svg></button>
+    <ul id={`nav-${id}`} className="sidebar-group__links" hidden={!open}>{children}</ul>
+  </li>
 }
 
 // ── AppLayout ─────────────────────────────────────────────────────────────────
@@ -114,6 +112,10 @@ export function AppLayout() {
 
   const close = () => setIsOpen(false)
   const path = location.pathname
+  const [expanded, setExpanded] = useState<{ path: string; group: string | null } | null>(null)
+  const routeGroup = path.startsWith('/works') ? 'works' : ['/finance', '/cash-book', '/dre', '/expenses'].some(route => path.startsWith(route)) ? 'finance' : ['/clauses', '/users', '/settings'].some(route => path.startsWith(route)) ? 'admin' : user?.role === 'FINANCE' ? 'finance' : 'commercial'
+  const openGroup = expanded?.path === path ? expanded.group : routeGroup
+  const toggleGroup = (group: string) => setExpanded({ path, group: openGroup === group ? null : group })
 
   return (
     <div className="app-shell" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', fontFamily: 'var(--font-family)' }}>
@@ -151,54 +153,27 @@ export function AppLayout() {
               </>
             ) : (
               <>
-                {/* Operacional */}
-                {(user?.role === 'SALES' || user?.role === 'ADMIN') && (
+                {(user?.role === 'SALES' || user?.role === 'ADMIN') && <NavGroup id="commercial" label="Comercial" open={openGroup === 'commercial'} toggle={() => toggleGroup('commercial')}>
                   <NavItem to="/clients" label="Clientes" iconPath={icons.clients} onClick={close} currentPath={path} />
-                )}
-                {(user?.role === 'SALES' || user?.role === 'ADMIN') && (
-                  <NavItem to="/products" label="Produtos" iconPath={icons.products} onClick={close} currentPath={path} />
-                )}
-                {user?.role === 'ADMIN' && (
-                  <NavItem to="/kits" label="Kits" iconPath={icons.kits} onClick={close} currentPath={path} />
-                )}
-                {(user?.role === 'SALES' || user?.role === 'ADMIN') && (
                   <NavItem to="/quotes" label="Orçamentos" iconPath={icons.quotes} onClick={close} currentPath={path} />
-                )}
-                {(user?.role === 'SALES' || user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
-                  <NavItem to="/works" label="Obras" iconPath={icons.works} onClick={close} currentPath={path} />
-                )}
-                {user?.role === 'ADMIN' && (
-                  <NavItem to="/works/templates" label="Modelos de obra" iconPath={icons.works} onClick={close} currentPath={path} />
-                )}
-
-                {/* Financeiro */}
-                {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
-                  <SectionLabel label="Financeiro" />
-                )}
-                {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
+                  <NavItem to="/products" label="Produtos" iconPath={icons.products} onClick={close} currentPath={path} />
+                  {user?.role === 'ADMIN' && <NavItem to="/kits" label="Kits" iconPath={icons.kits} onClick={close} currentPath={path} />}
+                </NavGroup>}
+                <NavGroup id="works" label="Obras" open={openGroup === 'works'} toggle={() => toggleGroup('works')}>
+                  <NavItem to="/works" label="Acompanhamento de obras" iconPath={icons.works} onClick={close} currentPath={path} />
+                  {user?.role === 'ADMIN' && <NavItem to="/works/templates" label="Modelos de obra" iconPath={icons.works} onClick={close} currentPath={path} />}
+                </NavGroup>
+                {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && <NavGroup id="finance" label="Financeiro" open={openGroup === 'finance'} toggle={() => toggleGroup('finance')}>
                   <NavItem to="/finance" label="Painel" iconPath={icons.finance} onClick={close} currentPath={path} />
-                )}
-                {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
                   <NavItem to="/cash-book" label="Livro caixa" iconPath={icons.cashBook} onClick={close} currentPath={path} />
-                )}
-                {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
                   <NavItem to="/dre" label="DRE" iconPath={icons.dre} onClick={close} currentPath={path} />
-                )}
-                {(user?.role === 'ADMIN' || user?.role === 'FINANCE') && (
                   <NavItem to="/expenses" label="Despesas" iconPath={icons.expenses} onClick={close} currentPath={path} />
-                )}
-
-                {/* Administração */}
-                {user?.role === 'ADMIN' && <SectionLabel label="Administração" />}
-                {user?.role === 'ADMIN' && (
+                </NavGroup>}
+                {user?.role === 'ADMIN' && <NavGroup id="admin" label="Administração" open={openGroup === 'admin'} toggle={() => toggleGroup('admin')}>
                   <NavItem to="/clauses" label="Cláusulas" iconPath={icons.clauses} onClick={close} currentPath={path} />
-                )}
-                {user?.role === 'ADMIN' && (
                   <NavItem to="/users" label="Usuários" iconPath={icons.users} onClick={close} currentPath={path} />
-                )}
-                {user?.role === 'ADMIN' && (
                   <NavItem to="/settings" label="Configurações" iconPath={icons.settings} onClick={close} currentPath={path} />
-                )}
+                </NavGroup>}
               </>
             )}
           </ul>

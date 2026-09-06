@@ -6,6 +6,7 @@ import { getBillingPortalUrl } from '@/features/billing/api'
 export function SubscriptionRequiredPage() {
   const navigate = useNavigate()
   const clearAuth = useAuthStore((s) => s.clearAuth)
+  const canManageSubscription = useAuthStore((s) => s.user?.role === 'ADMIN')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -93,7 +94,7 @@ export function SubscriptionRequiredPage() {
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-          <button
+          {canManageSubscription ? <button
             type="button"
             onClick={() => void handleManageSubscription()}
             disabled={loading}
@@ -110,7 +111,7 @@ export function SubscriptionRequiredPage() {
             }}
           >
             {loading ? 'Aguarde...' : 'Gerenciar assinatura'}
-          </button>
+          </button> : <p>Peça ao administrador da empresa para regularizar a assinatura.</p>}
 
           <button
             type="button"

@@ -1,0 +1,627 @@
+
+> server@1.0.0 test
+> jest --runInBand
+
+FAIL src/features/finance/finance.service.test.ts
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env.test // tip: ⌘ override existing { override: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      ◇ injected env (2) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+  ● financial aggregates › includes manual transactions in summary, cashflow, and DRE while excluding other organizations
+
+    PrismaClientKnownRequestError: 
+    Invalid `prisma.cashTransaction.create()` invocation in
+    C:\freela\constru-manager\server\src\features\finance\finance.service.test.ts:132:30
+
+      129     description: 'Manual service income',
+      130   },
+      131 }),
+    → 132 prisma.cashTransaction.create(
+    The column `CashTransaction.workCostId` does not exist in the current database.
+
+      119 |     });
+      120 |
+    > 121 |     const [manualIncome, manualExpense, otherOrgIncome] = await Promise.all([
+          |                                                           ^
+      122 |       prisma.cashTransaction.create({
+      123 |         data: {
+      124 |           organizationId,
+
+      at ei.handleRequestError (../node_modules/@prisma/client/src/runtime/RequestHandler.ts:228:13)
+      at ei.handleAndLogRequestError (../node_modules/@prisma/client/src/runtime/RequestHandler.ts:174:12)
+      at ei.request (../node_modules/@prisma/client/src/runtime/RequestHandler.ts:143:12)
+      at a (../node_modules/@prisma/client/src/runtime/getPrismaClient.ts:833:24)
+          at async Promise.all (index 1)
+      at Object.<anonymous> (features/finance/finance.service.test.ts:121:59)
+
+FAIL src/features/auth/auth.routes.test.ts (10.278 s)
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env.test // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      ◇ injected env (2) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.error
+      PrismaClientUnknownRequestError: 
+      Invalid `prisma.authSession.create()` invocation in
+      C:\freela\constru-manager\server\src\features\auth\auth.controller.ts:131:30
+      
+        128 const accessToken = signAccessToken(payload);
+        129 const refreshToken = signRefreshToken(payload);
+        130 
+      → 131 await prisma.authSession.create(
+      Response from the Engine was empty
+          at ei.handleRequestError (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\RequestHandler.ts:237:13)
+          at ei.handleAndLogRequestError (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\RequestHandler.ts:174:12)
+          at ei.request (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\RequestHandler.ts:143:12)
+          at a (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:833:24)
+          at login (C:\freela\constru-manager\server\src\features\auth\auth.controller.ts:131:5) {
+        clientVersion: '6.19.3'
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at next (../node_modules/router/lib/route.js:132:14)
+      at login (features/auth/auth.controller.ts:143:5)
+
+  ● POST /auth/login › returns 200 with accessToken and sets refreshToken cookie on valid credentials
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/login › persists a hashed refresh session bound to the issued token
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/login › returns 401 INVALID_CREDENTIALS on wrong password
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/login › returns 401 INVALID_CREDENTIALS on unknown email
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/login › returns 400 VALIDATION_ERROR on invalid email format
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › returns 200 with a new accessToken using the refresh cookie
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › returns 401 INVALID_TOKEN when no cookie is sent
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › rotates the refresh session and rejects replay of the old token
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › rejects refresh when the user is deactivated after login
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › rejects refresh when the user role changes after login
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/logout › returns 204, clears cookie, and blacklists the refresh token
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/logout › returns 401 without Authorization header
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/register › returns 201 with user data when called by ADMIN
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/register › returns 400 EMAIL_TAKEN if email already exists
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/register › returns 403 FORBIDDEN when called by SALES role
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+FAIL src/features/auth/auth.service.test.ts (11.233 s)
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env.test // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      ◇ injected env (2) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+  ● hashPassword / verifyPassword › hashes a password and verifies it correctly
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      16 |
+      17 | describe('hashPassword / verifyPassword', () => {
+    > 18 |   it('hashes a password and verifies it correctly', async () => {
+         |   ^
+      19 |     const hash = await hashPassword('MySecret123!');
+      20 |     expect(hash).not.toBe('MySecret123!');
+      21 |     await expect(verifyPassword('MySecret123!', hash)).resolves.toBe(true);
+
+      at features/auth/auth.service.test.ts:18:3
+      at Object.<anonymous> (features/auth/auth.service.test.ts:17:1)
+
+
+Summary of all failing tests
+FAIL features/finance/finance.service.test.ts
+  ● financial aggregates › includes manual transactions in summary, cashflow, and DRE while excluding other organizations
+
+    PrismaClientKnownRequestError: 
+    Invalid `prisma.cashTransaction.create()` invocation in
+    C:\freela\constru-manager\server\src\features\finance\finance.service.test.ts:132:30
+
+      129     description: 'Manual service income',
+      130   },
+      131 }),
+    → 132 prisma.cashTransaction.create(
+    The column `CashTransaction.workCostId` does not exist in the current database.
+
+      119 |     });
+      120 |
+    > 121 |     const [manualIncome, manualExpense, otherOrgIncome] = await Promise.all([
+          |                                                           ^
+      122 |       prisma.cashTransaction.create({
+      123 |         data: {
+      124 |           organizationId,
+
+      at ei.handleRequestError (../node_modules/@prisma/client/src/runtime/RequestHandler.ts:228:13)
+      at ei.handleAndLogRequestError (../node_modules/@prisma/client/src/runtime/RequestHandler.ts:174:12)
+      at ei.request (../node_modules/@prisma/client/src/runtime/RequestHandler.ts:143:12)
+      at a (../node_modules/@prisma/client/src/runtime/getPrismaClient.ts:833:24)
+          at async Promise.all (index 1)
+      at Object.<anonymous> (features/finance/finance.service.test.ts:121:59)
+
+FAIL features/auth/auth.routes.test.ts (10.278 s)
+  ● POST /auth/login › returns 200 with accessToken and sets refreshToken cookie on valid credentials
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/login › persists a hashed refresh session bound to the issued token
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/login › returns 401 INVALID_CREDENTIALS on wrong password
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/login › returns 401 INVALID_CREDENTIALS on unknown email
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/login › returns 400 VALIDATION_ERROR on invalid email format
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › returns 200 with a new accessToken using the refresh cookie
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › returns 401 INVALID_TOKEN when no cookie is sent
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › rotates the refresh session and rejects replay of the old token
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › rejects refresh when the user is deactivated after login
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/refresh › rejects refresh when the user role changes after login
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/logout › returns 204, clears cookie, and blacklists the refresh token
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/logout › returns 401 without Authorization header
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/register › returns 201 with user data when called by ADMIN
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/register › returns 400 EMAIL_TAKEN if email already exists
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+  ● POST /auth/register › returns 403 FORBIDDEN when called by SALES role
+
+    thrown: "Exceeded timeout of 5000 ms for a hook.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      18 | let adminAgent: ReturnType<typeof request.agent>;
+      19 |
+    > 20 | beforeAll(async () => {
+         | ^
+      21 |   // Create test users directly in DB
+      22 |   await prisma.user.createMany({
+      23 |     data: [
+
+      at Object.<anonymous> (features/auth/auth.routes.test.ts:20:1)
+
+FAIL features/auth/auth.service.test.ts (11.233 s)
+  ● hashPassword / verifyPassword › hashes a password and verifies it correctly
+
+    thrown: "Exceeded timeout of 5000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      16 |
+      17 | describe('hashPassword / verifyPassword', () => {
+    > 18 |   it('hashes a password and verifies it correctly', async () => {
+         |   ^
+      19 |     const hash = await hashPassword('MySecret123!');
+      20 |     expect(hash).not.toBe('MySecret123!');
+      21 |     await expect(verifyPassword('MySecret123!', hash)).resolves.toBe(true);
+
+      at features/auth/auth.service.test.ts:18:3
+      at Object.<anonymous> (features/auth/auth.service.test.ts:17:1)
+
+
+Test Suites: 3 failed, 32 passed, 35 total
+Tests:       17 failed, 321 passed, 338 total
+Snapshots:   0 total
+Time:        191.445 s, estimated 250 s
+Ran all test suites.

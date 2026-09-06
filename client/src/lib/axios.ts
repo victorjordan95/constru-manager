@@ -2,7 +2,7 @@ import axios from 'axios'
 import type { AxiosError } from 'axios'
 import { config } from '@/config/env'
 import { useAuthStore } from '@/stores/authStore'
-import { decodeToken } from '@/lib/jwt'
+import { refreshSession } from './refreshSession'
 
 // Augment Axios config to include _retry sentinel for 401-refresh logic
 declare module 'axios' {
@@ -72,6 +72,7 @@ api.interceptors.response.use(
       return Promise.reject(error)
     }
     if (isRefreshing) {
+      orig._retry = true
       return new Promise<string>((resolve, reject) => queue.push({ resolve, reject })).then(
         (t) => {
           orig.headers.Authorization = `Bearer ${t}`
@@ -82,13 +83,7 @@ api.interceptors.response.use(
     orig._retry = true
     isRefreshing = true
     try {
-      const { data } = await axios.post<{ accessToken: string }>(
-        `${config.apiBaseUrl}/auth/refresh`,
-        {},
-        { withCredentials: true },
-      )
-      const { accessToken } = data
-      useAuthStore.getState().setAuth(accessToken, decodeToken(accessToken))
+      const accessToken = await refreshSession()
       processQueue(null, accessToken)
       orig.headers.Authorization = `Bearer ${accessToken}`
       return api(orig)

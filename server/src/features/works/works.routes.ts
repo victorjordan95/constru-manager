@@ -1,7 +1,9 @@
 import { Router } from 'express'
 import { authenticate } from '../../middlewares/authenticate'
 import { authorize } from '../../middlewares/authorize'
+import { commercialRouter } from './work-commercial.routes'
 import {
+  handleCreateWork,
   handleAddNote,
   handleApplyTemplate,
   handleCreateWorkDiary,
@@ -27,6 +29,7 @@ import {
 
 export const worksRouter = Router()
 worksRouter.use(authenticate)
+worksRouter.use(commercialRouter)
 
 worksRouter.get('/templates', authorize('ADMIN', 'SALES'), handleListTemplates)
 worksRouter.post('/templates', authorize('ADMIN'), handleCreateTemplate)
@@ -35,6 +38,7 @@ worksRouter.delete('/templates/:id', authorize('ADMIN'), handleDeleteTemplate)
 worksRouter.get('/people', authorize('ADMIN', 'SALES', 'FINANCE'), handleListWorkUsers)
 
 worksRouter.get('/', authorize('ADMIN', 'SALES', 'FINANCE'), handleListWorks)
+worksRouter.post('/', authorize('ADMIN', 'SALES'), handleCreateWork)
 worksRouter.get('/:id/files', authorize('ADMIN', 'SALES', 'FINANCE'), handleListWorkFiles)
 worksRouter.post('/:id/files', authorize('ADMIN', 'SALES'), workFileUpload, handleCreateWorkFile)
 worksRouter.delete('/:id/files/:fileId', authorize('ADMIN', 'SALES'), handleDeleteWorkFile)

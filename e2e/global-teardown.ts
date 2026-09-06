@@ -23,7 +23,7 @@ export default async function globalTeardown() {
 
   // Stop Docker container
   try {
-    execSync('docker compose -f e2e/docker-compose.test.yml down', {
+    execSync(process.env.E2E_LOCAL_POSTGRES === '1' ? 'node e2e/local-postgres.cjs stop' : 'docker compose -f e2e/docker-compose.test.yml down', {
       cwd: rootDir,
       stdio: 'inherit',
     });

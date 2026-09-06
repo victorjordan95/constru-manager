@@ -1,7 +1,8 @@
 import { Helmet } from 'react-helmet-async'
 import './LandingPage.css'
 
-const WA_NUMBER = '5500000000000' // TODO: replace with real number before deploy
+const contactNumber = (import.meta.env.VITE_CONTACT_WHATSAPP ?? '5512982153860').replace(/\D/g, '')
+const whatsappUrl = /^55[1-9]\d{9,10}$/.test(contactNumber) ? `https://wa.me/${contactNumber}` : null
 
 export function LandingPage() {
   return (
@@ -147,19 +148,19 @@ export function LandingPage() {
       {/* CTA Final */}
       <section className="lp-cta" aria-label="Contato">
         <h2 className="lp-cta__headline">Pronto para parar de perder dinheiro?</h2>
-        <p className="lp-cta__sub">Fale com a gente e veja o Cantrus em ação.</p>
+        <p className="lp-cta__sub">{whatsappUrl ? 'Fale com a gente e veja o Cantrus em ação.' : 'Crie sua conta e veja o Cantrus em ação.'}</p>
         <div className="lp-hero__actions">
           <a href="/signup" className="lp-btn lp-btn--primary">
             Criar conta grátis →
           </a>
-          <a
-            href={`https://wa.me/${WA_NUMBER}`}
+          {whatsappUrl && <a
+            href={whatsappUrl}
             className="lp-btn lp-btn--ghost"
             target="_blank"
             rel="noopener noreferrer"
           >
             Falar com a gente
-          </a>
+          </a>}
         </div>
       </section>
 

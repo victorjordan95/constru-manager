@@ -1,5 +1,6 @@
 import { Router, raw } from 'express';
 import { authenticate } from '../../middlewares/authenticate';
+import { authorize } from '../../middlewares/authorize';
 import { handleWebhook, billingPortal } from './billing.controller';
 
 export const billingRouter = Router();
@@ -12,4 +13,4 @@ billingRouter.post(
 );
 
 // Authenticated — create customer portal session
-billingRouter.post('/portal', authenticate, billingPortal);
+billingRouter.post('/portal', authenticate, authorize('ADMIN'), billingPortal);

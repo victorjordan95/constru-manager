@@ -86,6 +86,7 @@ export function WorksTemplatesPage() {
       </header>
 
       <section className="works-panel works-template-form" aria-labelledby="template-form-title">
+        {!editingId && <button className="works-action-button" type="button" onClick={() => { setName('Reforma residencial'); setStages([{ name: 'Vistoria e planejamento', defaultDays: '2' }, { name: 'Proteção e preparação', defaultDays: '4' }, { name: 'Demolição e retirada', defaultDays: '7' }, { name: 'Instalações e infraestrutura', defaultDays: '14' }, { name: 'Revestimentos e pintura', defaultDays: '24' }, { name: 'Vistoria final e entrega', defaultDays: '30' }]) }}>Usar sugestão de reforma residencial</button>}
         <div className="works-panel__header"><h2 id="template-form-title">{editingId ? 'Editar modelo' : 'Novo modelo'}</h2>{editingId && <button className="works-action-button" type="button" onClick={resetForm}>Cancelar edição</button>}</div>
         <label>Nome do modelo<input aria-label="Nome do modelo" value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Reforma residencial" maxLength={120} required /></label>
         <div className="works-inline-form">

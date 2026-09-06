@@ -1,5 +1,7 @@
 import jsPDF from 'jspdf'
 import type { WorkDetail } from './types'
+import type { CostData } from './WorkCostsPanel'
+import { formatPropertyType } from './works.utils'
 import { formatWorkDate, formatWorkFileCategory, formatWorkFileSize, formatWorkStageStatus, formatWorkStatus } from './works.utils'
 
 const PAGE_MARGIN = 18
@@ -44,7 +46,7 @@ function historyActionLabel(action: string): string {
   return labels[action] ?? action
 }
 
-export function createWorkReportPdf(work: WorkDetail): WorkReportPdf {
+export function createWorkReportPdf(work: WorkDetail, financial?: CostData): WorkReportPdf {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
@@ -99,8 +101,11 @@ export function createWorkReportPdf(work: WorkDetail): WorkReportPdf {
     const rows: Array<[string, string]> = [
       ['Status', formatWorkStatus(work.status)],
       ['Progresso', `${work.progress}% concluído`],
-      ['Valor da venda', formatCurrency(work.total)],
-      ['Recebido', formatCurrency(work.paidAmount)],
+      ['Código', work.code],
+      ['Contrato', work.total === null ? 'Não vinculado' : formatCurrency(work.total)],
+      ['Recebido', work.saleId ? formatCurrency(work.paidAmount) : 'Sem contrato vinculado'],
+      ['Tipo de imóvel', formatPropertyType(work.propertyType)],
+      ['Metragem', work.areaM2 ? `${work.areaM2.toLocaleString('pt-BR')} m²` : 'Não informada'],
       ['Responsável', work.responsibleUser?.email ?? 'Não definido'],
       ['Endereço', work.address ?? 'Não definido'],
       ['Início planejado', formatWorkDate(work.plannedStartAt)],
@@ -163,6 +168,62 @@ export function createWorkReportPdf(work: WorkDetail): WorkReportPdf {
       doc.setTextColor(stage.overdue ? 150 : 85, stage.overdue ? 45 : 85, stage.overdue ? 45 : 85)
       doc.text(detailLines, pageWidth - PAGE_MARGIN - contentWidth * 0.36, y)
       y += rowHeight
+    }
+    y += 3
+  }
+
+  const drawFinancial = () => {
+    if (!financial) return
+    drawSectionTitle('FECHAMENTO FINANCEIRO')
+    const latestClosure = financial.financialClosures[0]
+    if (latestClosure) {
+      setBody()
+      doc.setTextColor(85, 85, 85)
+      doc.text(`Fotografia financeira preservada em ${formatWorkDate(latestClosure.createdAt)} · orçamento-base ${formatCurrency(latestClosure.snapshot.baselineBudget)}`, PAGE_MARGIN, y)
+      y += 7
+    }
+    const summaryRows: Array<[string, string]> = [
+      ['Total apurado', formatCurrency(financial.summary.recorded)],
+      ['Pago', formatCurrency(financial.summary.paid)],
+      ['Pendente', formatCurrency(financial.summary.committed)],
+      ['Cancelado', formatCurrency(financial.summary.cancelled)],
+      ['Orçamento', financial.summary.budget ? formatCurrency(financial.summary.budget) : 'Sem orçamento'],
+      ['Diferença do orçamento', financial.summary.budget ? formatCurrency(financial.summary.budget - financial.summary.recorded) : 'Sem orçamento'],
+    ]
+    const summaryWidth = (contentWidth - 9) / 2
+    for (let index = 0; index < summaryRows.length; index += 2) {
+      const left = summaryRows[index]
+      const right = summaryRows[index + 1]
+      const leftLines = doc.splitTextToSize(left[1], summaryWidth - 2) as string[]
+      const rightLines = right ? doc.splitTextToSize(right[1], summaryWidth - 2) as string[] : []
+      const rowHeight = Math.max(leftLines.length, rightLines.length) * BODY_LINE_HEIGHT + 8
+      ensureRoom(rowHeight)
+      for (const [x, row, lines] of [[PAGE_MARGIN, left, leftLines], [PAGE_MARGIN + summaryWidth + 9, right, rightLines]] as const) {
+        if (!row) continue
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(105, 105, 105); doc.text(row[0].toUpperCase(), x, y)
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(35, 35, 35); doc.text(lines, x, y + 5)
+      }
+      y += rowHeight
+    }
+    y += 2
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(35, 35, 35); doc.text('LANÇAMENTOS', PAGE_MARGIN, y); y += 6
+    if (!financial.costs.length) { setBody(); doc.text('Nenhum gasto lançado.', PAGE_MARGIN, y); y += 7; return }
+    for (const cost of financial.costs) {
+      const status = cost.status === 'PAID' ? 'Pago' : cost.status === 'COMMITTED' ? 'Pendente' : 'Cancelado'
+      const supplier = cost.supplierName ? ` · ${cost.supplierName}` : ''
+      const composition = cost.quantity ? ` · ${Number(cost.quantity).toLocaleString('pt-BR')} ${cost.unit ?? 'un.'}${cost.unitAmount ? ` x ${formatCurrency(cost.unitAmount)}` : ''}` : ''
+      const detail = `${cost.category} · ${status}${supplier}${composition}${cost.stageId ? '' : ' · Sem etapa'}${cost.incurredAt ? ` · gasto em ${formatWorkDate(cost.incurredAt)}` : ''}${cost.dueDate ? ` · vence ${formatWorkDate(cost.dueDate)}` : ''}${cost.receiptFileId ? ' · comprovante anexado' : ''}`
+      const nameLines = doc.splitTextToSize(`${cost.description} · ${formatCurrency(cost.amount)}`, contentWidth * 0.58) as string[]
+      const detailLines = doc.splitTextToSize(detail, contentWidth * 0.38) as string[]
+      const rowHeight = Math.max(nameLines.length, detailLines.length) * BODY_LINE_HEIGHT + 5
+      ensureRoom(rowHeight); setBody(); doc.setFont('helvetica', 'bold'); doc.text(nameLines, PAGE_MARGIN + 2, y); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.8); doc.setTextColor(85, 85, 85); doc.text(detailLines, pageWidth - PAGE_MARGIN - contentWidth * 0.38, y); y += rowHeight
+      if (cost.payments.length) {
+        ensureRoom(8 + cost.payments.length * BODY_LINE_HEIGHT)
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(85, 85, 85); doc.text('PAGAMENTOS', PAGE_MARGIN + 7, y); y += BODY_LINE_HEIGHT
+        for (const payment of cost.payments) {
+          doc.setFont('helvetica', 'normal'); doc.text(`${formatWorkDate(payment.paidAt)} · ${formatCurrency(payment.amount)}`, PAGE_MARGIN + 7, y); y += BODY_LINE_HEIGHT
+        }
+      }
     }
     y += 3
   }
@@ -267,7 +328,7 @@ export function createWorkReportPdf(work: WorkDetail): WorkReportPdf {
   writeLines(work.name, PAGE_MARGIN, contentWidth)
   setBody()
   doc.setTextColor(85, 85, 85)
-  doc.text(`${work.clientName} · orçamento #${work.quoteNumber}`, PAGE_MARGIN, y)
+  doc.text(`${work.code} · ${work.clientName}${work.quoteNumber !== null ? ` · orçamento #${work.quoteNumber}` : ''}`, PAGE_MARGIN, y)
   doc.text(`Gerado em ${new Date().toLocaleDateString('pt-BR')}`, pageWidth - PAGE_MARGIN, y, { align: 'right' })
   y += 8
   doc.setDrawColor(BRAND.red, BRAND.green, BRAND.blue)
@@ -276,6 +337,13 @@ export function createWorkReportPdf(work: WorkDetail): WorkReportPdf {
   y += 7
 
   drawSummary()
+  drawFinancial()
+  if (work.description) {
+    drawSectionTitle('CARACTERÍSTICAS DA OBRA')
+    setBody()
+    writeLines(work.description, PAGE_MARGIN, contentWidth)
+    y += 6
+  }
   drawStages()
   drawDiary()
   drawNotes()

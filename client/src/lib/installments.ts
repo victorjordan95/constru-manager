@@ -21,10 +21,12 @@ export function calculateInstallments(
 
   const base = Math.floor(remaining / count)
   const remainder = remaining - base * count
+  const [year, month, day] = firstDate.split('-').map(Number)
 
   return Array.from({ length: count }, (_, i) => {
-    const d = new Date(`${firstDate}T12:00:00`)
-    d.setMonth(d.getMonth() + i)
+    // Clamp to the target month's last day without drifting subsequent months.
+    const lastDay = new Date(Date.UTC(year, month + i, 0)).getUTCDate()
+    const d = new Date(Date.UTC(year, month - 1 + i, Math.min(day, lastDay)))
     const dueDate = d.toISOString().slice(0, 10)
     const amount = i === count - 1 ? base + remainder : base
     return { index: i + 1, dueDate, amount }

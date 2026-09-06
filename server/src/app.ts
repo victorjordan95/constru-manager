@@ -37,7 +37,7 @@ app.use(cookieParser());
 // /billing MUST come before express.json() — webhook needs raw body for Stripe sig verification
 app.use('/billing', billingRouter);
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
 // Routes
 app.use('/health', healthRouter);

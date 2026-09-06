@@ -2,6 +2,9 @@
   "name": "constru-manager",
   "private": true,
   "scripts": {
+    "test:db:start": "node e2e/local-postgres.cjs start",
+    "test:db:stop": "node e2e/local-postgres.cjs stop",
+    "e2e:local": "node e2e/local-e2e.cjs",
     "e2e": "playwright test --config e2e/playwright.config.ts",
     "e2e:ui": "playwright test --config e2e/playwright.config.ts --ui"
   },
@@ -9,5 +12,8 @@
     "@playwright/test": "^1.62.1",
     "@types/node": "^22.20.1",
     "typescript": "^6.0.3"
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/windows-x64": "16.14.0-beta.17"
   }
 }

@@ -28,6 +28,10 @@ export async function getWork(id: string): Promise<WorkDetail> {
   return data
 }
 
+export async function createWork(payload: UpdateWorkPayload): Promise<WorkDetail> {
+  return (await api.post<WorkDetail>('/works', payload)).data
+}
+
 export async function updateWork(id: string, payload: UpdateWorkPayload): Promise<WorkDetail> {
   const { data } = await api.put<WorkDetail>(`/works/${id}`, payload)
   return data

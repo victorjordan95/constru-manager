@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
+import { api } from '@/lib/axios'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { PageLoading } from '@/components/PageLoading'
 import { useConfirm } from '@/components/useConfirm'
@@ -23,9 +24,14 @@ import {
   useWorkUsers,
 } from './hooks'
 import type { CreateStagePayload, UpdateStagePayload, UpdateWorkPayload, WorkFileCategory, WorkStage, WorkStatus } from './types'
-import { formatWorkDate, formatWorkFileCategory, formatWorkFileSize, formatWorkStatus } from './works.utils'
+import { formatPropertyType, formatWorkDate, formatWorkFileCategory, formatWorkFileSize, formatWorkStatus } from './works.utils'
 import { WorkStageEditor } from './WorkStageEditor'
 import { WorkStatusBadge } from './WorkStatusBadge'
+import { WorkCostsPanel } from './WorkCostsPanel'
+import { WorkPropertyFields, WorkClientField } from './WorkPropertyFields'
+import type { WorkDetail } from './types'
+import type { CostData } from './WorkCostsPanel'
+import { WorkChangeOrdersPanel } from './WorkChangeOrdersPanel'
 import './works.css'
 
 const WORK_STATUSES: Array<{ value: WorkStatus; label: string }> = [
@@ -88,8 +94,11 @@ function toIsoDate(value: string): string | null {
   return value ? `${value}T00:00:00.000Z` : null
 }
 
-function toWorkUpdatePayload(work: { name: string; address: string | null; responsibleUser: { id: string } | null; plannedStartAt: string | null; plannedEndAt: string | null; status: WorkStatus }): UpdateWorkPayload {
+function toWorkUpdatePayload(work: WorkDetail): UpdateWorkPayload {
   return {
+    propertyType: work.propertyType,
+    areaM2: work.areaM2,
+    description: work.description,
     name: work.name,
     address: work.address,
     responsibleUserId: work.responsibleUser?.id ?? null,
@@ -328,7 +337,8 @@ export function WorkDetailPage() {
     setPdfGenerating(true)
     try {
       const { createWorkReportPdf } = await import('./workReportPdf')
-      const report = createWorkReportPdf(work)
+      const financial = await api.get<CostData>(`/works/${work.id}/costs`).then(response => response.data)
+      const report = createWorkReportPdf(work, financial)
       report.document.save(report.filename)
       toast.success('Relatório da obra baixado.')
     } catch {
@@ -352,7 +362,7 @@ export function WorkDetailPage() {
             <WorkStatusBadge status={work.status} />
             {work.overdue && <span className="works-overdue"><span aria-hidden="true">!</span> Atrasada</span>}
           </div>
-          <p className="works-detail__client">{work.clientName} · orçamento #{work.quoteNumber}</p>
+          <p className="works-detail__client">{work.code} · {work.clientName}{work.quoteNumber !== null ? ` · orçamento #${work.quoteNumber}` : ''}</p>
         </div>
         <div className="page-actions">
           <button className="works-action-button" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}>{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}</button>
@@ -365,6 +375,8 @@ export function WorkDetailPage() {
 
       <div className="works-detail__layout">
         <main>
+          <WorkCostsPanel work={work} />
+          {work.saleId && <WorkChangeOrdersPanel workId={work.id} />}
           <section className="works-panel" aria-labelledby="works-stages-title">
             <div className="works-panel__header">
               <div><h2 id="works-stages-title">Cronograma</h2><p className="works-list__muted">{stageCountLabel} · {work.progress}% concluído</p></div>
@@ -467,8 +479,11 @@ export function WorkDetailPage() {
             <div className="works-panel__header"><h2 id="works-details-title">Detalhes da execução</h2>{canEdit && <button className="works-action-button" type="button" onClick={toggleDetailsEditor}>{editingDetails ? 'Fechar' : 'Editar'}</button>}</div>
             {!editingDetails ? (
               <div className="works-summary-grid">
-                <div className="works-summary-grid__item"><span>Valor da venda</span><strong>{formatCurrency(work.total)}</strong></div>
-                <div className="works-summary-grid__item"><span>Recebido</span><strong>{formatCurrency(work.paidAmount)}</strong></div>
+                <div className="works-summary-grid__item"><span>Contrato</span><strong>{work.total === null ? 'Não vinculado' : formatCurrency(work.total)}</strong></div>
+                {work.saleId && <div className="works-summary-grid__item"><span>Recebido</span><strong>{formatCurrency(work.paidAmount)}</strong></div>}
+                <div className="works-summary-grid__item"><span>Tipo de imóvel</span><strong>{formatPropertyType(work.propertyType)}</strong></div>
+                <div className="works-summary-grid__item"><span>Metragem</span><strong>{work.areaM2 ? `${work.areaM2.toLocaleString('pt-BR')} m²` : 'Não informada'}</strong></div>
+                <div className="works-summary-grid__item works-description"><span>Características</span><p>{work.description || 'Não informadas'}</p></div>
                 <div className="works-summary-grid__item"><span>Responsável</span><strong>{work.responsibleUser?.email ?? 'Não definido'}</strong></div>
                 <div className="works-summary-grid__item"><span>Início planejado</span><strong>{formatWorkDate(work.plannedStartAt)}</strong></div>
                 <div className="works-summary-grid__item"><span>Fim planejado</span><strong>{formatWorkDate(work.plannedEndAt)}</strong></div>
@@ -478,6 +493,8 @@ export function WorkDetailPage() {
               <form className="works-detail-form" onSubmit={(event) => { event.preventDefault(); void saveDetails() }}>
                 <label className="works-detail-form__field">Nome<input aria-label="Nome da obra" value={details?.name ?? work.name} onChange={(event) => patchDetails({ name: event.target.value })} required maxLength={120} /></label>
                 <label className="works-detail-form__field">Endereço<input aria-label="Endereço da obra" value={details ? details.address ?? '' : work.address ?? ''} onChange={(event) => patchDetails({ address: event.target.value || null })} maxLength={240} /></label>
+                {!work.saleId && <WorkClientField value={details?.clientId === undefined ? work.clientId : details.clientId} onChange={clientId => patchDetails({ clientId })} />}
+                <WorkPropertyFields value={details ?? work} onChange={patchDetails} />
                 <div className="works-detail-form__grid">
                   <label className="works-detail-form__field">Responsável<select aria-label="Responsável da obra" value={details ? details.responsibleUserId ?? '' : work.responsibleUser?.id ?? ''} onChange={(event) => patchDetails({ responsibleUserId: event.target.value || null })}><option value="">Sem responsável</option>{users.map((userOption) => <option key={userOption.id} value={userOption.id}>{userOption.email}</option>)}</select></label>
                   <label className="works-detail-form__field">Status<select aria-label="Status no formulário" value={details?.status ?? work.status} onChange={(event) => patchDetails({ status: event.target.value as WorkStatus })}>{WORK_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>

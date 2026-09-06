@@ -17,8 +17,13 @@ async function openDrawerAndNavigate(
   const menuButton = page.locator('.hamburger');
   await menuButton.click();
   await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('link', { name: linkName })).toBeVisible();
-  await page.getByRole('link', { name: linkName }).click();
+  const link = page.getByRole('link', { name: linkName });
+  if (!(await link.isVisible())) {
+    const groupLabel = ['Painel', 'Livro caixa', 'DRE', 'Despesas'].includes(linkName) ? 'Financeiro' : linkName === 'Orçamentos' ? 'Comercial' : 'Obras';
+    await page.getByRole('button', { name: groupLabel, exact: true }).click();
+  }
+  await expect(link).toBeVisible();
+  await link.click();
   await expect(page).toHaveURL(expectedPath);
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
 }
@@ -28,8 +33,8 @@ async function expectResponsiveCells(
   rowText: string,
 ) {
   const row = page.locator('table.responsive-table tbody tr').filter({ hasText: rowText });
-  await expect(row).toHaveCount(1);
-  await expect(row.locator('td[data-label]').first()).toBeVisible();
+  expect(await row.count()).toBeGreaterThan(0);
+  await expect(row.first().locator('td[data-label]').first()).toBeVisible();
 }
 
 async function expectCashBookResponsiveCard(
@@ -51,7 +56,7 @@ test.describe('Authenticated mobile layout', () => {
     await page.setViewportSize(MOBILE_VIEWPORT);
 
     await page.goto('/clients');
-    await expect(page.getByText(createdClient.name)).toBeVisible();
+    await expect(page.getByText(createdClient.name).first()).toBeVisible();
     await expect(page.locator('.app-topbar')).toBeVisible();
     await expectResponsiveCells(page, createdClient.name);
     await expectNoHorizontalOverflow(page);

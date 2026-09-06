@@ -30,7 +30,7 @@ const testEnv = {
 
 function assertDockerAvailable(): void {
   try {
-    execSync('docker info', { stdio: 'ignore' });
+    execSync('docker info', { stdio: 'ignore', timeout: 15000 });
   } catch {
     throw new Error(
       '[e2e] Docker Desktop is not available. Start Docker Desktop and rerun: npm run e2e',
@@ -72,11 +72,11 @@ async function waitForServer(url: string, maxMs = 30_000): Promise<void> {
 }
 
 export default async function globalSetup() {
-  assertDockerAvailable();
+  if (process.env.E2E_LOCAL_POSTGRES !== '1') assertDockerAvailable();
 
   // 1. Start Postgres container
   console.log('[e2e] Starting test Postgres...');
-  execSync('docker compose -f e2e/docker-compose.test.yml up -d', {
+  execSync(process.env.E2E_LOCAL_POSTGRES === '1' ? 'node e2e/local-postgres.cjs start' : 'docker compose -f e2e/docker-compose.test.yml up -d', {
     cwd: rootDir,
     stdio: 'inherit',
   });

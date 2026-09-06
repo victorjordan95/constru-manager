@@ -81,6 +81,15 @@ afterAll(async () => {
 })
 
 describe('works API', () => {
+  it('preserves completion time when editing an already completed stage', async () => {
+    const response = await request(app)
+      .patch(`/works/${workId}/stages/${stageAId}`)
+      .set('Authorization', `Bearer ${salesToken}`)
+      .send({ name: 'Preparação revisada', responsibleUserId: null, dueDate: null, status: 'COMPLETED' })
+    expect(response.status).toBe(200)
+    expect(response.body.completedAt).toBe('2026-09-02T00:00:00.000Z')
+  })
+
   it('lists work progress, next stage and overdue state for FINANCE', async () => {
     const response = await request(app)
       .get('/works?search=Centro&status=IN_PROGRESS')

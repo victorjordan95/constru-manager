@@ -12,6 +12,7 @@ import {
 } from './works.utils'
 import type {
   CreateStageInput,
+  CreateWorkInput,
   DiaryEntryInput,
   TemplateInput,
   UpdateStageInput,
@@ -46,6 +47,11 @@ type ListStageSource = {
 
 export type WorkListSource = {
   id: string
+  workNumber: number
+  client?: { id: string; name: string } | null
+  propertyType?: string | null
+  areaM2?: number | null
+  description?: string | null
   name: string
   address: string | null
   status: WorkStatusLike
@@ -57,11 +63,12 @@ export type WorkListSource = {
     total: number
     paidAmount: number
     quote: { quoteNumber: number; client: { id: string; name: string } }
-  }
+  } | null
   stages: ListStageSource[]
 }
 
 const workListInclude = {
+  client: { select: { id: true, name: true } },
   responsibleUser: { select: { id: true, email: true } },
   sale: {
     select: {
@@ -165,18 +172,22 @@ export function toWorkListResponse(work: WorkListSource, now = new Date()) {
   const nextStage = getNextStage(work.stages)
   return {
     id: work.id,
+    code: `OBR-${String(work.workNumber).padStart(6, '0')}`,
+    propertyType: work.propertyType ?? null,
+    areaM2: work.areaM2 ?? null,
+    description: work.description ?? null,
     name: work.name,
     address: work.address,
     status: work.status,
     plannedStartAt: toIso(work.plannedStartAt),
     plannedEndAt: toIso(work.plannedEndAt),
     responsibleUser: work.responsibleUser,
-    clientId: work.sale.quote.client.id,
-    clientName: work.sale.quote.client.name,
-    quoteNumber: work.sale.quote.quoteNumber,
-    saleId: work.sale.id,
-    total: work.sale.total,
-    paidAmount: work.sale.paidAmount,
+    clientId: work.client?.id ?? work.sale?.quote.client.id ?? null,
+    clientName: work.client?.name ?? work.sale?.quote.client.name ?? 'Sem cliente',
+    quoteNumber: work.sale?.quote.quoteNumber ?? null,
+    saleId: work.sale?.id ?? null,
+    total: work.sale?.total ?? null,
+    paidAmount: work.sale?.paidAmount ?? 0,
     progress: calculateProgress(work.stages),
     overdue: isWorkOverdue(work, now),
     nextStage: nextStage
@@ -244,6 +255,8 @@ export async function listWorks(organizationId: string, filters: WorkQuery = {})
       ? {
           OR: [
             { name: { contains: filters.search, mode: 'insensitive' } },
+            { client: { name: { contains: filters.search, mode: 'insensitive' } } },
+            ...(/^OBR-\d+$/i.test(filters.search) ? [{ workNumber: Number(filters.search.slice(4)) }] : []),
             { sale: { quote: { client: { name: { contains: filters.search, mode: 'insensitive' } } } } },
           ],
         }
@@ -338,7 +351,19 @@ export function validateWorkUpload(file: WorkUploadFile | undefined, category: s
 }
 
 async function findWorkForOrganization(id: string, organizationId: string) {
-  return prisma.work.findFirst({ where: { id, organizationId }, select: { id: true, plannedStartAt: true, plannedEndAt: true } })
+  return prisma.work.findFirst({ where: { id, organizationId }, select: { id: true, saleId: true, clientId: true, plannedStartAt: true, plannedEndAt: true } })
+}
+
+export async function createWork(organizationId: string, actorUserId: string, input: CreateWorkInput) {
+  if (hasInvalidDateRange(input.plannedStartAt, input.plannedEndAt)) return { error: 'INVALID_DATES' as const }
+  if (!(await userBelongsToOrganization(organizationId, input.responsibleUserId))) return { error: 'INVALID_RESPONSIBLE' as const }
+  if (input.clientId && !(await prisma.client.findFirst({ where: { id: input.clientId, organizationId, isActive: true } }))) return { error: 'INVALID_CLIENT' as const }
+  const work = await prisma.$transaction(async tx => {
+    const created = await tx.work.create({ data: { ...input, organizationId } })
+    await recordAuditEvent(tx, { organizationId, actorUserId, action: 'WORK_CREATED', entityType: 'Work', entityId: created.id, metadata: { origin: 'MANUAL' } })
+    return created
+  })
+  return getWork(work.id, organizationId)
 }
 
 export async function updateWork(id: string, organizationId: string, actorUserId: string, input: UpdateWorkInput) {
@@ -346,12 +371,18 @@ export async function updateWork(id: string, organizationId: string, actorUserId
   if (!existing) return { error: 'NOT_FOUND' as const }
   if (hasInvalidDateRange(input.plannedStartAt, input.plannedEndAt)) return { error: 'INVALID_DATES' as const }
   if (!(await userBelongsToOrganization(organizationId, input.responsibleUserId))) return { error: 'INVALID_RESPONSIBLE' as const }
+  if (input.clientId && !(await prisma.client.findFirst({ where: { id: input.clientId, organizationId, isActive: true } }))) return { error: 'INVALID_CLIENT' as const }
+  if (existing.saleId && input.clientId !== undefined && input.clientId !== existing.clientId) return { error: 'CLIENT_LINKED_TO_SALE' as const }
 
   await prisma.$transaction(async (tx) => {
     await tx.work.update({
       where: { id },
       data: {
         name: input.name,
+        clientId: input.clientId,
+        propertyType: input.propertyType,
+        areaM2: input.areaM2,
+        description: input.description,
         address: input.address,
         responsibleUserId: input.responsibleUserId,
         plannedStartAt: input.plannedStartAt,
@@ -405,9 +436,11 @@ export async function updateStage(workId: string, stageId: string, organizationI
   if (!work) return { error: 'NOT_FOUND' as const }
   if (!(await userBelongsToOrganization(organizationId, input.responsibleUserId))) return { error: 'INVALID_RESPONSIBLE' as const }
 
-  const existing = await prisma.workStage.findFirst({ where: { id: stageId, workId }, select: { id: true } })
+  const existing = await prisma.workStage.findFirst({ where: { id: stageId, workId }, select: { id: true, status: true, completedAt: true } })
   if (!existing) return { error: 'NOT_FOUND' as const }
-  const completedAt = input.status === 'COMPLETED' ? new Date() : null
+  const completedAt = input.status === 'COMPLETED'
+    ? (existing.status === 'COMPLETED' ? existing.completedAt ?? new Date() : new Date())
+    : null
   const stage = await prisma.$transaction(async (tx) => {
     const updated = await tx.workStage.update({
       where: { id: stageId },

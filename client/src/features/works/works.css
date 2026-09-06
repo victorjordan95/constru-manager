@@ -2,6 +2,12 @@
   width: 100%;
 }
 
+.works-create { margin-bottom: var(--space-3); }
+.works-create .works-detail-form { max-width: 850px; }
+.works-create__actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.works-description { grid-column: 1 / -1; }
+.works-description p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+
 .works-page__header,
 .works-detail__header {
   display: flex;

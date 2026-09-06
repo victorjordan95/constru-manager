@@ -1,0 +1,101 @@
+
+> server@1.0.0 test
+> jest --runInBand billing.webhook.test.ts expenses.routes.test.ts --testTimeout=30000
+
+FAIL src/features/billing/billing.webhook.test.ts (30.578 s)
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env.test // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      ◇ injected env (2) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+  ● late checkout and duplicate old cancellation reconcile current subscription instead of regressing access
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 2
+    + Received  + 2
+
+      Object {
+    -   "stripeSubscriptionId": "sub_new",
+    -   "subscriptionStatus": "active",
+    +   "stripeSubscriptionId": "sub_old",
+    +   "subscriptionStatus": "trialing",
+      }
+
+      18 |   subscriptions.mockResolvedValue({ data: [{ id: 'sub_new', created: 20, status: 'active' }, { id: 'sub_old', created: 10, status: 'canceled' }], has_more: false } as unknown as Awaited<ReturnType<typeof stripe.subscriptions.list>>)
+      19 |   await event('checkout.session.completed', { customer, subscription: 'sub_old' }).expect(200)
+    > 20 |   expect(await prisma.organization.findUnique({ where: { id: organizationId } })).toMatchObject({ subscriptionStatus: 'active', stripeSubscriptionId: 'sub_new' })
+         |                                                                                   ^
+      21 |   await event('customer.subscription.deleted', { id: 'sub_old', customer }).expect(200)
+      22 |   await event('customer.subscription.deleted', { id: 'sub_old', customer }).expect(200)
+      23 |   expect(await prisma.organization.findUnique({ where: { id: organizationId } })).toMatchObject({ subscriptionStatus: 'active', stripeSubscriptionId: 'sub_new' })
+
+      at Object.<anonymous> (features/billing/billing.webhook.test.ts:20:83)
+
+  ● invalid signature is rejected and Stripe outage does not overwrite subscription
+
+    expected 500 "Internal Server Error", got 200 "OK"
+
+      26 |   await request(app).post('/billing/webhook').set('stripe-signature', 'invalid').send({}).expect(400)
+      27 |   subscriptions.mockRejectedValue(new Error('Stripe unavailable'))
+    > 28 |   await event('customer.subscription.updated', { id: 'sub_new', customer, status: 'canceled' }).expect(500)
+         |                                                                                                 ^
+      29 |   expect((await prisma.organization.findUnique({ where: { id: organizationId } }))!.subscriptionStatus).toBe('active')
+      30 | })
+      31 |
+
+      at Object.<anonymous> (features/billing/billing.webhook.test.ts:28:97)
+      ----
+      at Test._assertStatus (../node_modules/supertest/lib/test.js:309:14)
+      at ../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supertest/lib/test.js:195:23)
+      at localAssert (../node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules/supertest/lib/test.js:152:11)
+
+FAIL src/features/expenses/expenses.routes.test.ts (8.817 s)
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env.test // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      ◇ injected env (2) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+  ● POST /expenses — recurring › rejects clearing required recurrence day and adding an incompatible one-off date
+
+    expected 400 "Bad Request", got 200 "OK"
+
+      53 |   it('rejects clearing required recurrence day and adding an incompatible one-off date', async () => {
+      54 |     const created = await request(app).post('/expenses').set('Authorization', `Bearer ${adminToken}`).send({ isRecurring: true, name: `${UNIQUE} Required date`, amount: 10000, dueDay: 5 })
+    > 55 |     await request(app).put(`/expenses/${created.body.id}`).set('Authorization', `Bearer ${adminToken}`).send({ dueDay: null }).expect(400)
+         |                                                                                                                                ^
+      56 |     await request(app).put(`/expenses/${created.body.id}`).set('Authorization', `Bearer ${adminToken}`).send({ dueDate: '2027-01-01T00:00:00.000Z' }).expect(400)
+      57 |     expect((await prisma.expense.findUnique({ where: { id: created.body.id } }))!.dueDay).toBe(5)
+      58 |   })
+
+      at Object.<anonymous> (features/expenses/expenses.routes.test.ts:55:128)
+      ----
+      at Test._assertStatus (../node_modules/supertest/lib/test.js:309:14)
+      at ../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supertest/lib/test.js:195:23)
+      at localAssert (../node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules/supertest/lib/test.js:152:11)
+
+Test Suites: 2 failed, 2 total
+Tests:       3 failed, 17 passed, 20 total
+Snapshots:   0 total
+Time:        40.792 s
+Ran all test suites matching billing.webhook.test.ts|expenses.routes.test.ts.

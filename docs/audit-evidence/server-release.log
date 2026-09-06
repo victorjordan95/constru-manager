@@ -1,0 +1,405 @@
+
+> server@1.0.0 test
+> jest --runInBand --testTimeout=30000
+
+FAIL src/features/works/work-commercial.integration.test.ts (7.489 s)
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env.test // tip: ⌘ suppress logs { quiet: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      ◇ injected env (2) from .env // tip: ⌘ suppress logs { quiet: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.error
+      Error: NOT_FOUND
+          at commercialError (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:17:94)
+          at owned (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:23:14)
+          at prisma_1.prisma.$transaction.isolationLevel (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:42:18)
+          at Proxy._transactionWithCallback (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:722:18)
+          at C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:19:33 {
+        code: 'NOT_FOUND',
+        statusCode: 404
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at next (../node_modules/router/lib/route.js:132:14)
+      at features/works/work-commercial.routes.ts:19:66
+
+    console.error
+      Error: INVALID_STAGE
+          at commercialError (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:17:94)
+          at references (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:33:85)
+          at prisma_1.prisma.$transaction.maxWait (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:91:5)
+          at Proxy._transactionWithCallback (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:722:18)
+          at C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:19:33 {
+        code: 'INVALID_STAGE',
+        statusCode: 400
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at next (../node_modules/router/lib/route.js:132:14)
+      at features/works/work-commercial.routes.ts:19:66
+
+    console.error
+      Error: INVALID_STAGE
+          at commercialError (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:17:94)
+          at references (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:33:85)
+          at prisma_1.prisma.$transaction.maxWait (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:67:37)
+          at Proxy._transactionWithCallback (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:722:18)
+          at C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:19:33 {
+        code: 'INVALID_STAGE',
+        statusCode: 400
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at next (../node_modules/router/lib/route.js:132:14)
+      at features/works/work-commercial.routes.ts:19:66
+
+    console.error
+      Error: REQUEST_CONFLICT
+          at commercialError (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:17:94)
+          at prisma_1.prisma.$transaction.maxWait (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:61:247)
+          at Proxy._transactionWithCallback (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:722:18)
+          at C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:19:33 {
+        code: 'REQUEST_CONFLICT',
+        statusCode: 409
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at next (../node_modules/router/lib/route.js:132:14)
+      at features/works/work-commercial.routes.ts:19:66
+
+    console.error
+      Error: NOT_FOUND
+          at commercialError (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:17:94)
+          at owned (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:23:14)
+          at locked (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:27:16)
+          at prisma_1.prisma.$transaction.maxWait (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:134:18)
+          at Proxy._transactionWithCallback (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:722:18)
+          at C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:19:33 {
+        code: 'NOT_FOUND',
+        statusCode: 404
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at next (../node_modules/router/lib/route.js:132:14)
+      at features/works/work-commercial.routes.ts:19:66
+
+    console.error
+      Error: VALIDATION_ERROR
+          at Object.commercialError (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:17:94)
+          at parse (C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:15:32)
+          at C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:32:95
+          at C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:19:39
+          at Layer.handleRequest (C:\freela\constru-manager\server\node_modules\router\lib\layer.js:152:17)
+          at next (C:\freela\constru-manager\server\node_modules\router\lib\route.js:157:13)
+          at C:\freela\constru-manager\server\node_modules\express-rate-limit\dist\index.cjs:1058:7
+          at C:\freela\constru-manager\server\node_modules\express-rate-limit\dist\index.cjs:878:5 {
+        code: 'VALIDATION_ERROR',
+        statusCode: 400
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at next (../node_modules/router/lib/route.js:132:14)
+      at features/works/work-commercial.routes.ts:19:66
+      at Layer.handleRequest (../node_modules/router/lib/layer.js:152:17)
+      at next (../node_modules/router/lib/route.js:157:13)
+      at ../node_modules/express-rate-limit/dist/index.cjs:1058:7
+      at ../node_modules/express-rate-limit/dist/index.cjs:878:5
+
+    console.error
+      Error: DECISION_FINAL
+          at commercialError (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:17:94)
+          at prisma_1.prisma.$transaction.maxWait (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:177:36)
+          at Proxy._transactionWithCallback (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:722:18)
+          at C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:19:33 {
+        code: 'DECISION_FINAL',
+        statusCode: 409
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at next (../node_modules/router/lib/route.js:132:14)
+      at features/works/work-commercial.routes.ts:19:66
+
+    console.error
+      Error: DECISION_FINAL
+          at commercialError (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:17:94)
+          at prisma_1.prisma.$transaction.maxWait (C:\freela\constru-manager\server\src\features\works\work-commercial.service.ts:153:69)
+          at Proxy._transactionWithCallback (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:722:18)
+          at C:\freela\constru-manager\server\src\features\works\work-commercial.routes.ts:19:33 {
+        code: 'DECISION_FINAL',
+        statusCode: 409
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at Immediate.next (../node_modules/router/index.js:276:14)
+      at Immediate._onImmediate (../node_modules/router/index.js:688:15)
+
+  ● quote deletion restores the recorded stock outflow and preserves work financial evidence
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: true
+
+      87 | test('quote deletion restores the recorded stock outflow and preserves work financial evidence', async () => {
+      88 |   const currentSale = await prisma.sale.findUniqueOrThrow({ where: { id: sale }, include: { quote: true } })
+    > 89 |   await expect(hardDeleteQuote(currentSale.quoteId, org)).rejects.toMatchObject({ code: 'WORK_HAS_RECORDS' })
+         |         ^
+      90 |   const quote = await prisma.quote.create({ data: { organizationId: org, clientId: currentSale.quote.clientId, quoteNumber: 1000, status: 'ACCEPTED' } })
+      91 |   const product = await prisma.product.create({ data: { organizationId: org, name: 'Original stock', basePrice: 100, markupPercent: 0, finalPrice: 100, stockQty: 0 } })
+      92 |   await prisma.stockMovement.create({ data: { productId: product.id, type: 'OUTFLOW', quantity: 5, reason: `Aprovação do orçamento ${quote.id}` } })
+
+      at expect (../node_modules/expect/build/index.js:2116:15)
+      at Object.<anonymous> (features/works/work-commercial.integration.test.ts:89:9)
+
+FAIL src/features/auth/auth.password.routes.test.ts (25.089 s)
+  ● Console
+
+    console.log
+      ◇ injected env (0) from .env.test // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.log
+      ◇ injected env (2) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+    console.error
+      PrismaClientKnownRequestError: Transaction API error: Unable to start a transaction in the given time.
+          at Qr.transaction (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\core\engines\library\LibraryEngine.ts:217:13)
+          at Proxy._transactionWithCallback (C:\freela\constru-manager\server\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:715:20)
+          at resetPassword (C:\freela\constru-manager\server\src\features\auth\auth.controller.ts:422:28) {
+        code: 'P2028',
+        meta: { error: 'Unable to start a transaction in the given time.' },
+        clientVersion: '6.19.3'
+      }
+
+      16 |
+      17 |   if (process.env.NODE_ENV !== 'production') {
+    > 18 |     console.error(err);
+         |             ^
+      19 |   } else {
+      20 |     console.error(`[${code}] ${err.message}`);
+      21 |   }
+
+      at errorHandler (middlewares/errorHandler.ts:18:13)
+      at Layer.handleError (../node_modules/router/lib/layer.js:116:17)
+      at trimPrefix (../node_modules/router/index.js:340:13)
+      at ../node_modules/router/index.js:297:9
+      at processParams (../node_modules/router/index.js:582:12)
+      at next (../node_modules/router/index.js:291:5)
+      at ../node_modules/router/index.js:688:15
+      at next (../node_modules/router/index.js:276:14)
+      at next (../node_modules/router/lib/route.js:132:14)
+      at resetPassword (features/auth/auth.controller.ts:452:5)
+
+  ● POST /auth/reset-password › allows a reset token to be consumed only once under concurrent requests
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        200,
+    -   400,
+    +   500,
+      ]
+
+      127 |     ]);
+      128 |
+    > 129 |     expect(responses.map((response) => response.status).sort()).toEqual([200, 400]);
+          |                                                                 ^
+      130 |     expect(responses.find((response) => response.status === 400)?.body.code).toBe('INVALID_TOKEN');
+      131 |   });
+      132 |
+
+      at Object.<anonymous> (features/auth/auth.password.routes.test.ts:129:65)
+
+
+Summary of all failing tests
+FAIL features/works/work-commercial.integration.test.ts (7.489 s)
+  ● quote deletion restores the recorded stock outflow and preserves work financial evidence
+
+    expect(received).rejects.toMatchObject()
+
+    Received promise resolved instead of rejected
+    Resolved to value: true
+
+      87 | test('quote deletion restores the recorded stock outflow and preserves work financial evidence', async () => {
+      88 |   const currentSale = await prisma.sale.findUniqueOrThrow({ where: { id: sale }, include: { quote: true } })
+    > 89 |   await expect(hardDeleteQuote(currentSale.quoteId, org)).rejects.toMatchObject({ code: 'WORK_HAS_RECORDS' })
+         |         ^
+      90 |   const quote = await prisma.quote.create({ data: { organizationId: org, clientId: currentSale.quote.clientId, quoteNumber: 1000, status: 'ACCEPTED' } })
+      91 |   const product = await prisma.product.create({ data: { organizationId: org, name: 'Original stock', basePrice: 100, markupPercent: 0, finalPrice: 100, stockQty: 0 } })
+      92 |   await prisma.stockMovement.create({ data: { productId: product.id, type: 'OUTFLOW', quantity: 5, reason: `Aprovação do orçamento ${quote.id}` } })
+
+      at expect (../node_modules/expect/build/index.js:2116:15)
+      at Object.<anonymous> (features/works/work-commercial.integration.test.ts:89:9)
+
+FAIL features/auth/auth.password.routes.test.ts (25.089 s)
+  ● POST /auth/reset-password › allows a reset token to be consumed only once under concurrent requests
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+        200,
+    -   400,
+    +   500,
+      ]
+
+      127 |     ]);
+      128 |
+    > 129 |     expect(responses.map((response) => response.status).sort()).toEqual([200, 400]);
+          |                                                                 ^
+      130 |     expect(responses.find((response) => response.status === 400)?.body.code).toBe('INVALID_TOKEN');
+      131 |   });
+      132 |
+
+      at Object.<anonymous> (features/auth/auth.password.routes.test.ts:129:65)
+
+
+Test Suites: 2 failed, 35 passed, 37 total
+Tests:       2 failed, 343 passed, 345 total
+Snapshots:   0 total
+Time:        208.859 s, estimated 263 s
+Ran all test suites.

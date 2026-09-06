@@ -19,6 +19,10 @@ export const workQuerySchema = z.object({
 })
 
 export const updateWorkSchema = z.object({
+  clientId: z.string().trim().min(1).nullable().optional(),
+  propertyType: z.enum(['RESIDENTIAL', 'COMMERCIAL', 'INDUSTRIAL', 'MIXED', 'OTHER']).nullable().optional(),
+  areaM2: z.number().positive().max(100000000).nullable().optional(),
+  description: z.string().trim().max(4000).nullable().optional(),
   name: z.string().trim().min(1).max(120),
   address: z.string().trim().max(240).nullable(),
   responsibleUserId: z.string().trim().min(1).nullable(),
@@ -26,6 +30,13 @@ export const updateWorkSchema = z.object({
   plannedEndAt: nullableDateSchema,
   status: workStatusSchema,
 })
+
+export const createWorkSchema = updateWorkSchema.extend({
+  address: z.string().trim().max(240).nullable().default(null),
+  responsibleUserId: z.string().trim().min(1).nullable().default(null),
+  status: workStatusSchema.default('PLANNING'),
+})
+export type CreateWorkInput = z.infer<typeof createWorkSchema>
 
 export const createStageSchema = z.object({
   name: z.string().trim().min(1).max(120),

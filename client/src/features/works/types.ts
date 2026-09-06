@@ -27,17 +27,21 @@ export interface NextWorkStage {
 
 export interface WorkListItem {
   id: string
+  code: string
+  propertyType: string | null
+  areaM2: number | null
+  description: string | null
   name: string
   address: string | null
   status: WorkStatus
   plannedStartAt: string | null
   plannedEndAt: string | null
   responsibleUser: ResponsibleUser
-  clientId: string
+  clientId: string | null
   clientName: string
-  quoteNumber: number
-  saleId: string
-  total: number
+  quoteNumber: number | null
+  saleId: string | null
+  total: number | null
   paidAmount: number
   progress: number
   overdue: boolean
@@ -110,6 +114,10 @@ export interface WorkUser {
 }
 
 export interface UpdateWorkPayload {
+  clientId?: string | null
+  propertyType?: string | null
+  areaM2?: number | null
+  description?: string | null
   name: string
   address: string | null
   responsibleUserId: string | null

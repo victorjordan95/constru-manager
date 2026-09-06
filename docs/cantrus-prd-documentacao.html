@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Documentação executiva e técnica das entregas do PRD Cantrus.">
+  <title>Cantrus · Documentação do PRD</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172b3e;
+      --ink-soft: #486276;
+      --navy: #102a43;
+      --blue: #1f5d9b;
+      --blue-soft: #eaf2fb;
+      --teal: #0f766e;
+      --teal-soft: #e6f5f2;
+      --amber: #7e4b08;
+      --amber-soft: #fff4df;
+      --red: #a43d3d;
+      --red-soft: #fcebea;
+      --surface: #fbfcfe;
+      --surface-raised: #ffffff;
+      --canvas: #f2f6fa;
+      --line: #d5e0ea;
+      --line-strong: #b9cad9;
+      --shadow: 0 12px 32px rgba(16, 42, 67, 0.08);
+      --radius: 14px;
+      --max-width: 1540px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--canvas);
+      font-family: Aptos, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+      line-height: 1.58;
+    }
+
+    a { color: var(--blue); }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 278px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .rail {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 28px 20px;
+      color: #e7f0f7;
+      background: var(--navy);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 34px;
+      color: #f4f8fb;
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      color: var(--navy);
+      background: #b9e3dd;
+      border-radius: 10px;
+      font-weight: 900;
+    }
+
+    .rail-label {
+      margin: 0 0 9px;
+      color: #9fb4c5;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .toc {
+      display: grid;
+      gap: 3px;
+    }
+
+    .toc a {
+      display: block;
+      padding: 8px 10px;
+      color: #c6d6e2;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      text-decoration: none;
+      transition: background 180ms ease-out, color 180ms ease-out;
+    }
+
+    .toc a:hover,
+    .toc a:focus-visible,
+    .toc a.is-active {
+      color: #f4f8fb;
+      background: rgba(185, 227, 221, 0.16);
+      outline: none;
+    }
+
+    .rail-meta {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(231, 240, 247, 0.16);
+      color: #9fb4c5;
+      font-size: 0.76rem;
+    }
+
+    .content {
+      width: 100%;
+      max-width: var(--max-width);
+      padding: 42px clamp(24px, 4vw, 70px) 80px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 32px;
+      align-items: end;
+      margin-bottom: 26px;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.15;
+    }
+
+    h1 {
+      max-width: 850px;
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(2.25rem, 5vw, 4.5rem);
+      letter-spacing: -0.035em;
+    }
+
+    .hero-copy {
+      max-width: 780px;
+      margin: 18px 0 0;
+      color: var(--ink-soft);
+      font-size: 1.05rem;
+    }
+
+    .hero-meta {
+      display: grid;
+      justify-items: end;
+      gap: 8px;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+      text-align: right;
+    }
+
+    .status-pill,
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .status-pill {
+      gap: 7px;
+      padding: 8px 12px;
+      color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .status-pill::before {
+      width: 7px;
+      height: 7px;
+      content: "";
+      background: var(--teal);
+      border-radius: 50%;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 28px 0 48px;
+    }
+
+    .summary-item {
+      padding: 18px;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 5px 15px rgba(16, 42, 67, 0.04);
+    }
+
+    .summary-item strong {
+      display: block;
+      color: var(--navy);
+      font-size: 1.75rem;
+      letter-spacing: -0.04em;
+    }
+
+    .summary-item span {
+      display: block;
+      margin-top: 4px;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+
+    .section {
+      scroll-margin-top: 24px;
+      margin-top: 54px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .section-kicker {
+      margin: 0 0 7px;
+      color: var(--blue);
+      font-size: 0.76rem;
+      font-weight: 850;
+      letter-spacing: 0.04em;
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(1.65rem, 3vw, 2.3rem);
+      letter-spacing: -0.04em;
+    }
+
+    h3 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 1.04rem;
+    }
+
+    h4 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 0.88rem;
+    }
+
+    .section-intro {
+      max-width: 780px;
+      margin: 0;
+      color: var(--ink-soft);
+    }
+
+    .section-count {
+      color: var(--ink-soft);
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .panel {
+      padding: 24px;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel + .panel { margin-top: 14px; }
+
+    .callout {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      padding: 18px;
+      background: var(--blue-soft);
+      border: 1px solid #c8ddf1;
+      border-radius: 12px;
+    }
+
+    .callout--warning {
+      background: var(--amber-soft);
+      border-color: #efd39b;
+    }
+
+    .callout-mark {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      color: var(--blue);
+      background: #d5e7f7;
+      border-radius: 8px;
+      font-weight: 900;
+    }
+
+    .callout--warning .callout-mark {
+      color: var(--amber);
+      background: #f9dfae;
+    }
+
+    .callout p { margin: 0; color: var(--ink-soft); }
+
+    .timeline {
+      display: grid;
+      gap: 0;
+      position: relative;
+    }
+
+    .timeline::before {
+      position: absolute;
+      top: 20px;
+      bottom: 20px;
+      left: 17px;
+      width: 1px;
+      content: "";
+      background: var(--line-strong);
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: 17px;
+      position: relative;
+      padding: 14px 0;
+    }
+
+    .timeline-dot {
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      color: var(--navy);
+      background: #d7ebe8;
+      border: 5px solid var(--surface-raised);
+      border-radius: 50%;
+      font-size: 0.76rem;
+      font-weight: 900;
+      box-shadow: 0 0 0 1px var(--line-strong);
+    }
+
+    .timeline-date {
+      margin: 0 0 4px;
+      color: var(--teal);
+      font-size: 0.76rem;
+      font-weight: 850;
+      letter-spacing: 0.04em;
+    }
+
+    .timeline-item p { margin: 5px 0 0; color: var(--ink-soft); }
+
+    .phase {
+      scroll-margin-top: 24px;
+      padding: 28px;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .phase + .phase { margin-top: 18px; }
+
+    .phase-header {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 22px;
+      margin-bottom: 23px;
+      padding-bottom: 19px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .phase-id {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--blue);
+      font-size: 0.76rem;
+      font-weight: 850;
+      letter-spacing: 0.04em;
+    }
+
+    .phase h3 {
+      font-size: 1.55rem;
+      letter-spacing: -0.035em;
+    }
+
+    .tag {
+      padding: 6px 9px;
+      color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .tag--published {
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .tag--pending {
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .phase-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+      gap: 26px;
+    }
+
+    .phase-block + .phase-block { margin-top: 23px; }
+
+    .phase-block > h4 {
+      margin-bottom: 10px;
+      color: var(--blue);
+      font-size: 0.76rem;
+      letter-spacing: 0.04em;
+    }
+
+    .feature-list,
+    .check-list {
+      display: grid;
+      gap: 11px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .feature-list li,
+    .check-list li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      color: var(--ink-soft);
+      font-size: 0.9rem;
+    }
+
+    .feature-list li::before {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      content: "✓";
+      color: var(--teal);
+      background: var(--teal-soft);
+      border-radius: 50%;
+      font-size: 0.76rem;
+      font-weight: 900;
+    }
+
+    .check-list li::before {
+      width: 7px;
+      height: 7px;
+      margin: 8px 6px 0 6px;
+      content: "";
+      background: var(--blue);
+      border-radius: 50%;
+    }
+
+    .feature-list strong,
+    .check-list strong { color: var(--ink); }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .metric {
+      padding: 13px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    .metric strong {
+      display: block;
+      color: var(--navy);
+      font-size: 1.2rem;
+      letter-spacing: -0.03em;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 3px;
+      color: var(--ink-soft);
+      font-size: 0.76rem;
+    }
+
+    .route-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 0;
+    }
+
+    code {
+      padding: 2px 6px;
+      color: var(--navy);
+      background: #edf2f6;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.78em;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      padding: 12px 11px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--navy);
+      background: #eef3f7;
+      font-size: 0.76rem;
+      letter-spacing: 0.04em;
+    }
+
+    td { color: var(--ink-soft); }
+
+    .state {
+      display: inline-flex;
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .state--yes { color: var(--teal); background: var(--teal-soft); }
+    .state--no { color: var(--amber); background: var(--amber-soft); }
+
+    .role-matrix {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .role {
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+    }
+
+    .role h3 { margin-bottom: 6px; color: var(--blue); }
+    .role p { margin: 0; color: var(--ink-soft); font-size: 0.83rem; }
+
+    .footer {
+      margin-top: 60px;
+      padding-top: 20px;
+      color: var(--ink-soft);
+      border-top: 1px solid var(--line-strong);
+      font-size: 0.78rem;
+    }
+
+    .footer strong { color: var(--navy); }
+
+    :focus-visible {
+      outline: 3px solid #79b7d0;
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 1040px) {
+      .shell { grid-template-columns: 224px minmax(0, 1fr); }
+      .content { padding-inline: 32px; }
+      .phase-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .shell { display: block; }
+      .rail {
+        position: static;
+        height: auto;
+        padding: 17px 18px;
+      }
+      .brand { margin-bottom: 17px; }
+      .toc {
+        display: flex;
+        gap: 5px;
+        overflow-x: auto;
+        padding-bottom: 3px;
+      }
+      .toc a { flex: 0 0 auto; white-space: nowrap; }
+      .rail-label, .rail-meta { display: none; }
+      .content { padding: 31px 17px 58px; }
+      .hero { grid-template-columns: 1fr; gap: 18px; }
+      .hero-meta { justify-items: start; text-align: left; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 35px; }
+      .summary-item { padding: 14px; }
+      .summary-item strong { font-size: 1.35rem; }
+      .section-heading, .phase-header { display: block; }
+      .section-count, .phase-header .tag { margin-top: 10px; }
+      .panel, .phase { padding: 19px; }
+      .role-matrix { grid-template-columns: 1fr; }
+      th, td { min-width: 150px; }
+    }
+
+    @media print {
+      :root { --canvas: #fbfcfe; }
+      body { background: #fbfcfe; }
+      .shell { display: block; }
+      .rail { display: none; }
+      .content { max-width: none; padding: 0; }
+      .hero { padding: 0 0 20px; }
+      .section, .phase { break-inside: avoid; }
+      .phase { box-shadow: none; }
+      a { color: inherit; text-decoration: none; }
+      .section { margin-top: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail" aria-label="Navegação da documentação">
+      <div class="brand"><span class="brand-mark">C</span><span>Cantrus / PRD</span></div>
+      <p class="rail-label">Nesta documentação</p>
+      <nav class="toc">
+        <a href="#visao-geral">Visão geral</a>
+        <a href="#linha-do-tempo">Linha do tempo</a>
+        <a href="#fase-0">Fase 0 · Baseline</a>
+        <a href="#pr2">PR2 · Segurança</a>
+        <a href="#pr3">PR3 · Sessões</a>
+        <a href="#pr4">PR4 · Comercial</a>
+        <a href="#pr5">PR5 · Orçamento</a>
+        <a href="#fase-3">Fase 3 · Finanças</a>
+        <a href="#fase-4">Fase 4 · Obras</a>
+        <a href="#fase-5">Fase 5 · Evidências</a>
+        <a href="#relatorio-pdf">Fase 5B · Relatório PDF</a>
+        <a href="#transversal">Qualidade transversal</a>
+        <a href="#producao">Produção</a>
+        <a href="#proximos-passos">Próximos passos</a>
+      </nav>
+      <p class="rail-meta">Atualizado em 05/09/2026<br>Fonte: entregas verificadas no repositório e Wiki do projeto.</p>
+    </aside>
+
+    <main class="content">
+      <header class="hero" id="visao-geral">
+        <div>
+          <h1>Do orçamento ao controle da obra.</h1>
+          <p class="hero-copy">Este documento conta, item a item, como o PRD Cantrus evoluiu de uma base técnica vulnerável para um fluxo operacional integrado: segurança multiempresa, orçamento público, venda, recebimento, caixa, execução, evidências privadas, diário e relatório da obra.</p>
+        </div>
+        <div class="hero-meta">
+          <span class="status-pill">Fases implementadas até 5B</span>
+          <span>Documento de acompanhamento técnico e executivo</span>
+          <span>Data de referência: 05/09/2026</span>
+        </div>
+      </header>
+
+      <div class="summary-grid" aria-label="Resumo da entrega">
+        <div class="summary-item"><strong>10</strong><span>entregas e ciclos documentados</span></div>
+        <div class="summary-item"><strong>25</strong><span>migrations acumuladas no banco de teste</span></div>
+        <div class="summary-item"><strong>59</strong><span>testes atuais do client passando</span></div>
+        <div class="summary-item"><strong>11/11</strong><span>E2E do módulo Obras passando</span></div>
+      </div>
+
+      <section class="section" aria-labelledby="contexto-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Como ler</p>
+            <h2 id="contexto-title">O que foi feito e o que não foi feito</h2>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="callout">
+            <div class="callout-mark" aria-hidden="true">i</div>
+            <p>O documento relata as entregas efetivamente implementadas e verificadas a partir do PRD, das specs, dos planos, do Wiki e do histórico do repositório. Ele não substitui o PRD original. “Implementado” significa que existe no código e passou pelo gate correspondente. “Publicado” significa que foi validado no ambiente de produção.</p>
+          </div>
+          <div class="role-matrix" style="margin-top: 14px;">
+            <article class="role"><h3>Implementado</h3><p>Funcionalidade presente no código, com contrato e testes definidos.</p></article>
+            <article class="role"><h3>Validado</h3><p>Fluxo exercitado com testes unitários, integração, E2E ou detector visual.</p></article>
+            <article class="role"><h3>Publicado</h3><p>Entrega efetivamente enviada para Railway ou Vercel e submetida a smoke test.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="linha-do-tempo" aria-labelledby="timeline-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Sequência de trabalho</p>
+            <h2 id="timeline-title">Linha do tempo</h2>
+          </div>
+          <span class="section-count">02/09 → 05/09/2026</span>
+        </div>
+        <div class="panel timeline">
+          <article class="timeline-item"><div class="timeline-dot" aria-hidden="true">•</div><div><p class="timeline-date">02 set · Fase 0</p><h3>Base reproduzível para construir com segurança</h3><p>Setup de testes, ambiente explícito, CI separada, preflight do Docker, higiene de artefatos e correções de teardown.</p></div></article>
+          <article class="timeline-item"><div class="timeline-dot" aria-hidden="true">•</div><div><p class="timeline-date">03 set · PR2, PR3, PR4 e PR5</p><h3>Segurança, sessões e núcleo comercial</h3><p>Isolamento por organização, sessão revogável, permissões, CRUD comercial, orçamento profissional, aprovação pública, PDF e rate limits.</p></div></article>
+          <article class="timeline-item"><div class="timeline-dot" aria-hidden="true">•</div><div><p class="timeline-date">03 set · Fase 3</p><h3>Do aceite ao dinheiro conciliado</h3><p>Ledger de recebimentos, caixa automático, pagamentos parciais, despesas, auditoria e painel financeiro reconciliado.</p></div></article>
+          <article class="timeline-item"><div class="timeline-dot" aria-hidden="true">•</div><div><p class="timeline-date">04 set · Fase 4</p><h3>Venda convertida em execução</h3><p>Uma obra por venda, etapas, prazos, responsáveis, modelos, progresso, notas, histórico, permissões e layout operacional em largura total.</p></div></article>
+          <article class="timeline-item"><div class="timeline-dot" aria-hidden="true">•</div><div><p class="timeline-date">05 set · Fase 5 e Fase 5B</p><h3>Evidências da obra e relatório compartilhável</h3><p>Arquivos privados, diário com fotos, Cloudinary autenticado e relatório PDF local da obra. A Fase 5B foi publicada no Vercel após a validação automatizada.</p></div></article>
+        </div>
+      </section>
+
+      <section class="section" id="fase-0" aria-labelledby="fase0-title">
+        <div class="phase">
+          <header class="phase-header"><div><span class="phase-id">Fase 0 · Validação e preparação</span><h3 id="fase0-title">Baseline técnico e qualidade de entrega</h3></div><span class="tag">Implementado e validado</span></header>
+          <div class="phase-grid">
+            <div>
+              <div class="phase-block"><h4>Objetivo</h4><p>Preparar setup, banco, testes e CI para que as próximas features pudessem ser construídas sem depender de estado manual ou credenciais reais.</p></div>
+              <div class="phase-block"><h4>Entregas item a item</h4><ul class="feature-list">
+                <li><div><strong>Ambientes determinísticos:</strong> `.env.test` explícito, banco de teste dedicado e comandos documentados.</div></li>
+                <li><div><strong>Jest mais confiável:</strong> execução determinística, teardown resiliente e correção do caso de IDs indefinidos após falha de `beforeAll`.</div></li>
+                <li><div><strong>CI separada:</strong> jobs independentes para client, server e E2E, com geração do Prisma Client.</div></li>
+                <li><div><strong>Preflight acionável:</strong> o E2E identifica a ausência do Docker Desktop antes de começar.</div></li>
+                <li><div><strong>Higiene do repositório:</strong> artefatos de TypeScript, Playwright e testes deixam de poluir o controle de versão.</div></li>
+              </ul></div>
+            </div>
+            <aside>
+              <div class="phase-block"><h4>Evidência</h4><div class="metric-row"><div class="metric"><strong>20</strong><span>suítes server</span></div><div class="metric"><strong>220</strong><span>testes server</span></div><div class="metric"><strong>15/15</strong><span>E2E base</span></div><div class="metric"><strong>26</strong><span>testes client</span></div></div></div>
+              <div class="phase-block"><h4>Decisão importante</h4><p>O contrato de access token de quatro horas foi preservado quando o teste existente revelou a divergência do primeiro exemplo. A regra do produto venceu a suposição de implementação.</p></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="pr2" aria-labelledby="pr2-title">
+        <div class="phase">
+          <header class="phase-header"><div><span class="phase-id">PR2 · Segurança multiempresa</span><h3 id="pr2-title">Cada organização vê e altera somente o próprio domínio</h3></div><span class="tag">Implementado e validado</span></header>
+          <div class="phase-grid">
+            <div>
+              <div class="phase-block"><h4>Entregas item a item</h4><ul class="feature-list">
+                <li><div><strong>Autenticação de contexto:</strong> middleware confirma usuário ativo, papel e organização persistidos antes de aceitar o JWT.</div></li>
+                <li><div><strong>Escopo tenant-safe:</strong> clientes, produtos, kits, despesas, cláusulas, orçamentos e transações manuais filtram por `organizationId`.</div></li>
+                <li><div><strong>Mutações protegidas:</strong> pagamentos e logs de despesas usam o agregado proprietário como fonte de organização.</div></li>
+                <li><div><strong>Referências seguras:</strong> orçamento rejeita cliente, produto ou cláusula pertencente a outro tenant.</div></li>
+                <li><div><strong>Super administrador restrito:</strong> `SUPER_ADMIN` mantém somente rotas globais explícitas; usuários do tenant exigem `ADMIN` da própria organização.</div></li>
+                <li><div><strong>Links públicos preservados:</strong> rotas por `publicToken` seguem sem login e apontam apenas para o orçamento correspondente.</div></li>
+              </ul></div>
+            </div>
+            <aside><div class="phase-block"><h4>Resultado técnico</h4><p>Não foi necessária migration nova. O isolamento foi feito com `organizationId` nos agregados existentes e filtros relacionais nos modelos indiretos.</p></div><div class="phase-block"><h4>Verificação</h4><div class="metric-row"><div class="metric"><strong>22</strong><span>suítes server</span></div><div class="metric"><strong>253</strong><span>testes server</span></div><div class="metric"><strong>15/15</strong><span>E2E</span></div><div class="metric"><strong>26</strong><span>testes client</span></div></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="pr3" aria-labelledby="pr3-title">
+        <div class="phase">
+          <header class="phase-header"><div><span class="phase-id">PR3 · Autenticação, sessões e permissões</span><h3 id="pr3-title">Sessão revogável e matriz de papéis alinhada</h3></div><span class="tag">Implementado e validado</span></header>
+          <div class="phase-grid">
+            <div>
+              <div class="phase-block"><h4>Entregas item a item</h4><ul class="feature-list">
+                <li><div><strong>`AuthSession`:</strong> guarda hash SHA-256 do refresh token, expiração, revogação, `lastUsedAt`, índices e deleção em cascata.</div></li>
+                <li><div><strong>Login persistente:</strong> cada login cria uma sessão e coloca `sessionId` nos tokens.</div></li>
+                <li><div><strong>Refresh seguro:</strong> valida assinatura, sessão, hash, expiração, usuário, papel e organização; rotação atômica e replay com `TOKEN_REUSED`.</div></li>
+                <li><div><strong>Logout e senha:</strong> logout revoga sessão; reset e troca de senha revogam sessões ativas em transação.</div></li>
+                <li><div><strong>Compatibilidade de migração:</strong> tokens antigos sem `sessionId` continuam temporariamente compatíveis, com validações do PR2.</div></li>
+                <li><div><strong>Guards no client:</strong> rotas e subrotas agora usam uma matriz centralizada em `client/src/router/permissions.ts`.</div></li>
+              </ul></div>
+            </div>
+            <aside><div class="phase-block"><h4>Migration</h4><p><code>20260903031518_add_auth_sessions</code>, aplicada em banco PostgreSQL limpo.</p></div><div class="phase-block"><h4>Verificação</h4><div class="metric-row"><div class="metric"><strong>22</strong><span>suítes server</span></div><div class="metric"><strong>262</strong><span>testes server</span></div><div class="metric"><strong>43</strong><span>testes client</span></div><div class="metric"><strong>15/15</strong><span>E2E</span></div></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="pr4" aria-labelledby="pr4-title">
+        <div class="phase">
+          <header class="phase-header"><div><span class="phase-id">PR4 · Núcleo comercial</span><h3 id="pr4-title">CRUD comercial com invariantes de negócio</h3></div><span class="tag">Implementado e validado</span></header>
+          <div class="phase-grid">
+            <div><div class="phase-block"><h4>Entregas item a item</h4><ul class="feature-list">
+              <li><div><strong>Normalização:</strong> clientes, produtos e kits aplicam `trim`, recusam vazio e bloqueiam edição de registros arquivados.</div></li>
+              <li><div><strong>Tax ID consistente:</strong> alteração de `taxId` duplicado retorna `409 DUPLICATE_TAX_ID`, igual à criação.</div></li>
+              <li><div><strong>Desconto protegido:</strong> descontos inválidos retornam `400 INVALID_DISCOUNT`; nenhum total negativo é persistido.</div></li>
+              <li><div><strong>Imutabilidade de decisão:</strong> orçamentos com decisão final não aceitam versão, nome ou cláusulas novas.</div></li>
+              <li><div><strong>Cópia segura:</strong> duplicação preserva nome, seções, itens, condições e cláusulas em uma nova entidade e novo número.</div></li>
+            </ul></div></div>
+            <aside><div class="phase-block"><h4>Escopo técnico</h4><p>Sem migration nova. A PR4 concentrou mudanças nos contratos, validações e camada de domínio, preservando o layout e os guards existentes.</p></div><div class="phase-block"><h4>Verificação</h4><div class="metric-row"><div class="metric"><strong>22</strong><span>suítes server</span></div><div class="metric"><strong>275</strong><span>testes server</span></div><div class="metric"><strong>95</strong><span>testes comerciais</span></div><div class="metric"><strong>15/15</strong><span>E2E</span></div></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="pr5" aria-labelledby="pr5-title">
+        <div class="phase">
+          <header class="phase-header"><div><span class="phase-id">PR5 · Orçamento profissional</span><h3 id="pr5-title">Orçamento apresentável, compartilhável e auditável</h3></div><span class="tag tag--published">Implementado e validado</span></header>
+          <div class="phase-grid">
+            <div><div class="phase-block"><h4>Entregas item a item</h4><ul class="feature-list">
+              <li><div><strong>Ciclo público:</strong> estados `SENT`, `VIEWED` e `CANCELLED`, com `QuotePublicLink`, `QuoteDecision` e tipos de decisão.</div></li>
+              <li><div><strong>Token protegido:</strong> token aleatório, somente hash SHA-256 persistido, sem IDs internos ou dados de rede expostos.</div></li>
+              <li><div><strong>Snapshot imutável:</strong> o cliente consulta a versão enviada, mesmo quando o orçamento interno evolui.</div></li>
+              <li><div><strong>Aceite e recusa:</strong> confirmação, motivo opcional, metadados, idempotência e bloqueio de decisão oposta.</div></li>
+              <li><div><strong>Expiração e cancelamento:</strong> links anteriores são revogados quando surge nova versão; cancelados permanecem legíveis, mas sem decisão.</div></li>
+              <li><div><strong>Rate limits:</strong> leitura e decisão possuem limites independentes e respondem `429 RATE_LIMITED`.</div></li>
+              <li><div><strong>PDF profissional:</strong> documento compartilhado entre visão autenticada e snapshot público, com logo, cláusulas e paginação.</div></li>
+              <li><div><strong>Página pública:</strong> valores em primeiro plano, alto contraste, feedback assíncrono, foco de teclado e composição móvel.</div></li>
+            </ul></div></div>
+            <aside><div class="phase-block"><h4>Rotas públicas</h4><div class="route-list"><code>GET /public/quotes/:token</code><code>POST /public/quotes/:token/accept</code><code>POST /public/quotes/:token/reject</code></div></div><div class="phase-block"><h4>Verificação</h4><div class="metric-row"><div class="metric"><strong>23</strong><span>suítes server</span></div><div class="metric"><strong>287</strong><span>testes server</span></div><div class="metric"><strong>53</strong><span>testes client</span></div><div class="metric"><strong>20/20</strong><span>E2E</span></div></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="fase-3" aria-labelledby="fase3-title">
+        <div class="phase">
+          <header class="phase-header"><div><span class="phase-id">Fase 3 · Finanças e recebimentos</span><h3 id="fase3-title">O ciclo financeiro completo, do aceite ao caixa</h3></div><span class="tag tag--published">Implementado e validado</span></header>
+          <div class="phase-grid">
+            <div><div class="phase-block"><h4>Entregas item a item</h4><ul class="feature-list">
+              <li><div><strong>Ledger imutável:</strong> `SalePayment`, `Sale.paidAmount` e `Installment.paidAmount` passam a representar recebimentos confiáveis.</div></li>
+              <li><div><strong>Caixa automático:</strong> cada recebimento cria um `CashTransaction` ligado por `salePaymentId`.</div></li>
+              <li><div><strong>Pagamento parcial e final:</strong> locks na venda, valores em centavos e idempotência por organização.</div></li>
+              <li><div><strong>Backfill histórico:</strong> recebimentos antigos foram convertidos sem perder origem, contador, `paidAt` ou status quitado.</div></li>
+              <li><div><strong>Auditoria financeira:</strong> conversão, recebimentos, despesas, pagamento de despesa, saldo inicial e caixa manual deixam trilha.</div></li>
+              <li><div><strong>Consultas reconciliadas:</strong> recebíveis, auditoria e resumo financeiro passaram a ter endpoints próprios.</div></li>
+              <li><div><strong>Painel operacional:</strong> filtros, modal acessível, estados de erro, Livro caixa com `SALE_PAYMENT` e suporte a 390px.</div></li>
+            </ul></div></div>
+            <aside><div class="phase-block"><h4>Invariantes principais</h4><ul class="check-list"><li><div>Pagamento positivo e limitado ao saldo.</div></li><li><div>Entrada mais parcelas igual ao total.</div></li><li><div><code>Idempotency-Key</code> impede ledger e caixa duplicados.</div></li><li><div>Pagamento parcial nunca vira quitado.</div></li><li><div>Todas as consultas financeiras filtram por organização.</div></li></ul></div><div class="phase-block"><h4>Verificação</h4><div class="metric-row"><div class="metric"><strong>25</strong><span>suítes server</span></div><div class="metric"><strong>307</strong><span>testes server</span></div><div class="metric"><strong>54</strong><span>testes client</span></div><div class="metric"><strong>21</strong><span>cenários E2E</span></div></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="fase-4" aria-labelledby="fase4-title">
+        <div class="phase">
+          <header class="phase-header"><div><span class="phase-id">Fase 4 · Obras</span><h3 id="fase4-title">Da venda aceita ao acompanhamento da execução</h3></div><span class="tag tag--published">Implementado e publicado</span></header>
+          <div class="phase-grid">
+            <div><div class="phase-block"><h4>Entregas item a item</h4><ul class="feature-list">
+              <li><div><strong>Uma obra por venda:</strong> aceitar um orçamento cria uma `Work` de forma atômica, com `saleId` único.</div></li>
+              <li><div><strong>Status operacionais:</strong> planejamento, em andamento, pausada, concluída e cancelada.</div></li>
+              <li><div><strong>Listagem em `/works`:</strong> total, andamento, atrasadas, concluídas, busca, filtro por status e ação direta.</div></li>
+              <li><div><strong>Detalhe da obra:</strong> cliente, orçamento, valor vendido, recebido, responsável, endereço e datas planejadas.</div></li>
+              <li><div><strong>Cronograma:</strong> etapas ordenáveis, prazos, responsáveis, estados, conclusão, progresso e texto de atraso.</div></li>
+              <li><div><strong>Modelos:</strong> cronogramas por organização com dias relativos ao início, aplicados por cópia.</div></li>
+              <li><div><strong>Contexto e auditoria:</strong> observações, histórico de alterações e eventos de operação.</div></li>
+              <li><div><strong>Permissões:</strong> ADMIN e SALES mutam; ADMIN, SALES e FINANCE consultam.</div></li>
+            </ul></div></div>
+            <aside><div class="phase-block"><h4>Experiência visual</h4><p>O detalhe prioriza cronograma e prazos, mantém a leitura em timeline, converte a listagem em cartões no mobile e elimina o espaço vazio lateral com largura operacional total.</p></div><div class="phase-block"><h4>Verificação</h4><div class="metric-row"><div class="metric"><strong>29</strong><span>suítes server</span></div><div class="metric"><strong>317</strong><span>testes server</span></div><div class="metric"><strong>56</strong><span>testes client</span></div><div class="metric"><strong>7/7</strong><span>E2E de Obras</span></div></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="fase-5" aria-labelledby="fase5-title">
+        <div class="phase">
+          <header class="phase-header"><div><span class="phase-id">Fase 5 · Arquivos, fotos e diário</span><h3 id="fase5-title">Evidências privadas no contexto da obra</h3></div><span class="tag tag--published">Implementado e publicado</span></header>
+          <div class="phase-grid">
+            <div><div class="phase-block"><h4>Entregas item a item</h4><ul class="feature-list">
+              <li><div><strong>Arquivos categorizados:</strong> contrato, projeto, recibo, foto, nota fiscal e outro, com upload de um arquivo por vez.</div></li>
+              <li><div><strong>Validação:</strong> limite de 10 MB e allowlist explícita para imagens, PDF, Office e texto.</div></li>
+              <li><div><strong>Storage privado:</strong> Cloudinary em modo `authenticated`, sem URL pública persistida; leitura por URL temporária.</div></li>
+              <li><div><strong>Consulta local:</strong> busca, filtro por categoria, miniatura de imagem, abertura e remoção.</div></li>
+              <li><div><strong>Diário:</strong> texto, data do acontecimento e até 10 fotos por visita, relacionadas a `WorkDiaryEntry`.</div></li>
+              <li><div><strong>Resiliência:</strong> compensação de upload e tolerância a falha remota para evitar assets órfãos ou indisponibilidade da aplicação.</div></li>
+              <li><div><strong>Permissões:</strong> ADMIN e SALES criam/removem; ADMIN, SALES e FINANCE consultam.</div></li>
+            </ul></div></div>
+            <aside><div class="phase-block"><h4>Contrato principal</h4><div class="route-list"><code>GET /works/:id/files</code><code>POST /works/:id/files</code><code>DELETE /works/:id/files/:fileId</code><code>GET /works/:id/diary</code><code>POST /works/:id/diary</code></div></div><div class="phase-block"><h4>Migration e verificação</h4><p><code>20260904170000_add_work_assets_and_diary</code>, sem backfill. O módulo Obras fechou a etapa com 11/11 E2E, incluindo diário, upload, permissões e responsividade.</p></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="relatorio-pdf" aria-labelledby="pdf-title">
+        <div class="phase">
+          <header class="phase-header"><div><span class="phase-id">Fase 5B · Relatório operacional</span><h3 id="pdf-title">Um retrato compartilhável da obra</h3></div><span class="tag tag--published">Implementado e publicado</span></header>
+          <div class="phase-grid">
+            <div><div class="phase-block"><h4>Entregas item a item</h4><ul class="feature-list">
+              <li><div><strong>Botão na tela de detalhe:</strong> `Baixar relatório`, disponível para ADMIN, SALES e FINANCE.</div></li>
+              <li><div><strong>PDF A4 no navegador:</strong> geração sob demanda com `jsPDF`, sem endpoint ou processamento no servidor.</div></li>
+              <li><div><strong>Conteúdo:</strong> identificação, resumo financeiro, status, progresso, cronograma, diário, observações, arquivos e histórico.</div></li>
+              <li><div><strong>Paginação:</strong> textos longos são quebrados e blocos continuam em novas páginas sem cortar o conteúdo.</div></li>
+              <li><div><strong>Privacidade:</strong> fotos e arquivos aparecem como metadados; binários privados não são baixados nem embutidos.</div></li>
+              <li><div><strong>Feedback:</strong> lazy import, estado `Gerando relatório…`, toast de sucesso e mensagem de erro com nova tentativa.</div></li>
+              <li><div><strong>Nome previsível:</strong> `relatorio-obra-<slug>.pdf`, com normalização de acentos e caracteres especiais.</div></li>
+            </ul></div></div>
+            <aside><div class="phase-block"><h4>Verificação</h4><div class="metric-row"><div class="metric"><strong>2</strong><span>testes unitários dedicados</span></div><div class="metric"><strong>59</strong><span>testes client totais</span></div><div class="metric"><strong>11/11</strong><span>E2E Obras</span></div><div class="metric"><strong>0</strong><span>achados Impeccable</span></div></div></div><div class="callout" style="margin-top: 23px;"><div class="callout-mark" aria-hidden="true">✓</div><p><strong>Status de produção:</strong> a Fase 5B foi publicada no Vercel pelo deployment `dpl_6oBUMXVeot6bS8Y2DXwNRubkKSnD`, em estado `READY`, com o alias `constru-manager-theta.vercel.app`.</p></div></aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="transversal" aria-labelledby="transversal-title">
+        <div class="section-heading"><div><p class="section-kicker">Práticas que atravessam as fases</p><h2 id="transversal-title">Qualidade, segurança e experiência</h2></div></div>
+        <div class="panel">
+          <div class="role-matrix">
+            <article class="role"><h3>Segurança por camadas</h3><p>API é a autoridade final. A UI usa guards para orientar navegação, mas autorização, tenant e estado são revalidados no servidor.</p></article>
+            <article class="role"><h3>Valores como dados críticos</h3><p>Valores financeiros são tratados em centavos inteiros, com invariantes de saldo, idempotência, locks e reconciliação.</p></article>
+            <article class="role"><h3>Português e Brasil primeiro</h3><p>BRL, datas brasileiras, mensagens operacionais, categorias de obra e nomenclatura de papéis fazem parte do produto.</p></article>
+            <article class="role"><h3>Responsividade real</h3><p>As telas foram verificadas em 390px, sem overflow, com tabelas convertidas em cartões e ações preservadas.</p></article>
+            <article class="role"><h3>Largura operacional</h3><p>O shell e as páginas operacionais passaram a aproveitar o espaço útil em monitores largos, eliminando faixas vazias.</p></article>
+            <article class="role"><h3>Impeccable como gate visual</h3><p>As telas principais passaram pelo detector de anti-padrões, com retorno `[]` nos componentes focados.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="producao" aria-labelledby="production-title">
+        <div class="section-heading"><div><p class="section-kicker">Estado operacional</p><h2 id="production-title">O que chegou à produção</h2></div></div>
+        <div class="panel">
+          <div class="callout"><div class="callout-mark" aria-hidden="true">✓</div><p><strong>Produção validada:</strong> Railway concluiu o deployment `e697a8d1-bf92-4927-8565-ec417e51c506` com migration de arquivos e diário aplicada. O backend respondeu 200 em `/health`; Vercel concluiu o deployment mais recente `dpl_6oBUMXVeot6bS8Y2DXwNRubkKSnD` com alias `constru-manager-theta.vercel.app`.</p></div>
+          <div class="table-wrap" style="margin-top: 20px;"><table><thead><tr><th>Entrega</th><th>Implementada</th><th>Validada</th><th>Publicada</th><th>Observação</th></tr></thead><tbody>
+            <tr><td>Fase 0, baseline</td><td><span class="state state--yes">Sim</span></td><td><span class="state state--yes">Sim</span></td><td><span class="state state--no">Não aplicável</span></td><td>Base de desenvolvimento e CI.</td></tr>
+            <tr><td>Segurança, sessões e comercial</td><td><span class="state state--yes">Sim</span></td><td><span class="state state--yes">Sim</span></td><td><span class="state state--no">Não confirmado</span></td><td>Entregas verificadas localmente.</td></tr>
+            <tr><td>Fase 3, finanças</td><td><span class="state state--yes">Sim</span></td><td><span class="state state--yes">Sim</span></td><td><span class="state state--no">Não confirmado</span></td><td>Ledger, caixa, recebíveis e auditoria.</td></tr>
+            <tr><td>Fase 4, Obras</td><td><span class="state state--yes">Sim</span></td><td><span class="state state--yes">Sim</span></td><td><span class="state state--yes">Sim</span></td><td>Health, rotas públicas do frontend e 401 sem autenticação validados.</td></tr>
+            <tr><td>Fase 5A, arquivos e diário</td><td><span class="state state--yes">Sim</span></td><td><span class="state state--yes">Sim</span></td><td><span class="state state--yes">Sim</span></td><td>Migration aplicada, sem CRUD ou upload real em dados de negócio.</td></tr>
+            <tr><td>Fase 5B, relatório PDF</td><td><span class="state state--yes">Sim</span></td><td><span class="state state--yes">Sim</span></td><td><span class="state state--yes">Sim</span></td><td>Vercel `dpl_6oBUMXVeot6bS8Y2DXwNRubkKSnD` em `READY`; sem nova migration ou alteração no backend.</td></tr>
+          </tbody></table></div>
+          <p style="margin: 17px 0 0; color: var(--ink-soft); font-size: 0.82rem;">Nenhum CRUD autenticado ou upload real foi executado em dados de negócio de produção. Essa restrição foi mantida para preservar a integridade do ambiente.</p>
+        </div>
+      </section>
+
+      <section class="section" id="migrations" aria-labelledby="migration-title">
+        <div class="section-heading"><div><p class="section-kicker">Evolução do banco</p><h2 id="migration-title">Migrations relevantes</h2></div><span class="section-count">25 aplicadas no ambiente E2E atual</span></div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>Migration</th><th>Motivo</th><th>Impacto</th></tr></thead><tbody>
+          <tr><td><code>20260903031518_add_auth_sessions</code></td><td>Sessões persistentes e revogáveis.</td><td>Refresh rotation, logout e reset seguros.</td></tr>
+          <tr><td><code>20260903130545_add_quote_public_lifecycle</code></td><td>Ciclo público do orçamento.</td><td>Links, decisões, estados e expiração.</td></tr>
+          <tr><td><code>20260903150000_add_public_quote_snapshot</code></td><td>Snapshot da versão enviada.</td><td>Cliente vê documento imutável.</td></tr>
+          <tr><td><code>20260903151000_add_rate_limit_buckets</code></td><td>Rate limit persistente.</td><td>Leitura e decisão com limites separados.</td></tr>
+          <tr><td><code>20260903160000_add_financial_ledger_and_audit</code></td><td>Ledger, caixa e auditoria.</td><td>Recebimentos reconciliáveis e rastreáveis.</td></tr>
+          <tr><td><code>20260904120000_add_works</code></td><td>Execução operacional.</td><td>Work, etapas, modelos e progresso.</td></tr>
+          <tr><td><code>20260904170000_add_work_assets_and_diary</code></td><td>Arquivos e diário.</td><td>Evidências privadas e registros de visita.</td></tr>
+        </tbody></table></div></div>
+      </section>
+
+      <section class="section" id="proximos-passos" aria-labelledby="next-title">
+        <div class="section-heading"><div><p class="section-kicker">Continuidade do PRD</p><h2 id="next-title">Próximos passos conscientes</h2></div></div>
+        <div class="panel">
+          <ol class="feature-list" style="counter-reset: next;">
+            <li><div><strong>Jornada autenticada em produção:</strong> usar conta dedicada de teste, sem criar dados de negócio reais.</div></li>
+            <li><div><strong>Validar Cloudinary real:</strong> executar upload seguro de arquivo de teste, confirmar URL temporária e remover o asset.</div></li>
+            <li><div><strong>Evoluir filtros:</strong> ampliar busca e filtros de Obras quando o volume operacional justificar a complexidade.</div></li>
+            <li><div><strong>Conectar o resultado:</strong> integrar fotos, compras, margem e resultado somente quando as próximas fases definirem fontes e regras.</div></li>
+            <li><div><strong>Evitar escopo prematuro:</strong> notificações, capacidade e dashboard dedicado ficam condicionados a necessidade operacional comprovada.</div></li>
+          </ol>
+          <div class="callout callout--warning" style="margin-top: 22px;"><div class="callout-mark" aria-hidden="true">→</div><p><strong>Próximo gate recomendado:</strong> validar a experiência autenticada e o upload de teste em produção; só depois priorizar filtros avançados ou novas integrações da execução.</p></div>
+        </div>
+      </section>
+
+      <footer class="footer"><strong>Cantrus · Documentação do PRD</strong><br>Documento gerado localmente para acompanhamento do projeto. O HTML é autocontido e pode ser aberto no navegador ou impresso em PDF.</footer>
+    </main>
+  </div>
+
+  <script>
+    const links = [...document.querySelectorAll('.toc a')];
+    const targets = links.map((link) => document.querySelector(link.getAttribute('href'))).filter(Boolean);
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      links.forEach((link) => link.classList.toggle('is-active', link.getAttribute('href') === '#' + visible.target.id));
+    }, { rootMargin: '-12% 0px -72% 0px', threshold: [0, 0.25, 0.7] });
+    targets.forEach((target) => observer.observe(target));
+  </script>
+</body>
+</html>

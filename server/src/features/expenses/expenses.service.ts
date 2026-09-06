@@ -40,6 +40,14 @@ export function createExpense(data: CreateExpenseInput & { organizationId: strin
 export async function updateExpense(id: string, organizationId: string, data: UpdateExpenseInput, actorUserId?: string | null) {
   try {
     return await prisma.$transaction(async (tx) => {
+      const current = await tx.expense.findFirst({ where: { id, isActive: true, organizationId } });
+      if (!current) return null;
+      const dueDay = data.dueDay !== undefined ? data.dueDay : current.dueDay;
+      const dueDate = data.dueDate !== undefined ? data.dueDate : current.dueDate;
+      if ((current.isRecurring && (dueDay === null || dueDate !== null)) ||
+          (!current.isRecurring && (dueDate === null || dueDay !== null || data.endsAt != null))) {
+        throw Object.assign(new Error('O vencimento deve corresponder ao tipo da despesa.'), { statusCode: 400, code: 'VALIDATION_ERROR' });
+      }
       const expense = await tx.expense.update({
         where: { id, isActive: true, organizationId },
         data: {

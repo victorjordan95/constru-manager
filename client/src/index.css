@@ -750,6 +750,17 @@ a:focus-visible {
   overflow-y: auto;
 }
 
+.sidebar-group__toggle {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  border: 0; border-radius: 6px; background: transparent; color: inherit;
+  font: inherit; font-size: .875rem; font-weight: 650; padding: 12px 10px;
+  cursor: pointer; text-align: left;
+}
+.sidebar-group__toggle:hover, .sidebar-group__toggle[aria-expanded="true"] { background: rgba(255,255,255,.08); }
+.sidebar-group__toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.sidebar-group__links { list-style: none; padding: 4px 0 8px 6px; margin: 0; }
+.sidebar-group__links[hidden] { display: none; }
+
 @media (min-width: 768px) {
   .app-shell__sidebar {
     position: sticky;

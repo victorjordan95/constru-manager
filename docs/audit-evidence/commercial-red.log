@@ -1,0 +1,75 @@
+
+> server@1.0.0 test
+> jest --runInBand work-commercial.integration.test.ts
+
+  console.log
+    ◇ injected env (0) from .env.test // tip: ⌁ auth for agents [www.vestauth.com]
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+  console.log
+    ◇ injected env (2) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+FAIL src/features/works/work-commercial.integration.test.ts (27.795 s)
+  ● cost forecast groups budgets and commitments without double counting; payment and cancellation are idempotent
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 404
+
+      37 | test('cost forecast groups budgets and commitments without double counting; payment and cancellation are idempotent', async () => {
+      38 |   const budget = await request(app).post(`/works/${work}/budget`).set(auth(admin)).send({ lines: [{ description: 'Pintura', amount: 30000, stageId: stage }], requestKey: 'budget-1' })
+    > 39 |   expect(budget.status).toBe(201)
+         |                         ^
+      40 |   const input = { description: 'Tinta', category: 'Material', amount: 10000, stageId: stage, requestKey: 'cost-1' }
+      41 |   const cost = await request(app).post(`/works/${work}/costs`).set(auth(sales)).send(input)
+      42 |   expect(cost.status).toBe(201)
+
+      at Object.<anonymous> (features/works/work-commercial.integration.test.ts:39:25)
+
+  ● tenant boundaries and atomic import reject invalid references and conflicting replays
+
+    expected 400 "Bad Request", got 404 "Not Found"
+
+      54 | test('tenant boundaries and atomic import reject invalid references and conflicting replays', async () => {
+      55 |   await request(app).get(`/works/${work}/costs`).set(auth(stranger)).expect(404)
+    > 56 |   await request(app).post(`/works/${work}/costs`).set(auth(admin)).send({ description: 'Invalid', category: 'Material', amount: 100, stageId: 'foreign-stage', requestKey: 'bad' }).expect(400)
+         |                                                                                                                                                                                     ^
+      57 |   await request(app).post(`/works/${work}/budget`).set(auth(finance)).send({ lines: [], requestKey: 'bad' }).expect(403)
+      58 |   const count = await prisma.workBudgetLine.count({ where: { workId: work } })
+      59 |   await request(app).post(`/works/${work}/budget`).set(auth(admin)).send({ lines: [{ description: 'Valid', amount: 100 }, { description: 'Invalid', amount: 100, stageId: 'missing' }], requestKey: 'atomic' }).expect(400)
+
+      at Object.<anonymous> (features/works/work-commercial.integration.test.ts:56:181)
+      ----
+      at Test._assertStatus (../node_modules/supertest/lib/test.js:309:14)
+      at ../node_modules/supertest/lib/test.js:365:13
+      at Test._assertFunction (../node_modules/supertest/lib/test.js:342:13)
+      at Test.assert (../node_modules/supertest/lib/test.js:195:23)
+      at localAssert (../node_modules/supertest/lib/test.js:138:14)
+      at Server.<anonymous> (../node_modules/supertest/lib/test.js:152:11)
+
+  ● public change-order acceptance is atomic, immutable and preserves the original receivable
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 404
+
+      64 | test('public change-order acceptance is atomic, immutable and preserves the original receivable', async () => {
+      65 |   const created = await request(app).post(`/works/${work}/change-orders`).set(auth(sales)).send({ title: 'Pintura extra', scope: 'Pintar área externa', amount: 20000, additionalDays: 3, dueDate: '2027-02-01', validUntil: '2027-01-01' })
+    > 66 |   expect(created.status).toBe(201)
+         |                          ^
+      67 |   const id = created.body.id
+      68 |   await request(app).post(`/works/${work}/change-orders/${id}/share`).set(auth(stranger)).expect(404)
+      69 |   const shared = await request(app).post(`/works/${work}/change-orders/${id}/share`).set(auth(sales)).send({})
+
+      at Object.<anonymous> (features/works/work-commercial.integration.test.ts:66:26)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 3 total
+Snapshots:   0 total
+Time:        29.517 s
+Ran all test suites matching work-commercial.integration.test.ts.

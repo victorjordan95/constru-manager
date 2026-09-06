@@ -1,8 +1,7 @@
 import { createRouter, createRoute, createRootRoute, Outlet, redirect } from '@tanstack/react-router'
-import axios from 'axios'
-import { config } from '@/config/env'
+import { refreshSession } from '@/lib/refreshSession'
 import { useAuthStore } from '@/stores/authStore'
-import { decodeToken, isTokenExpired } from '@/lib/jwt'
+import { isTokenExpired } from '@/lib/jwt'
 import { AppLayout } from '@/layouts/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
@@ -36,6 +35,7 @@ import { SignupPage } from '@/pages/SignupPage'
 import { SubscriptionRequiredPage } from '@/pages/SubscriptionRequiredPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { PublicQuotePage } from '@/pages/public/PublicQuotePage'
+import { PublicChangeOrderPage } from '@/pages/public/PublicChangeOrderPage'
 import { canAccessRoute } from './permissions'
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> })
@@ -73,6 +73,12 @@ const publicQuoteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/p/quotes/$token',
   component: PublicQuotePage,
+})
+
+const publicChangeOrderRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/p/change-orders/$token',
+  component: PublicChangeOrderPage,
 })
 
 const accountRoute = createRoute({
@@ -114,12 +120,7 @@ const authenticatedRoute = createRoute({
     const { accessToken } = useAuthStore.getState()
     if (accessToken && !isTokenExpired(accessToken)) return
     try {
-      const { data } = await axios.post<{ accessToken: string }>(
-        `${config.apiBaseUrl}/auth/refresh`,
-        {},
-        { withCredentials: true },
-      )
-      useAuthStore.getState().setAuth(data.accessToken, decodeToken(data.accessToken))
+      await refreshSession()
     } catch {
       useAuthStore.getState().clearAuth()
       throw redirect({ to: '/login' })
@@ -330,6 +331,7 @@ const routeTree = rootRoute.addChildren([
   signupRoute,
   subscriptionRequiredRoute,
   publicQuoteRoute,
+  publicChangeOrderRoute,
   authenticatedRoute.addChildren([
     homeRoute,
     clientsRoute,

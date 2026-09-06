@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Histórico de Atualizações — Cantrus</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      padding: 2rem;
+      color: #1a1a2e;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #1a1a2e;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #6b7280;
+      font-size: 0.875rem;
+      margin-bottom: 2rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-novidade { background: #dbeafe; color: #1d4ed8; }
+    .badge-correcao { background: #dcfce7; color: #15803d; }
+    .badge-urgente  { background: #fee2e2; color: #b91c1c; }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #111827;
+      line-height: 1.3;
+    }
+
+    .card-area {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .card-items {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .card-items li {
+      font-size: 0.835rem;
+      color: #374151;
+      padding-left: 1rem;
+      position: relative;
+      line-height: 1.4;
+    }
+
+    .card-items li::before {
+      content: '·';
+      position: absolute;
+      left: 0;
+      color: #9ca3af;
+      font-size: 1.1rem;
+      line-height: 1.2;
+    }
+
+    .sha {
+      font-size: 0.7rem;
+      color: #d1d5db;
+      font-family: monospace;
+      margin-top: auto;
+      padding-top: 0.5rem;
+      border-top: 1px solid #f3f4f6;
+    }
+
+    .area-icon { font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+
+  <h1>🚀 Histórico de Atualizações — Cantrus</h1>
+  <p class="subtitle">Resumo das últimas entregas · 18 de maio de 2026</p>
+
+  <div class="grid">
+
+    <!-- FIX BUILD VERCEL -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-urgente">Urgente</span>
+        <span class="card-title">Build Vercel restaurado</span>
+      </div>
+      <span class="card-area"><span class="area-icon">🔧</span> Infra / CI</span>
+      <ul class="card-items">
+        <li>Deploy no Vercel estava falhando desde a integração com billing</li>
+        <li>Causa: parâmetro <code>registered</code> obrigatório no tipo do router</li>
+        <li>Corrigido tornando o campo opcional — todas as chamadas <code>navigate({ to: '/login' })</code> voltaram a funcionar</li>
+        <li>Produção estava servindo versão antiga sem botão Excluir e sem billing</li>
+      </ul>
+      <div class="sha">5e41650</div>
+    </div>
+
+    <!-- ORÇAMENTOS: NOME + EDIÇÃO INLINE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-novidade">Novidade</span>
+        <span class="card-title">Nome opcional + edição inline nos orçamentos</span>
+      </div>
+      <span class="card-area"><span class="area-icon">📋</span> Orçamentos</span>
+      <ul class="card-items">
+        <li>Campo <strong>nome do orçamento</strong> (opcional) na criação</li>
+        <li>Listagem exibe nome quando preenchido, senão usa nome do cliente</li>
+        <li>Clique no nome → abre detalhe do orçamento</li>
+        <li>Ícone ✎ permite editar o nome direto na tabela (Enter salva, Esc cancela)</li>
+        <li>Endpoint <code>PATCH /quotes/:id/name</code> para ADMIN e SALES</li>
+        <li>Migration no banco adicionando coluna <code>name</code></li>
+      </ul>
+      <div class="sha">60505c1</div>
+    </div>
+
+    <!-- SUPER_ADMIN -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-correcao">Correção</span>
+        <span class="card-title">SUPER_ADMIN acessa rotas sem assinatura</span>
+      </div>
+      <span class="card-area"><span class="area-icon">🔐</span> Auth / Permissões</span>
+      <ul class="card-items">
+        <li>SUPER_ADMIN recebia 402 ao acessar qualquer rota protegida</li>
+        <li>Middleware <code>requireActiveSubscription</code> agora bypassa a checagem para SUPER_ADMIN</li>
+        <li>Botão Excluir agora visível para ADMIN e SUPER_ADMIN</li>
+        <li>Usuários legados ativados diretamente no banco de produção</li>
+      </ul>
+      <div class="sha">8fe8725</div>
+    </div>
+
+    <!-- BILLING: STRIPE LIVE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-novidade">Novidade</span>
+        <span class="card-title">Integração Stripe — produção</span>
+      </div>
+      <span class="card-area"><span class="area-icon">💳</span> Billing / Stripe</span>
+      <ul class="card-items">
+        <li>Chaves live configuradas no Railway e <code>.env</code> local</li>
+        <li>Webhook cadastrado: <code>/billing/webhook</code> com 3 eventos Stripe</li>
+        <li>Fluxo completo: signup → Checkout Session → webhook → ativa assinatura</li>
+        <li>Portal de gerenciamento de assinatura (<code>/settings</code>)</li>
+        <li>Interceptor 402 redireciona para página de assinatura requerida</li>
+      </ul>
+      <div class="sha">a7131a6 · 388fd02 · cb0702c</div>
+    </div>
+
+    <!-- BILLING: MIDDLEWARE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-novidade">Novidade</span>
+        <span class="card-title">Middleware de assinatura ativa</span>
+      </div>
+      <span class="card-area"><span class="area-icon">🛡️</span> Backend / Auth</span>
+      <ul class="card-items">
+        <li>Todas as rotas autenticadas exigem <code>subscriptionStatus: active | trialing</code></li>
+        <li><code>subscriptionStatus</code> incluído no payload do JWT</li>
+        <li>Refresh token re-busca status no banco para refletir mudanças em tempo real</li>
+        <li>Rotas de billing (<code>/billing/*</code>) antes do <code>express.json()</code> para assinatura do webhook</li>
+      </ul>
+      <div class="sha">2b60437 · 8921d97 · 5ca49d9</div>
+    </div>
+
+    <!-- SIGNUP + SUBSCRIPTION PAGE -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-novidade">Novidade</span>
+        <span class="card-title">Páginas de cadastro e assinatura</span>
+      </div>
+      <span class="card-area"><span class="area-icon">📄</span> Frontend / UX</span>
+      <ul class="card-items">
+        <li>Página <code>/signup</code> com criação de conta + redirect para Stripe Checkout</li>
+        <li>Página <code>/subscription-required</code> com link para portal de billing</li>
+        <li>Banner de sucesso no login após cadastro (<code>?registered=true</code>)</li>
+        <li>Trial de 7 dias configurado na Checkout Session</li>
+      </ul>
+      <div class="sha">388fd02 · 57683d3 · 450fc0b</div>
+    </div>
+
+    <!-- PDF + CLÁUSULAS -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-novidade">Novidade</span>
+        <span class="card-title">Cláusulas no PDF e seleção no orçamento</span>
+      </div>
+      <span class="card-area"><span class="area-icon">📎</span> PDF / Orçamentos</span>
+      <ul class="card-items">
+        <li>Cláusulas e linhas de assinatura adicionadas ao PDF exportado</li>
+        <li>Seleção de cláusulas disponíveis diretamente no form de criação de orçamento</li>
+        <li>Página de gerenciamento <code>/clauses</code> (ADMIN)</li>
+      </ul>
+      <div class="sha">1de8345 · cb610f5 · 1f152a4</div>
+    </div>
+
+    <!-- FILTROS E PAGINAÇÃO -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-novidade">Novidade</span>
+        <span class="card-title">Filtros, paginação e exclusão nas listas</span>
+      </div>
+      <span class="card-area"><span class="area-icon">📊</span> Listagens</span>
+      <ul class="card-items">
+        <li>Busca por nome e filtro por status em Orçamentos, Clientes, Produtos e Kits</li>
+        <li>Paginação (15 itens/página) em todas as listagens</li>
+        <li>Botão Excluir para ADMIN em orçamentos (com confirmação para orçamentos aprovados)</li>
+      </ul>
+      <div class="sha">3cf5a84</div>
+    </div>
+
+  </div>
+</body>
+</html>

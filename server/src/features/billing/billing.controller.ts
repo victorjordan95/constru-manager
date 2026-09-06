@@ -108,46 +108,20 @@ export async function handleWebhook(req: Request, res: Response, next: NextFunct
   }
 
   try {
-    if (event.type === 'checkout.session.completed') {
-      const session = event.data.object as {
-        customer: string | { id: string } | null;
-        subscription: string | { id: string } | null;
-      };
-      const customerId = typeof session.customer === 'string'
-        ? session.customer
-        : session.customer?.id ?? null;
-      const subscriptionId = typeof session.subscription === 'string'
-        ? session.subscription
-        : session.subscription?.id ?? null;
-      if (customerId && subscriptionId) {
-        await prisma.organization.updateMany({
-          where: { stripeCustomerId: customerId },
-          data: { stripeSubscriptionId: subscriptionId, subscriptionStatus: 'trialing' },
-        });
-      }
-    } else if (event.type === 'customer.subscription.updated') {
-      const sub = event.data.object as {
-        customer: string | { id: string };
-        status: string;
-      };
-      const customerId = typeof sub.customer === 'string'
-        ? sub.customer
-        : sub.customer.id;
-      await prisma.organization.updateMany({
-        where: { stripeCustomerId: customerId },
-        data: { subscriptionStatus: sub.status },
-      });
-    } else if (event.type === 'customer.subscription.deleted') {
-      const sub = event.data.object as {
-        customer: string | { id: string };
-      };
-      const customerId = typeof sub.customer === 'string'
-        ? sub.customer
-        : sub.customer.id;
-      await prisma.organization.updateMany({
-        where: { stripeCustomerId: customerId },
-        data: { subscriptionStatus: 'canceled' },
-      });
+    const relevant = event.type === 'checkout.session.completed' || event.type.startsWith('customer.subscription.') || event.type === 'invoice.paid' || event.type === 'invoice.payment_failed';
+    if (relevant) {
+      const object = event.data.object as { customer?: string | { id: string } | null };
+      const customerId = typeof object.customer === 'string' ? object.customer : object.customer?.id;
+      if (customerId) await prisma.$transaction(async tx => {
+        // Serialize reconciliation before contacting Stripe so concurrent deliveries cannot
+        // commit stale snapshots in reverse order. Stripe remains the source of truth.
+        const organizations = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM "Organization" WHERE "stripeCustomerId" = ${customerId} FOR UPDATE`;
+        if (!organizations.length) return;
+        const current = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 }, { timeout: 8000, maxNetworkRetries: 0 });
+        const subscription = [...current.data].sort((a, b) => b.created - a.created)[0];
+        if (!subscription) throw new Error('Subscription reconciliation returned no subscription');
+        await tx.organization.update({ where: { id: organizations[0].id }, data: { stripeSubscriptionId: subscription.id, subscriptionStatus: subscription.status } });
+      }, { maxWait: 10000, timeout: 15000 });
     }
     res.json({ received: true });
   } catch (err) {

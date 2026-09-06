@@ -1,0 +1,35 @@
+
+> server@1.0.0 test
+> jest --runInBand billing.webhook.test.ts --testTimeout=30000
+
+  console.log
+    ◇ injected env (0) from .env.test // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+  console.log
+    ◇ injected env (2) from .env // tip: ⌘ enable debugging { debug: true }
+
+      at _log (../node_modules/dotenv/lib/main.js:131:11)
+
+FAIL src/features/billing/billing.webhook.test.ts
+  ● Test suite failed to run
+
+    src/features/billing/billing.webhook.test.ts:19:186 - error TS2694: Namespace 'StripeConstructor' has no exported member 'Response'.
+
+    19   subscriptions.mockResolvedValue({ data: [{ id: 'sub_new', created: 20, status: 'active' }, { id: 'sub_old', created: 10, status: 'canceled' }], has_more: false } as unknown as Stripe.Response<Stripe.ApiList<Stripe.Subscription>>)
+                                                                                                                                                                                                ~~~~~~~~
+    src/features/billing/billing.webhook.test.ts:19:202 - error TS2694: Namespace 'StripeConstructor' has no exported member 'ApiList'.
+
+    19   subscriptions.mockResolvedValue({ data: [{ id: 'sub_new', created: 20, status: 'active' }, { id: 'sub_old', created: 10, status: 'canceled' }], has_more: false } as unknown as Stripe.Response<Stripe.ApiList<Stripe.Subscription>>)
+                                                                                                                                                                                                                ~~~~~~~
+    src/features/billing/billing.webhook.test.ts:19:217 - error TS2694: Namespace 'StripeConstructor' has no exported member 'Subscription'.
+
+    19   subscriptions.mockResolvedValue({ data: [{ id: 'sub_new', created: 20, status: 'active' }, { id: 'sub_old', created: 10, status: 'canceled' }], has_more: false } as unknown as Stripe.Response<Stripe.ApiList<Stripe.Subscription>>)
+                                                                                                                                                                                                                               ~~~~~~~~~~~~
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        14.52 s
+Ran all test suites matching billing.webhook.test.ts.
