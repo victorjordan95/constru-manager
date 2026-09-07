@@ -170,7 +170,7 @@ export function WorkCostsPanel({ work }: { work: WorkDetail }) {
   }
 
   return <section className="works-panel commercial-panel" aria-labelledby="work-costs-heading">
-    <div className="works-panel__header"><div><h2 id="work-costs-heading">Custos e margem</h2><p className="works-list__muted">Resultado previsto da obra, atualizado a cada compromisso e pagamento.</p></div><button className="works-action-button works-action-button--primary" type="button" onClick={() => openForm('cost')}><span className="works-button-icon" aria-hidden="true">＋</span>Registrar custo</button></div>
+    <div className="works-panel__header"><div><h2 id="work-costs-heading">Custos e margem</h2><p className="works-list__muted">Resultado previsto da obra, atualizado a cada compromisso e pagamento.</p></div><button className="works-action-button works-action-button--primary" type="button" aria-label="+ Registrar custo" onClick={() => openForm('cost')}><span className="works-button-icon" aria-hidden="true">＋</span>Registrar custo</button></div>
     {isLoading && <p>Carregando custos…</p>}
     {isError && <p role="alert">Não foi possível carregar os custos. <button onClick={() => void refetch()}>Tentar novamente</button></p>}
     {error && <p className="commercial-error" role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}

@@ -385,7 +385,7 @@ export function WorkDetailPage() {
           <section className="works-panel" aria-labelledby="works-stages-title">
             <div className="works-panel__header">
               <div><h2 id="works-stages-title">Cronograma</h2><p className="works-list__muted">{stageCountLabel} · {work.progress}% concluído</p></div>
-              {canEdit && <button className="works-action-button works-action-button--primary" type="button" onClick={() => setAddingStage((value) => !value)}><span className="works-button-icon" aria-hidden="true">{addingStage ? '×' : '＋'}</span>{addingStage ? 'Fechar' : 'Adicionar etapa'}</button>}
+              {canEdit && <button className="works-action-button works-action-button--primary" type="button" aria-label={addingStage ? 'Fechar' : '+ Adicionar etapa'} onClick={() => setAddingStage((value) => !value)}><span className="works-button-icon" aria-hidden="true">{addingStage ? '×' : '＋'}</span>{addingStage ? 'Fechar' : 'Adicionar etapa'}</button>}
             </div>
             {addingStage && <WorkStageEditor key="new-stage" users={users} onSave={addStage} onCancel={() => setAddingStage(false)} isPending={createStageMutation.isPending} />}
             {work.stages.length === 0 ? (
