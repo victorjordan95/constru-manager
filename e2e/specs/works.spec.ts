@@ -57,12 +57,12 @@ test.describe('Obras', () => {
     await expect(page.getByText('100% concluído')).toBeVisible();
     await expect(page.locator('.works-stage', { hasText: 'Vistoria inicial' })).toContainText('Concluída');
 
-    await page.getByRole('heading', { name: 'Detalhes da execução' }).locator('..').getByRole('button', { name: 'Editar', exact: true }).click();
+    await page.getByRole('region', { name: 'Detalhes da execução' }).getByRole('button', { name: 'Editar', exact: true }).click();
     await page.getByLabel('Endereço da obra').fill('Rua do Canteiro, 100');
     await page.getByRole('button', { name: 'Salvar detalhes' }).click();
     await expect(page.getByText('Rua do Canteiro, 100')).toBeVisible();
 
-    await page.getByRole('heading', { name: 'Detalhes da execução' }).locator('..').getByRole('button', { name: 'Editar', exact: true }).click();
+    await page.getByRole('region', { name: 'Detalhes da execução' }).getByRole('button', { name: 'Editar', exact: true }).click();
     await page.getByLabel('Endereço da obra').fill('');
     await page.getByRole('button', { name: 'Salvar detalhes' }).click();
     await expect(page.locator('.works-summary-grid__item', { hasText: 'Endereço' })).toContainText('Não definido');
@@ -94,9 +94,9 @@ test.describe('Obras', () => {
 
     await page.goto('/works');
     await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
-    await page.getByRole('button', { name: 'Aplicar modelo', exact: true }).click();
-    await page.getByLabel('Modelo de cronograma').selectOption({ label: 'Reforma rápida E2E · 1 etapas' });
     await page.getByRole('button', { name: /Aplicar modelo.*Preencha/ }).click();
+    await page.getByLabel('Modelo de cronograma').selectOption({ label: 'Reforma rápida E2E · 1 etapas' });
+    await page.getByRole('button', { name: 'Aplicar modelo', exact: true }).click();
     await expect(page.getByText('Proteção do ambiente')).toBeVisible();
   });
 
