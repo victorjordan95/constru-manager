@@ -4,6 +4,8 @@ import { WorkIcon } from './WorkIcon'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
+const COST_CATEGORIES = ['Material', 'Mão de obra', 'Serviço', 'Equipamento', 'Transporte', 'Outros']
+
 type Props = {
   mode: 'cost' | 'budget'
   work: WorkDetail
@@ -58,8 +60,10 @@ export function WorkCostDialog({ mode, work, isPending, error, onSubmit, onRecei
             <>
               <label>
                 Categoria
-                <input name="category" list="work-cost-categories" required maxLength={160} placeholder="Material, mão de obra, serviço…" />
-                <datalist id="work-cost-categories">{['Material', 'Mão de obra', 'Serviço', 'Equipamento', 'Transporte', 'Outros'].map(category => <option key={category} value={category} />)}</datalist>
+                <select name="category" required defaultValue="">
+                  <option value="" disabled>Selecione a categoria</option>
+                  {COST_CATEGORIES.map(category => <option key={category} value={category}>{category}</option>)}
+                </select>
               </label>
               <label>Fornecedor ou profissional<input name="supplierName" maxLength={160} placeholder="Nome do fornecedor" /></label>
               <label>Quantidade<input name="quantity" inputMode="decimal" placeholder="10,5" /></label>

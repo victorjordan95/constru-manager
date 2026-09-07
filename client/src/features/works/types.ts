@@ -65,6 +65,7 @@ export interface WorkFile {
   uploadedByUser: ResponsibleUser
   createdAt: string
   downloadUrl: string
+  shareToken: string
 }
 
 export interface WorkDiaryEntry {

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { getPublicQuote, clientAcceptQuote, clientRejectQuote } from './public.service'
+import { getPublicWorkFileUrl } from '../works/works.service'
 
 function publicErrorStatus(error: string | undefined): number {
   if (error === 'NOT_FOUND') return 404
@@ -40,5 +41,13 @@ export async function handleClientRejectQuote(req: Request, res: Response, next:
       res.status(publicErrorStatus(code)).json({ error: code, code }); return
     }
     res.json(result)
+  } catch (err) { next(err) }
+}
+
+export async function handleGetPublicWorkFile(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const result = await getPublicWorkFileUrl(req.params.token as string)
+    if ('error' in result) { res.status(404).json({ error: 'File not found', code: 'NOT_FOUND' }); return }
+    res.redirect(302, result.url)
   } catch (err) { next(err) }
 }

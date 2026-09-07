@@ -46,6 +46,7 @@ function makeWork(overrides: Partial<WorkDetail> = {}): WorkDetail {
       uploadedByUser: { id: 'user-1', email: 'admin@constru.dev' },
       createdAt: '2026-09-04T12:00:00.000Z',
       downloadUrl: 'https://assets.example.test/project.pdf',
+      shareToken: 'file-1.assinatura',
     }],
     diaryEntries: [{
       id: 'diary-1',
@@ -79,6 +80,8 @@ describe('work report PDF', () => {
     const pdfText = new TextDecoder('latin1').decode(pdfBytes)
     expect(pdfText).toContain('RELATÓRIO DA OBRA')
     expect(pdfText).toContain('CRONOGRAMA')
+    // Anexos viram link clicável permanente, resolvido pela rota pública.
+    expect(pdfText).toContain('/public/work-files/file-1.assinatura')
   })
 
   it('keeps generating when optional work data is empty', () => {

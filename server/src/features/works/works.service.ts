@@ -2,6 +2,7 @@ import { Prisma, WorkFileCategory, WorkStageStatus, WorkStatus } from '@prisma/c
 import { prisma } from '../../lib/prisma'
 import { recordAuditEvent } from '../../lib/audit'
 import { destroyWorkAsset, getWorkAssetUrl, uploadWorkAssetBuffer, type WorkAssetStorageMetadata } from '../../lib/work-assets'
+import { createWorkFileToken, readWorkFileToken } from './work-file-links'
 import {
   calculateProgress,
   getNextStage,
@@ -154,7 +155,23 @@ function workFileResponse(file: WorkFileSource) {
     uploadedByUser: file.uploadedByUser,
     createdAt: file.createdAt.toISOString(),
     downloadUrl: getWorkAssetUrl(workAssetStorage(file)),
+    shareToken: createWorkFileToken(file.id),
   }
+}
+
+/**
+ * Resolve o link público permanente de um arquivo. O token não expira; a URL
+ * assinada do provedor é gerada na hora, a cada acesso.
+ */
+export async function getPublicWorkFileUrl(token: string): Promise<{ url: string } | { error: 'NOT_FOUND' }> {
+  const fileId = readWorkFileToken(token)
+  if (!fileId) return { error: 'NOT_FOUND' }
+  const file = await prisma.workFile.findUnique({
+    where: { id: fileId },
+    select: { storagePublicId: true, storageResourceType: true, storageFormat: true },
+  })
+  if (!file) return { error: 'NOT_FOUND' }
+  return { url: getWorkAssetUrl(workAssetStorage(file)) }
 }
 
 function workDiaryResponse(entry: WorkDiarySource) {

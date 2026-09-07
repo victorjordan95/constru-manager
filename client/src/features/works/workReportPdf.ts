@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf'
+import { config } from '@/config/env'
 import type { WorkDetail } from './types'
 import type { CostData } from './costs.types'
 import { formatPropertyType } from './works.utils'
@@ -8,6 +9,12 @@ const PAGE_MARGIN = 18
 const PAGE_BOTTOM = 22
 const BODY_LINE_HEIGHT = 4.5
 const BRAND = { red: 30, green: 58, blue: 95 }
+const LINK = { red: 21, green: 101, blue: 192 }
+
+// Link permanente: a rota pública redireciona para uma URL assinada nova a cada acesso.
+function workFileLink(shareToken: string): string {
+  return `${config.apiBaseUrl}/public/work-files/${encodeURIComponent(shareToken)}`
+}
 
 export interface WorkReportPdf {
   document: jsPDF
@@ -94,6 +101,18 @@ export function createWorkReportPdf(work: WorkDetail, financial?: CostData): Wor
     doc.setTextColor(105, 105, 105)
     doc.text(message, PAGE_MARGIN, y)
     y += 7
+  }
+
+  // Texto azul sublinhado com área clicável, para abrir o arquivo direto do PDF.
+  const drawLinkedLines = (lines: string[], x: number, startY: number, url: string) => {
+    doc.setTextColor(LINK.red, LINK.green, LINK.blue)
+    doc.setDrawColor(LINK.red, LINK.green, LINK.blue)
+    doc.setLineWidth(0.2)
+    lines.forEach((line, index) => {
+      const lineY = startY + index * BODY_LINE_HEIGHT
+      doc.textWithLink(line, x, lineY, { url })
+      doc.line(x, lineY + 0.8, x + doc.getTextWidth(line), lineY + 0.8)
+    })
   }
 
   const drawSummary = () => {
@@ -249,7 +268,19 @@ export function createWorkReportPdf(work: WorkDetail, financial?: CostData): Wor
       if (entry.files.length > 0) {
         doc.setFontSize(7.8)
         doc.setTextColor(95, 95, 95)
-        writeLines(`Fotos: ${entry.files.map((file) => file.originalName).join(', ')}`, PAGE_MARGIN, contentWidth)
+        doc.text('Fotos:', PAGE_MARGIN, y)
+        y += BODY_LINE_HEIGHT
+        for (const file of entry.files) {
+          const photoLines = doc.splitTextToSize(file.originalName, contentWidth - 4) as string[]
+          ensureRoom(photoLines.length * BODY_LINE_HEIGHT)
+          if (file.shareToken) {
+            drawLinkedLines(photoLines, PAGE_MARGIN + 4, y, workFileLink(file.shareToken))
+          } else {
+            doc.text(photoLines, PAGE_MARGIN + 4, y)
+          }
+          y += photoLines.length * BODY_LINE_HEIGHT
+        }
+        doc.setTextColor(95, 95, 95)
       }
       y += 3
     }
@@ -289,7 +320,11 @@ export function createWorkReportPdf(work: WorkDetail, financial?: CostData): Wor
       }
       setBody()
       doc.setFont('helvetica', 'bold')
-      doc.text(nameLines, PAGE_MARGIN + 2, y)
+      if (file.shareToken) {
+        drawLinkedLines(nameLines, PAGE_MARGIN + 2, y, workFileLink(file.shareToken))
+      } else {
+        doc.text(nameLines, PAGE_MARGIN + 2, y)
+      }
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(7.8)
       doc.setTextColor(95, 95, 95)

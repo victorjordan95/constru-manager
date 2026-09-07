@@ -1,4 +1,5 @@
 import { api } from '@/lib/axios'
+import { compressImage } from '@/lib/compressImage'
 import type { Organization, CurrentOrganization, UpdateOrgSettingsPayload } from './types'
 
 export async function listOrganizations(): Promise<Organization[]> {
@@ -27,7 +28,7 @@ export async function updateOrgSettings(payload: UpdateOrgSettingsPayload): Prom
 
 export async function uploadOrgLogo(id: string, file: File): Promise<{ logoUrl: string }> {
   const formData = new FormData()
-  formData.append('logo', file)
+  formData.append('logo', await compressImage(file))
   const { data } = await api.post<{ logoUrl: string }>(`/organizations/${id}/logo`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })

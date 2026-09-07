@@ -1,4 +1,5 @@
 import { api } from '@/lib/axios'
+import { compressImage, compressImages } from '@/lib/compressImage'
 import type {
   CreateStagePayload,
   WorkDiaryEntry,
@@ -75,7 +76,7 @@ export async function listWorkFiles(workId: string, filters: { category?: WorkFi
 
 export async function uploadWorkFile(workId: string, file: File, category: WorkFileCategory, description: string): Promise<WorkFile> {
   const formData = new FormData()
-  formData.append('file', file)
+  formData.append('file', await compressImage(file))
   formData.append('category', category)
   if (description.trim()) formData.append('description', description.trim())
   const { data } = await api.post<WorkFile>(`/works/${workId}/files`, formData)
@@ -95,7 +96,8 @@ export async function createWorkDiary(workId: string, body: string, happenedAt: 
   const formData = new FormData()
   formData.append('body', body)
   formData.append('happenedAt', happenedAt)
-  photos.forEach((photo) => formData.append('photos', photo))
+  const compressed = await compressImages(photos)
+  compressed.forEach((photo) => formData.append('photos', photo))
   const { data } = await api.post<WorkDiaryEntry>(`/works/${workId}/diary`, formData)
   return data
 }

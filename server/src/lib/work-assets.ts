@@ -10,6 +10,9 @@ const imageKit = new ImageKit({ privateKey: env.IMAGEKIT_PRIVATE_KEY })
 
 export type WorkAssetStorageMetadata = CloudinaryWorkAssetStorageMetadata
 
+// URL assinada de uso imediato: os links duráveis passam pela rota pública /public/work-files.
+const SIGNED_URL_TTL_SECONDS = 600
+
 function safeFileName(originalName: string): string {
   const name = originalName.split(/[\\/]/).pop() ?? 'arquivo'
   const sanitized = name.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.{2,}/g, '.')
@@ -76,7 +79,7 @@ export function getWorkAssetUrl(asset: WorkAssetStorageMetadata): string {
       urlEndpoint,
       src: filePath,
       signed: true,
-      expiresIn: 600,
+      expiresIn: SIGNED_URL_TTL_SECONDS,
     })
   }
   return getCloudinaryWorkAssetUrl(asset)

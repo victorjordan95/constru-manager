@@ -584,6 +584,11 @@
   gap: 10px;
 }
 
+/* Separa os botões do formulário do conteúdo que vem logo abaixo (lista de etapas). */
+.works-inline-form + * {
+  margin-top: 20px;
+}
+
 .works-inline-form__grid,
 .works-detail-form__grid {
   display: grid;
