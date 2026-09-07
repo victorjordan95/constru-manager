@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf'
 import type { WorkDetail } from './types'
-import type { CostData } from './WorkCostsPanel'
+import type { CostData } from './costs.types'
 import { formatPropertyType } from './works.utils'
 import { formatWorkDate, formatWorkFileCategory, formatWorkFileSize, formatWorkStageStatus, formatWorkStatus } from './works.utils'
 

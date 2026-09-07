@@ -56,4 +56,21 @@
 
   // Sidebar
   --sidebar-width: 240px;
+
+
+  // Data viz — categorical slots, validated for CVD separation on the white
+  // chart surface (adjacent pairlist). Assign in fixed order, never cycled;
+  // past slot 6 categories fold into --chart-other.
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #008300;
+  --chart-other: #94a3b8;
+
+  // Data viz — magnitude and plan-vs-actual (one hue, two shades)
+  --chart-actual: #1e3a5f;
+  --chart-plan: #94a3b8;
+  --chart-grid: #e2e8f0;
 }

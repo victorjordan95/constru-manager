@@ -27,11 +27,14 @@ import type { CreateStagePayload, UpdateStagePayload, UpdateWorkPayload, WorkFil
 import { formatPropertyType, formatWorkDate, formatWorkFileCategory, formatWorkFileSize, formatWorkStatus } from './works.utils'
 import { WorkStageEditor } from './WorkStageEditor'
 import { WorkStatusBadge } from './WorkStatusBadge'
-import { WorkCostsPanel } from './WorkCostsPanel'
+import { WorkFinancialSummary } from './WorkFinancialSummary'
 import { WorkPropertyFields, WorkClientField } from './WorkPropertyFields'
 import type { WorkDetail } from './types'
-import type { CostData } from './WorkCostsPanel'
+import type { CostData } from './costs.types'
 import { WorkChangeOrdersPanel } from './WorkChangeOrdersPanel'
+import { WorkSection } from './WorkSection'
+import { WorkTabs } from './WorkTabs'
+import { WorkIcon } from './WorkIcon'
 import './works.css'
 
 const WORK_STATUSES: Array<{ value: WorkStatus; label: string }> = [
@@ -356,7 +359,7 @@ export function WorkDetailPage() {
       {modal}
       <Breadcrumb items={[{ label: 'Obras', to: '/works' }, { label: work.name }]} />
       <header className="works-detail__header">
-        <div>
+        <div className="works-detail__identity">
           <div className="works-detail__title">
             <h1>{work.name}</h1>
             <WorkStatusBadge status={work.status} />
@@ -365,37 +368,42 @@ export function WorkDetailPage() {
           <p className="works-detail__client">{work.code} · {work.clientName}{work.quoteNumber !== null ? ` · orçamento #${work.quoteNumber}` : ''}</p>
         </div>
         <div className="works-detail__header-tools">
-          {canEdit && <label className="works-status-control"><span>Status da obra</span><select className="works-status-select" aria-label="Status da obra" value={work.status} onChange={(event) => void changeStatus(event.target.value as WorkStatus)} disabled={updateWorkMutation.isPending}>
-            {WORK_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select></label>}
-          <div className="page-actions works-detail__actions works-detail__actions--desktop">
-            <button className="works-action-button works-action-button--secondary" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}><span className="works-button-icon" aria-hidden="true">↓</span>{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}</button>
-            <Link to="/works"><button className="works-action-button works-action-button--ghost" type="button"><span className="works-button-icon" aria-hidden="true">←</span>Voltar</button></Link>
-          </div>
-          <details className="works-mobile-actions">
-            <summary aria-label="Mais ações" title="Mais ações">•••</summary>
-            <div className="works-mobile-actions__menu">
-              <button className="works-action-button works-action-button--secondary" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}><span className="works-button-icon" aria-hidden="true">↓</span>{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}</button>
-              <Link to="/works"><button className="works-action-button works-action-button--ghost" type="button"><span className="works-button-icon" aria-hidden="true">←</span>Voltar</button></Link>
+          {canEdit && (
+            <div className="works-status-control">
+              <label htmlFor="work-status-select">Status</label>
+              <select id="work-status-select" className="works-status-select" value={work.status} onChange={(event) => void changeStatus(event.target.value as WorkStatus)} disabled={updateWorkMutation.isPending}>
+                {WORK_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
             </div>
-          </details>
+          )}
+          <button className="works-action-button" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}>
+            <WorkIcon name="download" />{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}
+          </button>
         </div>
       </header>
 
+      <WorkTabs workId={work.id} />
+
       <section className="works-detail__progress" aria-label="Progresso da obra">
-        <div className="works-detail__progress-heading"><div><span className="works-detail__progress-label">Progresso da obra</span><span className="works-list__muted">Visão geral da execução</span></div><strong>{work.progress}%</strong></div>
+        <div className="works-detail__progress-heading"><div><span className="works-detail__progress-label">Progresso da obra</span><span className="works-list__muted">{stageCountLabel} no cronograma</span></div><strong>{work.progress}%</strong></div>
         <div className="works-detail__progress-track" role="progressbar" aria-valuenow={work.progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${work.progress}%` }} /></div>
       </section>
 
       <div className="works-detail__layout">
         <main>
-          <WorkCostsPanel work={work} />
+          <WorkFinancialSummary work={work} />
           {work.saleId && <WorkChangeOrdersPanel workId={work.id} />}
-          <section className="works-panel" aria-labelledby="works-stages-title">
-            <div className="works-panel__header">
-              <div><h2 id="works-stages-title">Cronograma</h2><p className="works-list__muted">{stageCountLabel} · {work.progress}% concluído</p></div>
-              {canEdit && <button className="works-action-button works-action-button--primary" type="button" aria-label={addingStage ? 'Fechar' : '+ Adicionar etapa'} onClick={() => setAddingStage((value) => !value)}><span className="works-button-icon" aria-hidden="true">{addingStage ? '×' : '＋'}</span>{addingStage ? 'Fechar' : 'Adicionar etapa'}</button>}
-            </div>
+          <WorkSection
+            name="stages"
+            title="Cronograma"
+            description="Etapas na ordem de execução."
+            summary={`${stageCountLabel} · ${work.progress}% concluído`}
+            actions={canEdit ? (
+              <button className="works-action-button works-action-button--primary" type="button" onClick={() => setAddingStage((value) => !value)}>
+                <WorkIcon name={addingStage ? 'close' : 'plus'} />{addingStage ? 'Fechar' : 'Adicionar etapa'}
+              </button>
+            ) : undefined}
+          >
             {addingStage && <WorkStageEditor key="new-stage" users={users} onSave={addStage} onCancel={() => setAddingStage(false)} isPending={createStageMutation.isPending} />}
             {work.stages.length === 0 ? (
               <p className="works-list__muted">Ainda não há etapas. Adicione a primeira ou aplique um modelo.</p>
@@ -416,11 +424,11 @@ export function WorkDetailPage() {
                             {stage.responsibleUser && <span>· {stage.responsibleUser.email}</span>}
                           </div>
                           {canEdit && <div className="works-stage__actions">
-                            {stage.status !== 'COMPLETED' && stage.status !== 'CANCELLED' && <button className="works-action-button works-action-button--primary" type="button" onClick={() => void completeStage(stage)} disabled={updateStageMutation.isPending}><span className="works-button-icon" aria-hidden="true">✓</span>Concluir etapa</button>}
-                            <button className="works-action-button" type="button" onClick={() => setEditingStageId(stage.id)}><span className="works-button-icon" aria-hidden="true">✎</span>Editar</button>
-                            <button className="works-action-button" type="button" onClick={() => void moveStage(stage, -1)} disabled={index === 0 || reorderMutation.isPending} aria-label={`Mover ${stage.name} para cima`}>↑</button>
-                            <button className="works-action-button" type="button" onClick={() => void moveStage(stage, 1)} disabled={index === work.stages.length - 1 || reorderMutation.isPending} aria-label={`Mover ${stage.name} para baixo`}>↓</button>
-                            {stage.status === 'PENDING' && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeStage(stage)} disabled={deleteStageMutation.isPending}><span className="works-button-icon" aria-hidden="true">×</span>Remover</button>}
+                            {stage.status !== 'COMPLETED' && stage.status !== 'CANCELLED' && <button className="works-action-button works-action-button--primary" type="button" onClick={() => void completeStage(stage)} disabled={updateStageMutation.isPending}><WorkIcon name="check" />Concluir etapa</button>}
+                            <button className="works-action-button" type="button" onClick={() => setEditingStageId(stage.id)}><WorkIcon name="edit" />Editar</button>
+                            <button className="works-action-button works-action-button--icon" type="button" onClick={() => void moveStage(stage, -1)} disabled={index === 0 || reorderMutation.isPending} aria-label={`Mover ${stage.name} para cima`}><WorkIcon name="up" /></button>
+                            <button className="works-action-button works-action-button--icon" type="button" onClick={() => void moveStage(stage, 1)} disabled={index === work.stages.length - 1 || reorderMutation.isPending} aria-label={`Mover ${stage.name} para baixo`}><WorkIcon name="down" /></button>
+                            {stage.status === 'PENDING' && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeStage(stage)} disabled={deleteStageMutation.isPending}><WorkIcon name="close" />Remover</button>}
                           </div>}
                         </>
                       )}
@@ -429,13 +437,15 @@ export function WorkDetailPage() {
                 ))}
               </div>
             )}
-          </section>
+          </WorkSection>
 
-          <section className="works-panel" aria-labelledby="works-files-title">
-            <div className="works-panel__header">
-              <div><h2 id="works-files-title">Arquivos e fotos</h2><p className="works-list__muted">Evidências da obra, organizadas por categoria e disponíveis somente para a equipe.</p></div>
-              <span className="works-section-count">{work.files.length} {work.files.length === 1 ? 'arquivo' : 'arquivos'}</span>
-            </div>
+          <WorkSection
+            name="files"
+            title="Arquivos e fotos"
+            description="Contratos, projetos, comprovantes e fotos, visíveis só para a equipe."
+            summary={`${work.files.length} ${work.files.length === 1 ? 'arquivo' : 'arquivos'}`}
+            defaultOpen={false}
+          >
             {canEdit && <form className="works-inline-form works-file-upload" onSubmit={(event) => { event.preventDefault(); void uploadFile() }}>
               <div className="works-inline-form__grid">
                 <label>Categoria<select aria-label="Categoria do arquivo" value={fileCategory} onChange={(event) => setFileCategory(event.target.value as WorkFileCategory)}>{WORK_FILE_CATEGORIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
@@ -459,10 +469,15 @@ export function WorkDetailPage() {
               <div className="works-file__content"><div className="works-file__title"><strong>{file.originalName}</strong><span className="works-file__category">{formatWorkFileCategory(file.category)}</span></div>{file.description && <p>{file.description}</p>}<div className="works-file__meta">{formatWorkFileSize(file.sizeBytes)} · {file.uploadedByUser?.email ?? 'Usuário removido'} · {formatWorkDate(file.createdAt)}</div></div>
               <div className="works-file__actions"><a className="works-action-button" href={file.downloadUrl} target="_blank" rel="noreferrer">Abrir</a>{canEdit && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeFile(file.id, file.originalName)} disabled={deleteFileMutation.isPending}>Remover</button>}</div>
             </article>)}</div>}
-          </section>
+          </WorkSection>
 
-          <section className="works-panel" aria-labelledby="works-diary-title">
-            <div className="works-panel__header"><div><h2 id="works-diary-title">Diário da obra</h2><p className="works-list__muted">Registre visitas, decisões e ocorrências com a data em que aconteceram.</p></div><span className="works-section-count">{work.diaryEntries.length} {work.diaryEntries.length === 1 ? 'registro' : 'registros'}</span></div>
+          <WorkSection
+            name="diary"
+            title="Diário da obra"
+            description="Visitas, decisões e ocorrências com a data em que aconteceram."
+            summary={`${work.diaryEntries.length} ${work.diaryEntries.length === 1 ? 'registro' : 'registros'}`}
+            defaultOpen={false}
+          >
             {canEdit && <form className="works-inline-form works-diary-form" onSubmit={(event) => { event.preventDefault(); void addDiaryEntry() }}>
               <div className="works-inline-form__grid"><label>Data do registro<input aria-label="Data do diário" type="date" value={diaryDate} onChange={(event) => setDiaryDate(event.target.value)} required /></label><label>Fotos da visita<input ref={diaryInputRef} aria-label="Fotos do diário" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { setDiaryPhotos(Array.from(event.target.files ?? []).slice(0, 10)); setDiaryError('') }} /></label></div>
               <label>O que aconteceu<textarea aria-label="Texto do diário" rows={4} maxLength={4000} placeholder="Descreva a visita, avanço, decisão ou pendência…" value={diaryBody} onChange={(event) => setDiaryBody(event.target.value)} required /></label>
@@ -471,10 +486,15 @@ export function WorkDetailPage() {
               {diaryError && <p className="works-form-error" role="alert">{diaryError}</p>}
             </form>}
             {work.diaryEntries.length === 0 ? <p className="works-list__muted works-empty-copy">Nenhum registro ainda. O diário ajuda a preservar o contexto da execução para toda a equipe.</p> : <div className="works-diary-list">{work.diaryEntries.map((entry) => <article className="works-diary-entry" key={entry.id}><div className="works-diary-entry__date"><time dateTime={entry.happenedAt}>{formatWorkDate(entry.happenedAt)}</time><span>{entry.authorUser?.email ?? 'Usuário removido'}</span></div><div className="works-diary-entry__body"><p>{entry.body}</p>{entry.files.length > 0 && <div className="works-diary-entry__photos">{entry.files.map((file) => <a href={file.downloadUrl} target="_blank" rel="noreferrer" key={file.id}><img src={file.downloadUrl} alt={`Foto do diário: ${file.originalName}`} /></a>)}</div>}<span className="works-diary-entry__created">Registrado em {formatWorkDate(entry.createdAt)}</span></div></article>)}</div>}
-          </section>
+          </WorkSection>
 
-          <section className="works-panel" aria-labelledby="works-notes-title">
-            <div className="works-panel__header"><h2 id="works-notes-title">Observações</h2></div>
+          <WorkSection
+            name="notes"
+            title="Observações"
+            description="Anotações rápidas que não cabem no diário."
+            summary={`${work.notes.length} ${work.notes.length === 1 ? 'observação' : 'observações'}`}
+            defaultOpen={false}
+          >
             {canEdit && <form className="works-inline-form" onSubmit={(event) => { event.preventDefault(); void addNote() }}>
               <label>
                 Nova observação
@@ -485,12 +505,20 @@ export function WorkDetailPage() {
             <div className="works-note-list" style={{ marginTop: 14 }}>
               {work.notes.length === 0 ? <p className="works-list__muted">Nenhuma observação registrada.</p> : work.notes.map((note) => <article className="works-note" key={note.id}><div>{note.body}</div><div className="works-note__meta">{note.authorUser?.email ?? 'Usuário removido'} · {formatWorkDate(note.createdAt)}</div></article>)}
             </div>
-          </section>
+          </WorkSection>
         </main>
 
         <aside>
-          <section className="works-panel" aria-labelledby="works-details-title">
-            <div className="works-panel__header"><h2 id="works-details-title">Detalhes da execução</h2>{canEdit && <button className="works-action-button" type="button" onClick={toggleDetailsEditor}><span className="works-button-icon" aria-hidden="true">{editingDetails ? '×' : '✎'}</span>{editingDetails ? 'Fechar' : 'Editar'}</button>}</div>
+          <WorkSection
+            name="details"
+            title="Detalhes da execução"
+            description="Imóvel, prazos e responsável."
+            actions={canEdit ? (
+              <button className="works-action-button" type="button" onClick={toggleDetailsEditor}>
+                <WorkIcon name={editingDetails ? 'close' : 'edit'} />{editingDetails ? 'Fechar' : 'Editar'}
+              </button>
+            ) : undefined}
+          >
             {!editingDetails ? (
               <div className="works-summary-grid">
                 <div className="works-summary-grid__item"><span>Contrato</span><strong>{work.total === null ? 'Não vinculado' : formatCurrency(work.total)}</strong></div>
@@ -518,21 +546,25 @@ export function WorkDetailPage() {
                 <button className="works-action-button works-action-button--primary" type="submit" disabled={updateWorkMutation.isPending}>{updateWorkMutation.isPending ? 'Salvando…' : 'Salvar detalhes'}</button>
               </form>
             )}
-          </section>
+          </WorkSection>
 
-          {canEdit && <section className="works-panel" aria-labelledby="works-template-title">
-            <div className="works-panel__header"><h2 id="works-template-title">Aplicar modelo</h2></div>
+          {canEdit && <WorkSection name="template" title="Aplicar modelo" description="Preencha o cronograma a partir de um modelo salvo." defaultOpen={false}>
             <div className="works-inline-form">
               <label>Modelo de cronograma<select aria-label="Modelo de cronograma" value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)}><option value="">Escolha um modelo</option>{templates.map((template) => <option key={template.id} value={template.id}>{template.name} · {template.stages.length} etapas</option>)}</select></label>
               <button className="works-action-button" type="button" onClick={() => void applySelectedTemplate()} disabled={!selectedTemplateId || applyTemplateMutation.isPending}>{applyTemplateMutation.isPending ? 'Aplicando…' : 'Aplicar modelo'}</button>
               {user?.role === 'ADMIN' && <Link to="/works/templates" style={{ color: 'var(--color-primary)', fontSize: '0.82rem', fontWeight: 650 }}>Gerenciar modelos</Link>}
             </div>
-          </section>}
+          </WorkSection>}
 
-          <section className="works-panel" aria-labelledby="works-history-title">
-            <div className="works-panel__header"><h2 id="works-history-title">Histórico</h2></div>
+          <WorkSection
+            name="history"
+            title="Histórico"
+            description="Tudo que mudou nesta obra, do mais recente ao mais antigo."
+            summary={`${work.history.length} ${work.history.length === 1 ? 'evento' : 'eventos'}`}
+            defaultOpen={false}
+          >
             {work.history.length === 0 ? <p className="works-list__muted">Nenhuma alteração registrada.</p> : <div className="works-history-list">{work.history.map((event) => <article className="works-history-item" key={event.id}><strong>{STAGE_ACTION_LABEL[event.action] ?? event.action}</strong><div className="works-history-item__meta">{event.actorUser?.email ?? 'Usuário removido'} · {formatWorkDate(event.createdAt)}</div></article>)}</div>}
-          </section>
+          </WorkSection>
         </aside>
       </div>
     </div>

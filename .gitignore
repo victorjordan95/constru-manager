@@ -17,3 +17,7 @@ e2e/.auth/
 e2e/.server-pid
 .vercel/
 .local-postgres/
+
+# Tooling output
+.impeccable/
+artifacts/

@@ -29,6 +29,7 @@ import { OrganizationSettingsPage } from '@/features/organizations/OrganizationS
 import { ClausesManagementPage } from '@/features/clauses/ClausesManagementPage'
 import { WorksListPage } from '@/features/works/WorksListPage'
 import { WorkDetailPage } from '@/features/works/WorkDetailPage'
+import { WorkCostsPage } from '@/features/works/WorkCostsPage'
 import { WorksTemplatesPage } from '@/features/works/WorksTemplatesPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { SignupPage } from '@/pages/SignupPage'
@@ -239,6 +240,13 @@ const workDetailRoute = createRoute({
   beforeLoad: () => requireRouteAccess('/works'),
 })
 
+const workCostsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/works/$id/costs',
+  component: WorkCostsPage,
+  beforeLoad: () => requireRouteAccess('/works'),
+})
+
 const workTemplatesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/works/templates',
@@ -348,6 +356,7 @@ const routeTree = rootRoute.addChildren([
     quoteDetailRoute,
     quoteAddVersionRoute,
     worksRoute,
+    workCostsRoute,
     workDetailRoute,
     workTemplatesRoute,
     expensesRoute,
