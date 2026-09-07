@@ -78,7 +78,26 @@
 }
 
 .commercial-actions {
-  gap: 8px;
+  gap: 12px;
+  row-gap: 12px;
+}
+
+.commercial-actions .works-action-button {
+  min-height: 40px;
+}
+
+.commercial-actions .works-action-button:nth-of-type(1) {
+  border-color: color-mix(in srgb, var(--color-primary) 38%, var(--color-neutral-300));
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+  color: var(--color-primary);
+}
+
+.commercial-actions .works-action-button:nth-of-type(1):hover {
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
+}
+
+.commercial-actions .works-action-button:disabled {
+  opacity: 0.55;
 }
 
 .commercial-form label {
@@ -200,6 +219,23 @@
 }
 
 @media (max-width: 600px) {
+  .commercial-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .commercial-actions .works-action-button,
+  .commercial-actions .commercial-file {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .commercial-actions > :first-child,
+  .commercial-actions > .commercial-file {
+    grid-column: 1 / -1;
+  }
+
   .works-cost-dialog {
     width: calc(100% - 16px);
     max-height: calc(100vh - 16px);

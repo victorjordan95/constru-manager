@@ -364,12 +364,21 @@ export function WorkDetailPage() {
           </div>
           <p className="works-detail__client">{work.code} · {work.clientName}{work.quoteNumber !== null ? ` · orçamento #${work.quoteNumber}` : ''}</p>
         </div>
-        <div className="page-actions works-detail__actions">
-          <button className="works-action-button" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}><span className="works-button-icon" aria-hidden="true">↓</span>{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}</button>
+        <div className="works-detail__header-tools">
           {canEdit && <label className="works-status-control"><span>Status da obra</span><select className="works-status-select" aria-label="Status da obra" value={work.status} onChange={(event) => void changeStatus(event.target.value as WorkStatus)} disabled={updateWorkMutation.isPending}>
             {WORK_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select></label>}
-          <Link to="/works"><button className="works-action-button" type="button"><span className="works-button-icon" aria-hidden="true">←</span>Voltar</button></Link>
+          <div className="page-actions works-detail__actions works-detail__actions--desktop">
+            <button className="works-action-button works-action-button--secondary" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}><span className="works-button-icon" aria-hidden="true">↓</span>{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}</button>
+            <Link to="/works"><button className="works-action-button works-action-button--ghost" type="button"><span className="works-button-icon" aria-hidden="true">←</span>Voltar</button></Link>
+          </div>
+          <details className="works-mobile-actions">
+            <summary aria-label="Mais ações" title="Mais ações">•••</summary>
+            <div className="works-mobile-actions__menu">
+              <button className="works-action-button works-action-button--secondary" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}><span className="works-button-icon" aria-hidden="true">↓</span>{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}</button>
+              <Link to="/works"><button className="works-action-button works-action-button--ghost" type="button"><span className="works-button-icon" aria-hidden="true">←</span>Voltar</button></Link>
+            </div>
+          </details>
         </div>
       </header>
 
