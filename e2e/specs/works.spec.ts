@@ -67,6 +67,7 @@ test.describe('Obras', () => {
     await page.getByRole('button', { name: 'Salvar detalhes' }).click();
     await expect(page.locator('.works-summary-grid__item', { hasText: 'Endereço' })).toContainText('Não definido');
 
+    await page.getByRole('button', { name: /Observações/ }).click();
     await page.getByLabel('Nova observação').fill('Cliente confirmou a vistoria.');
     await page.getByRole('button', { name: 'Registrar observação' }).click();
     await expect(page.getByText('Cliente confirmou a vistoria.')).toBeVisible();
