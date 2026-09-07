@@ -1115,6 +1115,10 @@
 
   .works-mobile-actions {
     display: block;
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 120;
   }
 
   .works-status-control {
@@ -1124,6 +1128,22 @@
 
   .works-status-select {
     min-width: 0;
+  }
+
+  .works-mobile-actions > summary {
+    width: 52px;
+    height: 52px;
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-surface);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.24);
+  }
+
+  .works-mobile-actions__menu {
+    top: auto;
+    bottom: calc(100% + 12px);
+    min-width: min(220px, calc(100vw - 32px));
+    padding: 12px;
   }
 
   .works-detail__progress {
