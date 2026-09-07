@@ -94,6 +94,7 @@ test.describe('Obras', () => {
 
     await page.goto('/works');
     await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.getByRole('button', { name: /Aplicar modelo/ }).click();
     await page.getByLabel('Modelo de cronograma').selectOption({ label: 'Reforma rápida E2E · 1 etapas' });
     await page.getByRole('button', { name: 'Aplicar modelo' }).click();
     await expect(page.getByText('Proteção do ambiente')).toBeVisible();
@@ -122,6 +123,7 @@ test.describe('Obras', () => {
   test('registra uma visita no diário da obra', async ({ adminPage: page, acceptedQuote }) => {
     await page.goto('/works');
     await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.getByRole('button', { name: /Diário da obra/ }).click();
     await page.getByLabel('Data do diário').fill(yesterdayIso());
     await page.getByLabel('Texto do diário').fill('Equipe concluiu a vistoria e liberou a próxima etapa.');
     await page.getByRole('button', { name: 'Registrar no diário' }).click();
@@ -164,6 +166,7 @@ test.describe('Obras', () => {
 
     await page.goto('/works');
     await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.getByRole('button', { name: /Arquivos e fotos/ }).click();
     await page.getByLabel('Categoria do arquivo').selectOption('PROJECT');
     await page.getByLabel('Arquivo da obra').setInputFiles({ name: 'projeto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test') });
     await page.getByLabel('Descrição do arquivo').fill('Projeto aprovado');

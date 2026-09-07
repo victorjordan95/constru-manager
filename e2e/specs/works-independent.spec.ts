@@ -19,7 +19,7 @@ test('cria obra independente, atualiza características e acompanha gastos no de
   await page.getByRole('link', { name: 'Custos e margem', exact: true }).click()
   await expect(page).toHaveURL(/\/works\/[^/]+\/costs$/)
   const costs = page.getByRole('region', { name: 'Custos e margem', exact: true })
-  await costs.getByRole('button', { name: '+ Registrar custo', exact: true }).click()
+  await costs.getByRole('button', { name: /Registrar custo/ }).click()
   await costs.getByLabel('Descrição', { exact: true }).fill('Instalação elétrica')
   await costs.getByLabel(/Valor total/).fill('1205,00')
   await costs.getByLabel('Categoria', { exact: true }).fill('Serviço')
