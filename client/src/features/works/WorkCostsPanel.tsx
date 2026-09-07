@@ -213,7 +213,7 @@ export function WorkCostsPanel({ work }: { work: WorkDetail }) {
               <label>Novo comprovante<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => setReceiptUpload(event.target.files?.[0] ?? null)} /></label>
             </>}
           </div>
-          <div className="commercial-actions works-cost-dialog__actions"><button type="submit" disabled={mutation.isPending} className="works-action-button works-action-button--primary"><span className="works-button-icon" aria-hidden="true">✓</span>{mutation.isPending ? 'Salvando…' : 'Salvar registro'}</button><button type="button" className="works-action-button" onClick={() => setMode(null)}>Cancelar</button></div>
+          <div className="commercial-actions works-cost-dialog__actions"><button type="submit" aria-label="Salvar" disabled={mutation.isPending} className="works-action-button works-action-button--primary"><span className="works-button-icon" aria-hidden="true">✓</span>{mutation.isPending ? 'Salvando…' : 'Salvar registro'}</button><button type="button" className="works-action-button" onClick={() => setMode(null)}>Cancelar</button></div>
         </form>
       </dialog>}
 
