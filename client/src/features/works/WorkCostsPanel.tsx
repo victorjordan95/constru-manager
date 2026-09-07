@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/axios'
 import { formatCurrency } from '@/lib/format'
@@ -59,9 +59,20 @@ export function WorkCostsPanel({ work }: { work: WorkDetail }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [preview, setPreview] = useState<BudgetRow[] | null>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const dialogTitleId = useId()
   const requestKey = useRef(crypto.randomUUID())
   const paymentKey = useRef(crypto.randomUUID())
   const importKey = useRef(crypto.randomUUID())
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (mode && dialog && !dialog.open) dialog.showModal()
+    if (!mode && dialog?.open) dialog.close()
+    return () => {
+      if (dialog?.open) dialog.close()
+    }
+  }, [mode])
 
   const closingRows = useMemo(() => {
     if (!data) return []
@@ -159,7 +170,7 @@ export function WorkCostsPanel({ work }: { work: WorkDetail }) {
   }
 
   return <section className="works-panel commercial-panel" aria-labelledby="work-costs-heading">
-    <div className="works-panel__header"><div><h2 id="work-costs-heading">Custos e margem</h2><p className="works-list__muted">Resultado previsto da obra, atualizado a cada compromisso e pagamento.</p></div><button className="works-action-button works-action-button--primary" onClick={() => openForm('cost')}>+ Registrar custo</button></div>
+    <div className="works-panel__header"><div><h2 id="work-costs-heading">Custos e margem</h2><p className="works-list__muted">Resultado previsto da obra, atualizado a cada compromisso e pagamento.</p></div><button className="works-action-button works-action-button--primary" type="button" onClick={() => openForm('cost')}><span className="works-button-icon" aria-hidden="true">＋</span>Registrar custo</button></div>
     {isLoading && <p>Carregando custos…</p>}
     {isError && <p role="alert">Não foi possível carregar os custos. <button onClick={() => void refetch()}>Tentar novamente</button></p>}
     {error && <p className="commercial-error" role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
@@ -183,7 +194,28 @@ export function WorkCostsPanel({ work }: { work: WorkDetail }) {
       {data.budgetRevisions.length > 0 && <div className="commercial-versions"><strong>Versões preservadas</strong>{data.budgetRevisions.map(revision => <span key={revision.id}>v{revision.version} · {formatCurrency(revision.total)} · {toDate(revision.createdAt)}{revision.note ? ` · ${revision.note}` : ''}</span>)}</div>}
       {preview && <div className="commercial-preview"><h3>Prévia da importação</h3><p>{preview.length} linhas · {formatCurrency(preview.reduce((sum, row) => sum + row.amount, 0))}. Serão adicionadas ao orçamento existente.</p><ol>{preview.map((row, index) => <li key={index}>{row.description} · {stageName(row.stageId)} · {formatCurrency(row.amount)}</li>)}</ol><button className="works-action-button works-action-button--primary" disabled={mutation.isPending} onClick={() => void mutation.mutateAsync({ path: 'budget', body: { lines: preview, requestKey: importKey.current } }).then(() => setPreview(null)).catch(() => {})}>Confirmar importação</button> <button className="works-action-button" onClick={() => setPreview(null)}>Descartar prévia</button></div>}
 
-      {mode && <form className="commercial-form" onSubmit={event => void submit(event)}><h3>{mode === 'cost' ? 'Novo compromisso de custo' : 'Nova linha de orçamento'}</h3><label>Descrição<input name="description" required maxLength={160} /></label><label>Valor total (R$){mode === 'cost' && <small>Opcional se preencher quantidade e valor unitário</small>}<input name="amount" placeholder="1.250,50" inputMode="decimal" required={mode === 'budget'} /></label><label>Etapa<select name="stageId"><option value="">Sem etapa</option>{work.stages.map(stage => <option value={stage.id} key={stage.id}>{stage.name}</option>)}</select></label>{mode === 'cost' && <><label>Categoria<input name="category" list="work-cost-categories" required maxLength={160} placeholder="Material, mão de obra, serviço…" /><datalist id="work-cost-categories">{['Material', 'Mão de obra', 'Serviço', 'Equipamento', 'Transporte', 'Outros'].map(category => <option key={category} value={category} />)}</datalist></label><label>Fornecedor ou profissional<input name="supplierName" maxLength={160} /></label><label>Quantidade<input name="quantity" inputMode="decimal" placeholder="10,5" /></label><label>Unidade<input name="unit" maxLength={40} placeholder="m², un., hora…" /></label><label>Valor unitário (R$)<input name="unitAmount" inputMode="decimal" placeholder="14,29" /></label><label>Data do gasto<input type="date" name="incurredAt" defaultValue={today()} /></label><label>Vencimento<input type="date" name="dueDate" /></label><label>Comprovante existente<select name="receiptFileId"><option value="">Sem comprovante existente</option>{work.files.map(file => <option key={file.id} value={file.id}>{file.originalName}</option>)}</select></label><label>Novo comprovante<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => setReceiptUpload(event.target.files?.[0] ?? null)} /></label></>}<div className="commercial-actions"><button disabled={mutation.isPending} className="works-action-button works-action-button--primary">{mutation.isPending ? 'Salvando…' : 'Salvar'}</button><button type="button" className="works-action-button" onClick={() => setMode(null)}>Fechar</button></div></form>}
+      {mode && <dialog ref={dialogRef} className="works-cost-dialog" aria-labelledby={dialogTitleId} onCancel={(event) => { event.preventDefault(); setMode(null) }} onClick={(event) => { if (event.target === event.currentTarget) setMode(null) }}>
+        <form className="commercial-form" onSubmit={event => void submit(event)}>
+          <div className="works-cost-dialog__header"><div><p className="works-dialog__eyebrow">{mode === 'cost' ? 'Compromisso financeiro' : 'Planejamento'}</p><h3 id={dialogTitleId}>{mode === 'cost' ? 'Registrar custo' : 'Orçar custo'}</h3><p className="works-list__muted">Preencha os dados para acompanhar esse valor na obra.</p></div><button type="button" className="works-dialog__close" aria-label="Fechar formulário" onClick={() => setMode(null)}>×</button></div>
+          <div className="works-cost-dialog__fields">
+            <label>Descrição<input name="description" required maxLength={160} autoFocus /></label>
+            <label>Valor total (R$){mode === 'cost' && <small>Opcional se preencher quantidade e valor unitário</small>}<input name="amount" placeholder="1.250,50" inputMode="decimal" required={mode === 'budget'} /></label>
+            <label>Etapa<select name="stageId"><option value="">Sem etapa</option>{work.stages.map(stage => <option value={stage.id} key={stage.id}>{stage.name}</option>)}</select></label>
+            {mode === 'cost' && <>
+              <label>Categoria<input name="category" list="work-cost-categories" required maxLength={160} placeholder="Material, mão de obra, serviço…" /><datalist id="work-cost-categories">{['Material', 'Mão de obra', 'Serviço', 'Equipamento', 'Transporte', 'Outros'].map(category => <option key={category} value={category} />)}</datalist></label>
+              <label>Fornecedor ou profissional<input name="supplierName" maxLength={160} placeholder="Nome do fornecedor" /></label>
+              <label>Quantidade<input name="quantity" inputMode="decimal" placeholder="10,5" /></label>
+              <label>Unidade<input name="unit" maxLength={40} placeholder="m², un., hora…" /></label>
+              <label>Valor unitário (R$)<input name="unitAmount" inputMode="decimal" placeholder="14,29" /></label>
+              <label>Data do gasto<input type="date" name="incurredAt" defaultValue={today()} /></label>
+              <label>Vencimento<input type="date" name="dueDate" /></label>
+              <label>Comprovante existente<select name="receiptFileId"><option value="">Sem comprovante existente</option>{work.files.map(file => <option key={file.id} value={file.id}>{file.originalName}</option>)}</select></label>
+              <label>Novo comprovante<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => setReceiptUpload(event.target.files?.[0] ?? null)} /></label>
+            </>}
+          </div>
+          <div className="commercial-actions works-cost-dialog__actions"><button type="submit" disabled={mutation.isPending} className="works-action-button works-action-button--primary"><span className="works-button-icon" aria-hidden="true">✓</span>{mutation.isPending ? 'Salvando…' : 'Salvar registro'}</button><button type="button" className="works-action-button" onClick={() => setMode(null)}>Cancelar</button></div>
+        </form>
+      </dialog>}
 
       <h3>Orçamento de custo · {formatCurrency(data.summary.budget)}</h3>{!data.budgetLines.length && <p className="works-list__muted">Ainda não há orçamento de custo.</p>}<ul className="commercial-list">{data.budgetLines.map(row => <li key={row.id}><div><strong>{row.description}</strong><span>{stageName(row.stageId)} · {formatCurrency(row.amount)}</span></div>{canBudget && <button className="works-action-button" disabled={mutation.isPending} onClick={() => mutation.mutate({ path: `budget/${row.id}`, method: 'delete' })}>Remover</button>}</li>)}</ul>
 

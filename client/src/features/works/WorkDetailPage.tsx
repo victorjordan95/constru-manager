@@ -364,14 +364,19 @@ export function WorkDetailPage() {
           </div>
           <p className="works-detail__client">{work.code} · {work.clientName}{work.quoteNumber !== null ? ` · orçamento #${work.quoteNumber}` : ''}</p>
         </div>
-        <div className="page-actions">
-          <button className="works-action-button" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}>{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}</button>
-          {canEdit && <select aria-label="Status da obra" value={work.status} onChange={(event) => void changeStatus(event.target.value as WorkStatus)} disabled={updateWorkMutation.isPending}>
+        <div className="page-actions works-detail__actions">
+          <button className="works-action-button" type="button" onClick={() => void handleDownloadReport()} disabled={pdfGenerating}><span className="works-button-icon" aria-hidden="true">↓</span>{pdfGenerating ? 'Gerando relatório…' : 'Baixar relatório'}</button>
+          {canEdit && <label className="works-status-control"><span>Status da obra</span><select className="works-status-select" aria-label="Status da obra" value={work.status} onChange={(event) => void changeStatus(event.target.value as WorkStatus)} disabled={updateWorkMutation.isPending}>
             {WORK_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>}
-          <Link to="/works"><button className="works-action-button" type="button">Voltar</button></Link>
+          </select></label>}
+          <Link to="/works"><button className="works-action-button" type="button"><span className="works-button-icon" aria-hidden="true">←</span>Voltar</button></Link>
         </div>
       </header>
+
+      <section className="works-detail__progress" aria-label="Progresso da obra">
+        <div className="works-detail__progress-heading"><div><span className="works-detail__progress-label">Progresso da obra</span><span className="works-list__muted">Visão geral da execução</span></div><strong>{work.progress}%</strong></div>
+        <div className="works-detail__progress-track" role="progressbar" aria-valuenow={work.progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${work.progress}%` }} /></div>
+      </section>
 
       <div className="works-detail__layout">
         <main>
@@ -380,7 +385,7 @@ export function WorkDetailPage() {
           <section className="works-panel" aria-labelledby="works-stages-title">
             <div className="works-panel__header">
               <div><h2 id="works-stages-title">Cronograma</h2><p className="works-list__muted">{stageCountLabel} · {work.progress}% concluído</p></div>
-              {canEdit && <button className="works-action-button works-action-button--primary" type="button" onClick={() => setAddingStage((value) => !value)}>{addingStage ? 'Fechar' : '+ Adicionar etapa'}</button>}
+              {canEdit && <button className="works-action-button works-action-button--primary" type="button" onClick={() => setAddingStage((value) => !value)}><span className="works-button-icon" aria-hidden="true">{addingStage ? '×' : '＋'}</span>{addingStage ? 'Fechar' : 'Adicionar etapa'}</button>}
             </div>
             {addingStage && <WorkStageEditor key="new-stage" users={users} onSave={addStage} onCancel={() => setAddingStage(false)} isPending={createStageMutation.isPending} />}
             {work.stages.length === 0 ? (
@@ -402,11 +407,11 @@ export function WorkDetailPage() {
                             {stage.responsibleUser && <span>· {stage.responsibleUser.email}</span>}
                           </div>
                           {canEdit && <div className="works-stage__actions">
-                            {stage.status !== 'COMPLETED' && stage.status !== 'CANCELLED' && <button className="works-action-button works-action-button--primary" type="button" onClick={() => void completeStage(stage)} disabled={updateStageMutation.isPending}>Concluir etapa</button>}
-                            <button className="works-action-button" type="button" onClick={() => setEditingStageId(stage.id)}>Editar</button>
+                            {stage.status !== 'COMPLETED' && stage.status !== 'CANCELLED' && <button className="works-action-button works-action-button--primary" type="button" onClick={() => void completeStage(stage)} disabled={updateStageMutation.isPending}><span className="works-button-icon" aria-hidden="true">✓</span>Concluir etapa</button>}
+                            <button className="works-action-button" type="button" onClick={() => setEditingStageId(stage.id)}><span className="works-button-icon" aria-hidden="true">✎</span>Editar</button>
                             <button className="works-action-button" type="button" onClick={() => void moveStage(stage, -1)} disabled={index === 0 || reorderMutation.isPending} aria-label={`Mover ${stage.name} para cima`}>↑</button>
                             <button className="works-action-button" type="button" onClick={() => void moveStage(stage, 1)} disabled={index === work.stages.length - 1 || reorderMutation.isPending} aria-label={`Mover ${stage.name} para baixo`}>↓</button>
-                            {stage.status === 'PENDING' && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeStage(stage)} disabled={deleteStageMutation.isPending}>Remover</button>}
+                            {stage.status === 'PENDING' && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeStage(stage)} disabled={deleteStageMutation.isPending}><span className="works-button-icon" aria-hidden="true">×</span>Remover</button>}
                           </div>}
                         </>
                       )}
@@ -476,18 +481,18 @@ export function WorkDetailPage() {
 
         <aside>
           <section className="works-panel" aria-labelledby="works-details-title">
-            <div className="works-panel__header"><h2 id="works-details-title">Detalhes da execução</h2>{canEdit && <button className="works-action-button" type="button" onClick={toggleDetailsEditor}>{editingDetails ? 'Fechar' : 'Editar'}</button>}</div>
+            <div className="works-panel__header"><h2 id="works-details-title">Detalhes da execução</h2>{canEdit && <button className="works-action-button" type="button" onClick={toggleDetailsEditor}><span className="works-button-icon" aria-hidden="true">{editingDetails ? '×' : '✎'}</span>{editingDetails ? 'Fechar' : 'Editar'}</button>}</div>
             {!editingDetails ? (
               <div className="works-summary-grid">
                 <div className="works-summary-grid__item"><span>Contrato</span><strong>{work.total === null ? 'Não vinculado' : formatCurrency(work.total)}</strong></div>
                 {work.saleId && <div className="works-summary-grid__item"><span>Recebido</span><strong>{formatCurrency(work.paidAmount)}</strong></div>}
                 <div className="works-summary-grid__item"><span>Tipo de imóvel</span><strong>{formatPropertyType(work.propertyType)}</strong></div>
                 <div className="works-summary-grid__item"><span>Metragem</span><strong>{work.areaM2 ? `${work.areaM2.toLocaleString('pt-BR')} m²` : 'Não informada'}</strong></div>
-                <div className="works-summary-grid__item works-description"><span>Características</span><p>{work.description || 'Não informadas'}</p></div>
+                <div className="works-summary-grid__item works-summary-grid__item--wide works-description"><span>Características</span><p>{work.description || 'Não informadas'}</p></div>
                 <div className="works-summary-grid__item"><span>Responsável</span><strong>{work.responsibleUser?.email ?? 'Não definido'}</strong></div>
                 <div className="works-summary-grid__item"><span>Início planejado</span><strong>{formatWorkDate(work.plannedStartAt)}</strong></div>
                 <div className="works-summary-grid__item"><span>Fim planejado</span><strong>{formatWorkDate(work.plannedEndAt)}</strong></div>
-                <div className="works-summary-grid__item"><span>Endereço</span><strong>{work.address ?? 'Não definido'}</strong></div>
+                <div className="works-summary-grid__item works-summary-grid__item--wide"><span>Endereço</span><strong>{work.address ?? 'Não definido'}</strong></div>
               </div>
             ) : (
               <form className="works-detail-form" onSubmit={(event) => { event.preventDefault(); void saveDetails() }}>
