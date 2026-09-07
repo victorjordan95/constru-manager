@@ -53,6 +53,9 @@ jobs:
       CLOUDINARY_CLOUD_NAME: test-cloud
       CLOUDINARY_API_KEY: test-api-key
       CLOUDINARY_API_SECRET: test-api-secret
+      IMAGEKIT_PUBLIC_KEY: public_test-key
+      IMAGEKIT_PRIVATE_KEY: private_test-key
+      IMAGEKIT_URL_ENDPOINT: https://ik.imagekit.io/test-account
       STRIPE_SECRET_KEY: sk_test_fake_key
       STRIPE_PRICE_ID: price_test_fake
       STRIPE_WEBHOOK_SECRET: whsec_test_secret_padding_padding_padding

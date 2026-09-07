@@ -15,6 +15,9 @@ test('cria obra independente, atualiza características e acompanha gastos no de
   await expect(page.locator('.works-detail__client')).toContainText(/OBR-\d+/)
   await expect(page.getByText('Loja térrea, pintura e adequação elétrica.', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Aditivos', exact: true })).toHaveCount(0)
+  const overviewUrl = page.url()
+  await page.getByRole('link', { name: 'Custos e margem', exact: true }).click()
+  await expect(page).toHaveURL(/\/works\/[^/]+\/costs$/)
   const costs = page.getByRole('region', { name: 'Custos e margem', exact: true })
   await costs.getByRole('button', { name: '+ Registrar custo', exact: true }).click()
   await costs.getByLabel('Descrição', { exact: true }).fill('Instalação elétrica')
@@ -44,6 +47,7 @@ test('cria obra independente, atualiza características e acompanha gastos no de
   await expect(costs.getByRole('table').first()).toContainText('1.205,00')
   await page.screenshot({ path: 'docs/audit-evidence/obra-independente-desktop.png', fullPage: true })
 
+  await page.goto(overviewUrl)
   const nav = page.locator('nav.sidebar')
   await expect(nav.getByRole('button', { name: 'Obras', exact: true })).toHaveAttribute('aria-expanded', 'true')
   await nav.getByRole('button', { name: 'Financeiro', exact: true }).click()
