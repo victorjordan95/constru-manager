@@ -55,7 +55,15 @@ export function WorkCostsPanel({ work }: { work: WorkDetail }) {
   const [mode, setMode] = useState<'cost' | 'budget' | null>(null)
   const [payingCostId, setPayingCostId] = useState<string | null>(null)
   const [receiptUpload, setReceiptUpload] = useState<File | null>(null)
-  const [actionsOpen, setActionsOpen] = useState(false)
+  const [actionsOpen, setActionsOpen] = useState(() => typeof window === 'undefined' || !window.matchMedia('(max-width: 600px)').matches)
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 600px)')
+    const syncActionsVisibility = () => setActionsOpen(!media.matches)
+    media.addEventListener('change', syncActionsVisibility)
+    syncActionsVisibility()
+    return () => media.removeEventListener('change', syncActionsVisibility)
+  }, [])
   const [linkSaleId, setLinkSaleId] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
