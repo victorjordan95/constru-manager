@@ -37,7 +37,7 @@ test('cria obra independente, atualiza características e acompanha gastos no de
   await costRow.getByRole('button', { name: 'Confirmar', exact: true }).click()
   await expect(costRow).toContainText('2 pagamentos')
   await page.goto(overviewUrl)
-  await page.getByLabel('Status da obra', { exact: true }).selectOption('COMPLETED')
+  await page.getByLabel('Status', { exact: true }).selectOption('COMPLETED')
   await page.getByRole('link', { name: 'Custos e margem', exact: true }).click()
   await expect(page).toHaveURL(/\/works\/[^/]+\/costs$/)
   await expect(costs.getByRole('heading', { name: 'Fechamento financeiro', exact: true })).toBeVisible()

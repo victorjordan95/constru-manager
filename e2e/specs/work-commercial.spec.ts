@@ -31,7 +31,7 @@ test.describe('Margem e aditivos', () => {
     expect((await download).suggestedFilename()).toBe('custos-obra.csv')
     await page.goto(workUrl)
     const orders = page.getByRole('region', { name: 'Aditivos' })
-    await orders.getByRole('button', { name: '+ Criar aditivo' }).click()
+    await orders.getByRole('button', { name: /Criar aditivo/ }).click()
     await orders.getByLabel('Título do aditivo').fill('Pintura externa E2E')
     await orders.getByLabel('Valor adicional (R$)').fill('30,00')
     await orders.getByLabel('Escopo do serviço').fill('Pintar a parede externa combinada com o cliente.')
