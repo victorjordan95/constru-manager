@@ -389,7 +389,7 @@ export function WorkDetailPage() {
 
       <section className="works-detail__progress" aria-label="Progresso da obra">
         <div className="works-detail__progress-heading"><div><span className="works-detail__progress-label">Progresso da obra</span><span className="works-list__muted">{stageCountLabel} no cronograma</span></div><strong>{work.progress}%</strong></div>
-        <div className="works-detail__progress-track" role="progressbar" aria-valuenow={work.progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${work.progress}%` }} /></div>
+        <div className="works-detail__progress-track" role="progressbar" aria-valuenow={work.progress} aria-valuemin={0} aria-valuemax={100}><span style={{ transform: `scaleX(${work.progress / 100})` }} /></div>
       </section>
 
       <div className="works-detail__layout">

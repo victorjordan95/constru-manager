@@ -236,6 +236,9 @@
 
 @media (max-width: 600px) {
   .commercial-list > li { align-items: flex-start; flex-direction: column; }
+  .commercial-cost { flex: 0 1 auto; width: 100%; }
+  .commercial-cost__actions { width: 100%; }
+  .commercial-cost__actions .works-action-button { flex: 1 1 160px; }
   .public-change-order { margin: 1rem auto; }
 
   .works-cost-dialog {

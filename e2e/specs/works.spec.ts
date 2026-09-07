@@ -56,6 +56,7 @@ test.describe('Obras', () => {
     await page.getByRole('button', { name: 'Concluir etapa' }).click();
     await expect(page.getByText('100% concluído')).toBeVisible();
     await expect(page.locator('.works-stage', { hasText: 'Vistoria inicial' })).toContainText('Concluída');
+    await expect(page.locator('.works-detail__progress-track span')).toHaveAttribute('style', /transform:\s*scaleX\(1\)/);
 
     await page.getByRole('region', { name: 'Detalhes da execução' }).getByRole('button', { name: 'Editar', exact: true }).click();
     await page.getByLabel('Endereço da obra').fill('Rua do Canteiro, 100');
@@ -86,17 +87,18 @@ test.describe('Obras', () => {
   });
 
   test('cria modelo e aplica etapas à obra', async ({ adminPage: page, acceptedQuote }) => {
+    const templateName = `Reforma rápida E2E ${Date.now()}`
     await page.goto('/works/templates');
-    await page.getByLabel('Nome do modelo').fill('Reforma rápida E2E');
+    await page.getByLabel('Nome do modelo').fill(templateName);
     await page.getByLabel('Nome da etapa 1').fill('Proteção do ambiente');
     await page.getByLabel('Dias da etapa 1').fill('2');
     await page.getByRole('button', { name: 'Criar modelo' }).click();
-    await expect(page.getByText('Reforma rápida E2E')).toBeVisible();
+    await expect(page.getByText(templateName, { exact: true })).toBeVisible();
 
     await page.goto('/works');
     await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
     await page.getByRole('button', { name: /Aplicar modelo.*Preencha/ }).click();
-    await page.getByLabel('Modelo de cronograma').selectOption({ label: 'Reforma rápida E2E · 1 etapas' });
+    await page.getByLabel('Modelo de cronograma').selectOption({ label: `${templateName} · 1 etapas` });
     await page.getByRole('button', { name: 'Aplicar modelo', exact: true }).click();
     await expect(page.getByText('Proteção do ambiente')).toBeVisible();
   });
