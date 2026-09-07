@@ -55,7 +55,7 @@ test.describe('Obras', () => {
 
     await page.getByRole('button', { name: 'Concluir etapa' }).click();
     await expect(page.getByText('100% concluído')).toBeVisible();
-    await expect(page.getByText('Concluída', { exact: true })).toBeVisible();
+    await expect(page.locator('.works-stage', { hasText: 'Vistoria inicial' })).toContainText('Concluída');
 
     await page.getByRole('heading', { name: 'Detalhes da execução' }).locator('..').getByRole('button', { name: 'Editar', exact: true }).click();
     await page.getByLabel('Endereço da obra').fill('Rua do Canteiro, 100');
@@ -94,7 +94,7 @@ test.describe('Obras', () => {
 
     await page.goto('/works');
     await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
-    await page.getByRole('button', { name: /Aplicar modelo.*Preencha/ }).click();
+    await page.getByRole('button', { name: 'Aplicar modelo', exact: true }).click();
     await page.getByLabel('Modelo de cronograma').selectOption({ label: 'Reforma rápida E2E · 1 etapas' });
     await page.getByRole('button', { name: /Aplicar modelo.*Preencha/ }).click();
     await expect(page.getByText('Proteção do ambiente')).toBeVisible();

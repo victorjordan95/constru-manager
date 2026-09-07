@@ -45,8 +45,8 @@ test('cria obra independente, atualiza características e acompanha gastos no de
   await expect(costs.getByText('R$ 1.205,00', { exact: true }).last()).toBeVisible()
   await expect(costs.getByText('Custo apurado por m²:', { exact: false })).toContainText('10,00')
   await expect(costs.getByText('1 gasto sem comprovante', { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Gastos por mês', exact: true })).toBeVisible()
-  await costs.getByText('Ver valores de gastos por mês', { exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Evolução do gasto', exact: true })).toBeVisible()
+  await costs.getByText('Ver valores em tabela', { exact: true }).first().click()
   await expect(costs.getByRole('table').first()).toContainText('1.205,00')
   await page.screenshot({ path: 'docs/audit-evidence/obra-independente-desktop.png', fullPage: true })
 
