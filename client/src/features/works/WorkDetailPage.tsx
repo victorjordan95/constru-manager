@@ -54,6 +54,9 @@ const WORK_FILE_CATEGORIES: Array<{ value: WorkFileCategory; label: string }> = 
   { value: 'OTHER', label: 'Outro' },
 ]
 
+const WORK_FILE_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.txt'
+const WORK_IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp'
+
 const STAGE_ACTION_LABEL: Record<string, string> = {
   WORK_CREATED: 'Obra criada',
   WORK_UPDATED: 'Dados da obra atualizados',
@@ -449,11 +452,11 @@ export function WorkDetailPage() {
             {canEdit && <form className="works-inline-form works-file-upload" onSubmit={(event) => { event.preventDefault(); void uploadFile() }}>
               <div className="works-inline-form__grid">
                 <label>Categoria<select aria-label="Categoria do arquivo" value={fileCategory} onChange={(event) => setFileCategory(event.target.value as WorkFileCategory)}>{WORK_FILE_CATEGORIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-                <label>Arquivo<input ref={fileInputRef} aria-label="Arquivo da obra" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.doc,.docx,.xls,.xlsx,.txt" onChange={(event) => { setSelectedFile(event.target.files?.[0] ?? null); setFileError('') }} /></label>
+                <label>Arquivo<input ref={fileInputRef} aria-label="Arquivo da obra" type="file" accept={fileCategory === 'PHOTO' ? WORK_IMAGE_ACCEPT : WORK_FILE_ACCEPT} onChange={(event) => { setSelectedFile(event.target.files?.[0] ?? null); setFileError('') }} /></label>
                 <label className="works-inline-form__full">Descrição<input aria-label="Descrição do arquivo" value={fileDescription} maxLength={500} placeholder="Ex.: antes da demolição, projeto aprovado" onChange={(event) => setFileDescription(event.target.value)} /></label>
               </div>
               <div className="works-file-upload__footer">
-                <span className="works-list__muted">Até 10 MB. JPG, PNG, WebP, PDF, Word, Excel ou TXT.</span>
+                <span className="works-list__muted">Até 10 MB. {fileCategory === 'PHOTO' ? 'Somente JPG, PNG ou WebP.' : 'JPG, PNG, WebP, PDF, Word, Excel ou TXT.'}</span>
                 <button className="works-action-button works-action-button--primary" type="submit" disabled={!selectedFile || uploadFileMutation.isPending}>{uploadFileMutation.isPending ? 'Enviando…' : 'Enviar arquivo'}</button>
               </div>
               {fileError && <p className="works-form-error" role="alert">{fileError}</p>}

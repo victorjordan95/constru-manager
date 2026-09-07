@@ -3,7 +3,10 @@ import app from '../../app'
 import { prisma } from '../../lib/prisma'
 import { hashPassword, signAccessToken } from '../auth/auth.service'
 
-jest.mock('../../lib/cloudinary', () => ({
+const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9])
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
+jest.mock('../../lib/work-assets', () => ({
   uploadWorkAssetBuffer: jest.fn().mockResolvedValue({
     publicId: 'work-assets/test/photo',
     resourceType: 'image',
@@ -76,7 +79,7 @@ describe('work files and diary API', () => {
     const response = await request(app)
       .post(`/works/${workId}/files`)
       .set('Authorization', `Bearer ${salesToken}`)
-      .attach('file', Buffer.from('fake-jpeg'), { filename: 'vistoria.jpg', contentType: 'image/jpeg' })
+      .attach('file', jpeg, { filename: 'vistoria.jpg', contentType: 'image/jpeg' })
       .field('category', 'PHOTO')
       .field('description', 'Antes da demolição')
 
@@ -104,7 +107,7 @@ describe('work files and diary API', () => {
     const response = await request(app)
       .post(`/works/${workId}/files`)
       .set('Authorization', `Bearer ${salesToken}`)
-      .attach('file', Buffer.from('fake-jpeg'), { filename: 'vistoria.jpg', contentType: 'image/jpeg' })
+      .attach('file', jpeg, { filename: 'vistoria.jpg', contentType: 'image/jpeg' })
       .field('category', 'UNSUPPORTED')
 
     expect(response.status).toBe(400)
@@ -141,7 +144,7 @@ describe('work files and diary API', () => {
     const upload = await request(app)
       .post(`/works/${workId}/files`)
       .set('Authorization', `Bearer ${financeToken}`)
-      .attach('file', Buffer.from('fake-jpeg'), { filename: 'finance.jpg', contentType: 'image/jpeg' })
+      .attach('file', jpeg, { filename: 'finance.jpg', contentType: 'image/jpeg' })
       .field('category', 'PHOTO')
     expect(upload.status).toBe(403)
   })
@@ -179,7 +182,7 @@ describe('work files and diary API', () => {
       .set('Authorization', `Bearer ${salesToken}`)
       .field('body', 'Foto da instalação hidráulica.')
       .field('happenedAt', '2026-09-03T00:00:00.000Z')
-      .attach('photos', Buffer.from('fake-png'), { filename: 'hidraulica.png', contentType: 'image/png' })
+      .attach('photos', png, { filename: 'hidraulica.png', contentType: 'image/png' })
 
     expect(create.status).toBe(201)
     expect(create.body.files).toHaveLength(1)

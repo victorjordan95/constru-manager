@@ -1,7 +1,7 @@
 import { Prisma, WorkFileCategory, WorkStageStatus, WorkStatus } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import { recordAuditEvent } from '../../lib/audit'
-import { destroyWorkAsset, getWorkAssetUrl, uploadWorkAssetBuffer, type WorkAssetStorageMetadata } from '../../lib/cloudinary'
+import { destroyWorkAsset, getWorkAssetUrl, uploadWorkAssetBuffer, type WorkAssetStorageMetadata } from '../../lib/work-assets'
 import {
   calculateProgress,
   getNextStage,
@@ -341,12 +341,20 @@ export type WorkUploadFile = {
   size: number
 }
 
+function hasImageSignature(file: WorkUploadFile): boolean {
+  const { buffer, mimetype } = file
+  if (mimetype === 'image/jpeg') return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
+  if (mimetype === 'image/png') return buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  if (mimetype === 'image/webp') return buffer.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  return false
+}
+
 export function validateWorkUpload(file: WorkUploadFile | undefined, category: string, photosOnly = false): WorkError | null {
   if (!file) return 'FILE_REQUIRED'
   if (file.size > WORK_FILE_MAX_SIZE) return 'FILE_TOO_LARGE'
   if (!WORK_FILE_MIME_TYPES.has(file.mimetype)) return 'FILE_TYPE_INVALID'
-  if (photosOnly && !WORK_IMAGE_MIME_TYPES.has(file.mimetype)) return 'INVALID_DIARY_PHOTO'
-  if (!photosOnly && category === WorkFileCategory.PHOTO && !WORK_IMAGE_MIME_TYPES.has(file.mimetype)) return 'FILE_TYPE_INVALID'
+  if (photosOnly && (!WORK_IMAGE_MIME_TYPES.has(file.mimetype) || !hasImageSignature(file))) return 'INVALID_DIARY_PHOTO'
+  if (!photosOnly && category === WorkFileCategory.PHOTO && (!WORK_IMAGE_MIME_TYPES.has(file.mimetype) || !hasImageSignature(file))) return 'FILE_TYPE_INVALID'
   return null
 }
 
@@ -648,7 +656,7 @@ export async function createWorkFile(
   if (validationError) return { error: validationError }
   if (!file) return { error: 'FILE_REQUIRED' as const }
 
-  const storage = await uploadWorkAssetBuffer(file.buffer, `work-assets/${organizationId}/${workId}`)
+  const storage = await uploadWorkAssetBuffer(file.buffer, `work-assets/${organizationId}/${workId}`, file.originalname, file.mimetype)
   try {
     const created = await prisma.$transaction(async (tx) => {
       const saved = await tx.workFile.create({
@@ -715,7 +723,7 @@ export async function createWorkDiary(
   const uploaded: Array<{ file: WorkUploadFile; storage: WorkAssetStorageMetadata }> = []
   try {
     for (const photo of photos) {
-      const storage = await uploadWorkAssetBuffer(photo.buffer, `work-assets/${organizationId}/${workId}/diary`)
+      const storage = await uploadWorkAssetBuffer(photo.buffer, `work-assets/${organizationId}/${workId}/diary`, photo.originalname, photo.mimetype)
       uploaded.push({ file: photo, storage })
     }
     const entry = await prisma.$transaction(async (tx) => {
