@@ -49,7 +49,7 @@ export function WorkSection({ name, title, description, summary, actions, defaul
         <button type="button" className="works-section__toggle" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
           <span className="works-section__chevron" aria-hidden="true" />
           <span className="works-section__heading">
-            <span className="works-section__title" id={titleId}>{title}</span>
+            <span className="works-section__title" id={titleId} role="heading" aria-level={2}>{title}</span>
             {description && <span className="works-section__description">{description}</span>}
           </span>
         </button>

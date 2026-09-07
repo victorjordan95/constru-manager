@@ -27,6 +27,7 @@ test.describe('Margem e aditivos', () => {
     const download = page.waitForEvent('download')
     await costs.getByRole('button', { name: 'Exportar custos' }).click()
     expect((await download).suggestedFilename()).toBe('custos-obra.csv')
+    await page.goto(workUrl)
     const orders = page.getByRole('region', { name: 'Aditivos' })
     await orders.getByRole('button', { name: '+ Criar aditivo' }).click()
     await orders.getByLabel('Título do aditivo').fill('Pintura externa E2E')

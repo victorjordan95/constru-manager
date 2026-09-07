@@ -33,6 +33,7 @@ export function WorkCostsPage() {
   const { data, isLoading, isError, refetch } = useWorkCosts(id)
   const role = useAuthStore(state => state.user?.role)
   const canBudget = role === 'ADMIN' || role === 'SALES'
+  const canRecordCost = canBudget || role === 'FINANCE'
   const canPay = role === 'ADMIN' || role === 'FINANCE'
   const qc = useQueryClient()
   const key = workCostsKey(id)
@@ -183,7 +184,7 @@ export function WorkCostsPage() {
   const scopeLabel = stageFilter === 'ALL' ? 'toda a obra' : stageFilter === 'NONE' ? 'gastos sem etapa' : `etapa ${stageName(stageFilter)}`
 
   return (
-    <div className="works-page works-costs-page">
+    <div className="works-page works-costs-page" role="region" aria-label="Custos e margem">
       <Breadcrumb items={[{ label: 'Obras', to: '/works' }, { label: work.name, to: '/works/$id', params: { id: work.id } }, { label: 'Custos e margem' }]} />
 
       <header className="works-detail__header">
@@ -191,12 +192,12 @@ export function WorkCostsPage() {
           <h1>Custos e margem</h1>
           <p className="works-detail__client">{work.code} · {work.name}</p>
         </div>
-        {canBudget && (
+        {(canRecordCost || canBudget) && (
           <div className="works-detail__header-tools">
-            <button className="works-action-button works-action-button--primary" type="button" onClick={() => openForm('cost')}>
+            {canRecordCost && <button className="works-action-button works-action-button--primary" type="button" onClick={() => openForm('cost')}>
               <WorkIcon name="plus" />Registrar custo
-            </button>
-            <button className="works-action-button" type="button" onClick={() => openForm('budget')}>Orçar custo</button>
+            </button>}
+            {canBudget && <button className="works-action-button" type="button" onClick={() => openForm('budget')}>Orçar custo</button>}
           </div>
         )}
       </header>
