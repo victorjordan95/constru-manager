@@ -25,7 +25,7 @@ test('cria obra independente, atualiza características e acompanha gastos no de
   await costs.getByLabel('Categoria', { exact: true }).fill('Serviço')
   await costs.getByLabel('Fornecedor ou profissional', { exact: true }).fill('Eletricista Silva')
   await costs.getByLabel('Data do gasto', { exact: true }).fill('2026-09-05')
-  await costs.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await costs.getByRole('button', { name: 'Salvar registro', exact: true }).click()
   const costRow = costs.locator('.commercial-cost-list > li', { hasText: 'Instalação elétrica' })
   await expect(costRow).toContainText('Eletricista Silva')
   await costRow.getByRole('button', { name: 'Registrar pagamento', exact: true }).click()

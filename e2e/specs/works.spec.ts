@@ -46,7 +46,7 @@ test.describe('Obras', () => {
     await expect(page.getByText(acceptedQuote.clientName)).toBeVisible();
     await expect(page.getByText(/R\$\s*120,00/).first()).toBeVisible();
 
-    await page.getByRole('button', { name: '+ Adicionar etapa' }).click();
+    await page.getByRole('button', { name: /Adicionar etapa/ }).click();
     await page.getByLabel('Nome da etapa').fill('Vistoria inicial');
     await page.getByLabel('Prazo da etapa').fill(yesterdayIso());
     await page.getByRole('button', { name: 'Adicionar etapa' }).click();
@@ -96,7 +96,7 @@ test.describe('Obras', () => {
     await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
     await page.getByRole('button', { name: /Aplicar modelo/ }).click();
     await page.getByLabel('Modelo de cronograma').selectOption({ label: 'Reforma rápida E2E · 1 etapas' });
-    await page.getByRole('button', { name: 'Aplicar modelo' }).click();
+    await page.getByRole('button', { name: /Aplicar modelo.*Preencha/ }).click();
     await expect(page.getByText('Proteção do ambiente')).toBeVisible();
   });
 
