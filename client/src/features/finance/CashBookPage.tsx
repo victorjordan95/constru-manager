@@ -38,6 +38,7 @@ const ORIGIN_LABEL: Record<CashBookTransaction['origin'], string> = {
   INSTALLMENT: 'Parcela',
   FIXED_EXPENSE: 'Despesa fixa',
   SALE_PAYMENT: 'Recebimento de venda',
+  WORK_COST: 'Custo de obra',
 }
 
 const TYPE_LABEL: Record<CashBookTransaction['type'], string> = {
@@ -50,7 +51,11 @@ const ORIGIN_TONE: Record<CashBookTransaction['origin'], { bg: string; color: st
   INSTALLMENT: { bg: 'rgba(34, 197, 94, 0.14)', color: 'var(--color-success)' },
   FIXED_EXPENSE: { bg: 'rgba(245, 158, 11, 0.14)', color: 'var(--color-warning)' },
   SALE_PAYMENT: { bg: 'rgba(14, 116, 144, 0.14)', color: 'var(--color-primary)' },
+  WORK_COST: { bg: 'rgba(139, 92, 246, 0.14)', color: 'var(--color-primary)' },
 }
+
+// A coluna `origin` é texto livre no banco: uma origem nova não pode derrubar a página.
+const UNKNOWN_ORIGIN_TONE = { bg: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)' }
 
 export function CashBookPage() {
   usePageTitle('Livro caixa')
@@ -247,6 +252,7 @@ export function CashBookPage() {
               <option value="INSTALLMENT">Parcela</option>
               <option value="FIXED_EXPENSE">Despesa fixa</option>
               <option value="SALE_PAYMENT">Recebimento de venda</option>
+              <option value="WORK_COST">Custo de obra</option>
             </select>
           </div>
         </div>
@@ -299,11 +305,11 @@ export function CashBookPage() {
                       <span
                         style={{
                           ...badgeStyle,
-                          background: ORIGIN_TONE[transaction.origin].bg,
-                          color: ORIGIN_TONE[transaction.origin].color,
+                          background: (ORIGIN_TONE[transaction.origin] ?? UNKNOWN_ORIGIN_TONE).bg,
+                          color: (ORIGIN_TONE[transaction.origin] ?? UNKNOWN_ORIGIN_TONE).color,
                         }}
                       >
-                        {ORIGIN_LABEL[transaction.origin]}
+                        {ORIGIN_LABEL[transaction.origin] ?? transaction.origin}
                       </span>
                     </div>
                     <p style={{ margin: '6px 0 0', color: 'var(--color-neutral-600)', fontSize: '0.9rem' }}>

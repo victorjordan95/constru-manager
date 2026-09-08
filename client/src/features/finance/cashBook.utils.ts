@@ -19,6 +19,7 @@ const PRINT_ORIGIN_LABEL: Record<CashBookTransaction['origin'], string> = {
   INSTALLMENT: 'Parcela',
   FIXED_EXPENSE: 'Despesa fixa',
   SALE_PAYMENT: 'Recebimento de venda',
+  WORK_COST: 'Custo de obra',
 }
 
 export function buildCashBookQueryString(filters: CashBookFilters): string {
@@ -71,7 +72,7 @@ export function getCashBookPrintRows(
     type: transaction.type === 'INCOME' ? 'Entrada' : 'Saída',
     description: transaction.description ?? 'Sem descrição',
     category: transaction.category ?? '—',
-    origin: PRINT_ORIGIN_LABEL[transaction.origin],
+    origin: PRINT_ORIGIN_LABEL[transaction.origin] ?? transaction.origin,
     amount: `${transaction.type === 'INCOME' ? '+' : '-'}${formatCurrency(transaction.amount)}`,
   }))
 }

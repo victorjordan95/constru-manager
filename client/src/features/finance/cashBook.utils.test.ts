@@ -127,4 +127,15 @@ describe('getCashBookPrintRows', () => {
       },
     ])
   })
+
+  it('labels work cost payments and falls back to the raw origin when unknown', () => {
+    const [workCost, unknown] = getCashBookPrintRows([
+      makeTransaction({ origin: 'WORK_COST' }),
+      // A coluna origin é texto livre no banco: uma origem nova não pode quebrar a tela.
+      makeTransaction({ origin: 'SOMETHING_NEW' as CashBookTransaction['origin'] }),
+    ])
+
+    expect(workCost.origin).toBe('Custo de obra')
+    expect(unknown.origin).toBe('SOMETHING_NEW')
+  })
 })

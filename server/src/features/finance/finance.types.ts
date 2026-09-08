@@ -57,7 +57,7 @@ export interface DREResponse {
   expensesByCategory: DRECategoryRow[];
 }
 
-const cashTransactionOriginSchema = z.enum(['MANUAL', 'INSTALLMENT', 'FIXED_EXPENSE', 'SALE_PAYMENT']);
+const cashTransactionOriginSchema = z.enum(['MANUAL', 'INSTALLMENT', 'FIXED_EXPENSE', 'SALE_PAYMENT', 'WORK_COST']);
 
 export const cashTransactionBodySchema = z.object({
   type: z.nativeEnum(TransactionType),
