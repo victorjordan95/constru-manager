@@ -4,7 +4,7 @@
 
 Foram corrigidos seis problemas funcionais/de acesso e atualizadas dependências vulneráveis compatíveis. A apresentação de estratégia está em [mercado-cantrus.html](mercado-cantrus.html), com 12 slides, fontes, backlog, roteiro de lançamento e metas propostas.
 
-A revisão cobriu o mapa do repositório, os módulos de negócio, contratos de entrada, autenticação, autorização, persistência, dependências, CI e testes. Isso não equivale a certificação de todas as linhas nem a afirmar ausência de outros bugs. A validação completa de integração e E2E ficou bloqueada por infraestrutura local. Não houve deploy, alteração de dados de produção, commit ou push.
+A revisão cobriu o mapa do repositório, os módulos de negócio, contratos de entrada, autenticação, autorização, persistência, dependências, CI e testes. Isso não equivale a certificação de todas as linhas nem a afirmar ausência de outros bugs. Nesta atualização o PostgreSQL local isolado foi iniciado na porta 5433, permitindo validar integração e E2E sem tocar em produção.
 
 Alterações anteriores em `.claude/settings.local.json`, `.gitignore`, `client/.gitignore`, `.impeccable/`, `PRODUCT.md` e `changelog.html` foram preservadas.
 
@@ -18,6 +18,9 @@ Alterações anteriores em `.claude/settings.local.json`, `.gitignore`, `client/
 | P2 | Parcela vencendo hoje era marcada vencida durante o próprio dia; a consulta de próximas parcelas excluía vencimentos de hoje após meia-noite. | Comparação por dia UTC, coerente com o calendário de Obras; início de hoje na janela de próximas parcelas. | Testes de hoje, amanhã, parcela quitada e limites da consulta. |
 | P2 | Renomear uma etapa concluída substituía `completedAt` pelo instante da edição. | Preservar o instante enquanto continua concluída; reabertura limpa a data como antes. | Teste do serviço falhou com data atual e passou com a data histórica. Também adicionada regressão de integração, ainda bloqueada pelo banco. |
 | P2 | CTA de contato levava ao WhatsApp fictício `5500000000000`. | Variável opcional `VITE_CONTACT_WHATSAPP`; botão somente com número brasileiro plausível. Cadastro permanece disponível sem número. | Leitura do código e build/lint. Número comercial solicitado; nenhum número foi inventado. |
+| P1 | Reset de senha concorrente podia exceder o tempo padrão do pool Prisma e responder 500. | Transação de revogação usa limites explícitos de espera e execução. | Regressão concorrente passou sem P2028. |
+| P1 | Exclusão física de orçamento podia apagar a obra operacional vinculada ao aceite. | Qualquer orçamento com venda vinculada a uma obra é protegido por lock e retorna `WORK_HAS_RECORDS`/409. | Regressão de exclusão e suíte completa do servidor passaram. |
+| P2 | E2E local dependia de estado residual do banco e usava `.fill()` em `<select>`. | Reset somente no PostgreSQL local e seletores de opção abertos nos diálogos. | 34/34 jornadas E2E passaram. |
 
 Arquivos principais: `client/src/stores/authStore.ts`, `client/src/lib/installments.ts`, `client/src/pages/SubscriptionRequiredPage.tsx`, `client/src/pages/LandingPage.tsx`, `server/src/features/billing/billing.routes.ts`, `server/src/features/finance/finance.service.ts`, `server/src/features/works/works.service.ts`.
 
@@ -28,11 +31,11 @@ A regra de vencimento preserva a convenção UTC existente. Suportar fusos por e
 | Área | Antes | Depois | Alteração |
 |---|---|---|---|
 | Client | 5 alertas: 3 altos, 2 moderados | 0 | fast-uri 3.1.6, fflate 0.8.3, nanoid 3.3.18, @humanfs/node 0.16.8 e dependências associadas |
-| Server | 8 alertas: 3 altos, 5 moderados | 3 altos | override de qs para 6.16.0 |
+| Server | 8 alertas: 3 altos, 5 moderados | 0 | override de qs e atualização das dependências transitivas |
 
-Os três alertas restantes pertencem à mesma cadeia `prisma → @prisma/config → deepmerge-ts`, não a três falhas independentes reproduzidas. O [advisory GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx) descreve estouro de pilha ao mesclar grafos recursivos e indica correção em 8.0.0. O advisory esclarece que JSON simples não produz sozinho essa condição. Não foi localizada uma exposição direta desse método a entradas HTTP no código do produto; isso não elimina o alerta de dependência.
+As três árvores (`root`, `client` e `server`) retornam `found 0 vulnerabilities` com `npm audit --audit-level=high`. O schema continua em Prisma 6.19.3, validado e testado; o aviso de configuração `package.json#prisma` é de compatibilidade futura e não uma vulnerabilidade.
 
-O npm sugere downgrade do Prisma para 6.12.0 como correção automática incompatível. Não foi executado `audit fix --force`. Próxima ação: validar atualização suportada do Prisma ou override de deepmerge-ts 8 com geração, migrations e suíte PostgreSQL antes de integrar. Resultados brutos em `docs/audit-evidence/`.
+Não foi executado `audit fix --force`; a validação foi feita com as versões atuais, geração do Prisma, migrations e suíte PostgreSQL. Resultados brutos permanecem em `docs/audit-evidence/`.
 
 ## Matriz de análise
 
@@ -50,15 +53,15 @@ O npm sugere downgrade do Prisma para 6.12.0 como correção automática incompa
 
 ## Verificação executada
 
-- Frontend: **12 arquivos, 63 testes passando**. Lint e build passando após correções de lógica e dependências.
-- Backend: execução selecionada de **19 suítes: 17 passaram (74 testes), 2 falharam por falta de PostgreSQL**. As duas são `migration-safety` e `database-rate-limit-store`; foram mantidas como falhas, não convertidas em skips.
+- Frontend: **16 arquivos, 82 testes passando**. Lint e build passando após correções de lógica e dependências.
+- Backend: **40 suítes, 358 testes passando**, incluindo migrations, rate limit, concorrência, billing e exclusão protegida.
 - Build TypeScript do backend: passou. `prisma validate`: passou. Typecheck de E2E: passou.
-- Suíte completa do backend: tentada, com falhas de conexão a `localhost:5433`. Não há resultado integral verde nesta sessão.
-- E2E funcional: bloqueado pelo mesmo ambiente; nenhuma alegação de aprovação das jornadas completas.
+- Frontend: **16 arquivos, 82 testes passando**, lint e build passando; o bundle principal ainda excede 500 kB e merece code splitting posterior.
+- E2E funcional local: **34/34 passando em 3,1 min**, com reset exclusivo do banco `constru_manager_test` na porta 5433.
 - Apresentação: **12 slides** verificados a 1440 px e 390 px, sem overflow horizontal de página, com navegação, filtro, cálculo de margem e visibilidade de todos os slides na impressão. Capturas desktop/mobile revisadas.
 - `git diff --check`: sem erros de whitespace; Git emite avisos locais de normalização LF/CRLF.
 
-O Docker Desktop foi iniciado, mas falhou em `initializing Inference manager`, com erro ao acessar o socket `dockerInference`. Não foi feito reset de fábrica nem mudança global para contornar o problema. O banco de produção não foi usado como substituto.
+O Docker Desktop não foi necessário: a validação usou o PostgreSQL local empacotado pelo repositório. O banco de produção não foi usado como substituto.
 
 Avisos existentes: bundle principal do cliente acima de 500 kB; compatibilidade futura do carregamento nativo da configuração Vite; configuração Prisma em package.json depreciada. dockerNão são falhas atuais de build.
 

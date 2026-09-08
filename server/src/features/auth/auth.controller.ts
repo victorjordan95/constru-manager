@@ -440,7 +440,7 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
         data: { revokedAt: now },
       });
       return true;
-    });
+    }, { maxWait: 10000, timeout: 15000 });
 
     if (!resetSucceeded) {
       res.status(400).json({ error: 'Invalid or expired token', code: 'INVALID_TOKEN' });

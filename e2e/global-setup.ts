@@ -90,6 +90,16 @@ export default async function globalSetup() {
 
   // 3. Run migrations against test DB
   console.log('[e2e] Running migrations...');
+  if (process.env.E2E_LOCAL_POSTGRES === '1') {
+    // This database is created by e2e/local-postgres.cjs exclusively for local
+    // E2E runs. Resetting it makes reruns deterministic and cannot touch a
+    // configured production URL.
+    execSync('npx prisma migrate reset --force --skip-seed', {
+      cwd: serverDir,
+      env: testEnv,
+      stdio: 'inherit',
+    });
+  }
   execSync('npx prisma migrate deploy', {
     cwd: serverDir,
     env: testEnv,

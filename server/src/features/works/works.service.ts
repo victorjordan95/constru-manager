@@ -387,7 +387,7 @@ export async function createWork(organizationId: string, actorUserId: string, in
     const created = await tx.work.create({ data: { ...input, organizationId } })
     await recordAuditEvent(tx, { organizationId, actorUserId, action: 'WORK_CREATED', entityType: 'Work', entityId: created.id, metadata: { origin: 'MANUAL' } })
     return created
-  })
+  }, { maxWait: 10000, timeout: 15000 })
   return getWork(work.id, organizationId)
 }
 

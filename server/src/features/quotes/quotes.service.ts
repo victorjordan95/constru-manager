@@ -692,10 +692,9 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
       const work = await tx.work.findUnique({ where: { saleId: quote.sale.id }, select: { id: true } })
       if (work) {
         await tx.$queryRaw`SELECT id FROM "Work" WHERE id = ${work.id} FOR UPDATE`
-        const records = await tx.work.findUniqueOrThrow({ where: { id: work.id }, select: { _count: { select: { costs: true, budgetLines: true, changeOrders: true } } } })
-        if (Object.values(records._count).some(count => count > 0)) {
-          throw Object.assign(new Error('WORK_HAS_RECORDS'), { code: 'WORK_HAS_RECORDS', statusCode: 409 })
-        }
+        // A sale-backed work is operational evidence. Deleting its quote would
+        // cascade the work and hide schedule, cost and customer decisions.
+        throw Object.assign(new Error('WORK_HAS_RECORDS'), { code: 'WORK_HAS_RECORDS', statusCode: 409 })
       }
       const installmentIds = quote.sale.installments.map((i) => i.id)
       await tx.cashTransaction.deleteMany({ where: { installmentId: { in: installmentIds } } })

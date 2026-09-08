@@ -28,7 +28,7 @@ test('acompanha varios gastos, pagamentos e filtros sem perder a leitura no mobi
     const dialog = page.getByRole('dialog', { name: 'Registrar custo' })
     await dialog.getByLabel('Descrição', { exact: true }).fill(input.description)
     await dialog.getByLabel(/Valor total/).fill(input.amount)
-    await dialog.getByLabel('Categoria', { exact: true }).fill(input.category)
+    await page.locator('dialog[open] select[name="category"]').selectOption({ label: input.category })
     await dialog.getByLabel('Fornecedor ou profissional', { exact: true }).fill(input.supplier)
     if (input.quantity) await dialog.getByLabel('Quantidade', { exact: true }).fill(input.quantity)
     if (input.unit) await dialog.getByLabel('Unidade', { exact: true }).fill(input.unit)

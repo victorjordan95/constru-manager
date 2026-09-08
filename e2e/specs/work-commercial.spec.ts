@@ -20,7 +20,7 @@ test.describe('Margem e aditivos', () => {
     await costs.getByRole('button', { name: /Registrar custo/ }).click()
     await costs.getByLabel('Descrição', { exact: true }).fill('Tinta E2E')
     await costs.getByLabel(/Valor total \(R\$\)/).fill('40,00')
-    await costs.getByLabel('Categoria', { exact: true }).fill('Material')
+    await page.locator('dialog[open] select[name="category"]').selectOption({ label: 'Material' })
     await costs.getByRole('button', { name: 'Salvar registro', exact: true }).click()
     await expect(costs.getByText(/Sem etapa · Material · Comprometido/)).toBeVisible()
     await costs.getByRole('button', { name: 'Registrar pagamento' }).click()
