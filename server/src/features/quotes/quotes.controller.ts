@@ -20,6 +20,7 @@ import {
   updateQuoteNameSchema,
   updateClausesSchema,
 } from './quotes.types'
+import { getQuotePix } from '../finance/finance.service'
 import { AuthenticatedRequest } from '../auth/auth.types'
 
 export async function handleCreateQuote(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -153,6 +154,14 @@ export async function handleShareQuote(req: Request, res: Response, next: NextFu
       const status = result.error === 'NOT_FOUND' ? 404 : result.error === 'NO_ACTIVE_VERSION' ? 400 : 409
       res.status(status).json({ error: result.error, code: result.error }); return
     }
+    res.json(result)
+  } catch (err) { next(err) }
+}
+
+export async function handleGetQuotePix(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const result = await getQuotePix((req as AuthenticatedRequest).user.organizationId!, req.params.id as string)
+    if ('error' in result) { res.status(404).json({ error: 'Not found', code: 'NOT_FOUND' }); return }
     res.json(result)
   } catch (err) { next(err) }
 }
