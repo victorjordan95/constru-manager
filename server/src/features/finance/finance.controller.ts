@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 import {
   getOpeningBalance,
   updateOpeningBalance,
@@ -6,6 +7,7 @@ import {
   recordInstallmentPayment,
   recordSalePayment,
   getReceivables,
+  getReceivablePix,
   listAuditEvents,
   payInstallment,
   payExpenseLog,
@@ -253,5 +255,17 @@ export async function handleDeleteTransaction(req: Request, res: Response, next:
     }
 
     res.status(204).send();
+  } catch (err) { next(err); }
+}
+
+const pixParamsSchema = z.object({ kind: z.enum(['sale', 'installment']), id: z.string().min(1) });
+
+export async function handleGetReceivablePix(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const parsed = pixParamsSchema.safeParse(req.params);
+    if (!parsed.success) { res.status(400).json({ error: 'Invalid params', code: 'VALIDATION_ERROR' }); return; }
+    const result = await getReceivablePix((req as AuthenticatedRequest).user.organizationId!, parsed.data.kind, parsed.data.id);
+    if ('error' in result) { res.status(result.error === 'NOT_FOUND' ? 404 : 409).json({ error: result.error, code: result.error }); return; }
+    res.json(result.pix);
   } catch (err) { next(err); }
 }

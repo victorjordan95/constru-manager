@@ -16,6 +16,7 @@ import type {
 import { lockInstallmentForUpdate, lockSaleForUpdate } from './finance-lock';
 import { recordAuditEvent } from '../../lib/audit';
 import { businessDay } from '../../lib/business-date';
+import { buildPixPayload, pixConfigFrom, type PixConfig } from '../../lib/pix';
 
 const MANUAL_TRANSACTION_ORIGIN = 'MANUAL';
 
@@ -709,6 +710,66 @@ export async function payInstallment(id: string, organizationId: string, actorUs
   return { installment: updated };
 }
 
+const saleReceivablesInclude = {
+  quote: { select: { id: true, clientId: true, client: { select: { name: true } } } },
+  installments: { orderBy: { dueDate: 'asc' } },
+  payments: { select: { amount: true, installmentId: true } },
+} satisfies Prisma.SaleInclude;
+export type SaleForReceivables = Prisma.SaleGetPayload<{ include: typeof saleReceivablesInclude }>;
+
+export function buildSaleReceivables(sale: SaleForReceivables, now: Date): Array<{ data: ReceivableResponse; referenceDate: Date }> {
+  const rows: Array<{ data: ReceivableResponse; referenceDate: Date }> = [];
+  const saleLevelPaid = sale.payments
+    .filter((payment) => payment.installmentId === null)
+    .reduce((sum, payment) => sum + payment.amount, 0);
+  const saleLevelAmount = sale.installments.length > 0 ? sale.downPayment : sale.total;
+  if (saleLevelAmount > 0) {
+    const paidAmount = sale.installments.length > 0 ? saleLevelPaid : sale.paidAmount;
+    const remainingAmount = getRemainingAmount(saleLevelAmount, paidAmount);
+    const status = remainingAmount === 0 ? 'PAID' : 'PENDING';
+    rows.push({
+      referenceDate: sale.createdAt,
+      data: {
+        id: sale.id,
+        kind: 'SALE',
+        saleId: sale.id,
+        quoteId: sale.quote.id,
+        clientId: sale.quote.clientId,
+        clientName: sale.quote.client.name,
+        amount: saleLevelAmount,
+        paidAmount,
+        remainingAmount,
+        dueDate: null,
+        status,
+      },
+    });
+  }
+
+  for (const installment of sale.installments) {
+    rows.push({
+      referenceDate: installment.dueDate,
+      data: {
+        id: installment.id,
+        kind: 'INSTALLMENT',
+        saleId: sale.id,
+        quoteId: sale.quote.id,
+        clientId: sale.quote.clientId,
+        clientName: sale.quote.client.name,
+        amount: installment.amount,
+        paidAmount: installment.paidAmount,
+        remainingAmount: getRemainingAmount(installment.amount, installment.paidAmount),
+        dueDate: installment.dueDate.toISOString().slice(0, 10),
+        status: getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now),
+      },
+    });
+  }
+  return rows;
+}
+
+export function loadSaleForReceivables(where: Prisma.SaleWhereInput) {
+  return prisma.sale.findFirst({ where, include: saleReceivablesInclude });
+}
+
 export async function getReceivables(
   organizationId: string,
   query: ReceivablesQuery = { status: 'OPEN', limit: 100 },
@@ -721,62 +782,12 @@ export async function getReceivables(
         ...(query.clientName ? { client: { name: { contains: query.clientName, mode: 'insensitive' } } } : {}),
       },
     },
-    include: {
-      quote: { select: { id: true, clientId: true, client: { select: { name: true } } } },
-      installments: { orderBy: { dueDate: 'asc' } },
-      payments: { select: { amount: true, installmentId: true } },
-    },
+    include: saleReceivablesInclude,
     orderBy: { createdAt: 'asc' },
   });
   const now = new Date();
   const rows: Array<{ data: ReceivableResponse; referenceDate: Date }> = [];
-
-  for (const sale of sales) {
-    const saleLevelPaid = sale.payments
-      .filter((payment) => payment.installmentId === null)
-      .reduce((sum, payment) => sum + payment.amount, 0);
-    const saleLevelAmount = sale.installments.length > 0 ? sale.downPayment : sale.total;
-    if (saleLevelAmount > 0) {
-      const paidAmount = sale.installments.length > 0 ? saleLevelPaid : sale.paidAmount;
-      const remainingAmount = getRemainingAmount(saleLevelAmount, paidAmount);
-      const status = remainingAmount === 0 ? 'PAID' : 'PENDING';
-      rows.push({
-        referenceDate: sale.createdAt,
-        data: {
-          id: sale.id,
-          kind: 'SALE',
-          saleId: sale.id,
-          quoteId: sale.quote.id,
-          clientId: sale.quote.clientId,
-          clientName: sale.quote.client.name,
-          amount: saleLevelAmount,
-          paidAmount,
-          remainingAmount,
-          dueDate: null,
-          status,
-        },
-      });
-    }
-
-    for (const installment of sale.installments) {
-      rows.push({
-        referenceDate: installment.dueDate,
-        data: {
-          id: installment.id,
-          kind: 'INSTALLMENT',
-          saleId: sale.id,
-          quoteId: sale.quote.id,
-          clientId: sale.quote.clientId,
-          clientName: sale.quote.client.name,
-          amount: installment.amount,
-          paidAmount: installment.paidAmount,
-          remainingAmount: getRemainingAmount(installment.amount, installment.paidAmount),
-          dueDate: installment.dueDate.toISOString().slice(0, 10),
-          status: getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now),
-        },
-      });
-    }
-  }
+  for (const sale of sales) rows.push(...buildSaleReceivables(sale, now));
 
   const filtered = rows.filter((row) => {
     if (query.status === 'OPEN' && row.data.status === 'PAID') return false;
@@ -1189,4 +1200,53 @@ export async function getDRE(month: number, year: number, organizationId: string
     resultadoRealizado: receitaRealizada - despesaRealizada,
     expensesByCategory,
   };
+}
+
+export type PixReceivable = { kind: 'SALE' | 'INSTALLMENT'; id: string; label: string; dueDate: string | null; remainingAmount: number; payload: string };
+
+export function receivableLabel(row: Pick<ReceivableResponse, 'kind'>, installmentIndex: number, installmentCount: number): string {
+  if (row.kind === 'SALE') return installmentCount > 0 ? 'Entrada' : 'Pagamento à vista';
+  return `Parcela ${installmentIndex} de ${installmentCount}`;
+}
+
+export function buildPixItems(rows: ReceivableResponse[], installmentCount: number, config: PixConfig | null): PixReceivable[] {
+  if (!config) return [];
+  let installmentIndex = 0;
+  const items: PixReceivable[] = [];
+  for (const row of rows) {
+    if (row.kind === 'INSTALLMENT') installmentIndex += 1;
+    if (row.remainingAmount <= 0) continue;
+    items.push({
+      kind: row.kind, id: row.id, label: receivableLabel(row, installmentIndex, installmentCount), dueDate: row.dueDate, remainingAmount: row.remainingAmount,
+      payload: buildPixPayload({ key: config.pixKey, merchantName: config.pixMerchantName, merchantCity: config.pixMerchantCity, amountCents: row.remainingAmount, txid: row.id }),
+    });
+  }
+  return items;
+}
+
+const orgPixSelect = { pixKeyType: true, pixKey: true, pixMerchantName: true, pixMerchantCity: true } as const;
+
+export async function getReceivablePix(organizationId: string, kind: 'sale' | 'installment', id: string) {
+  const sale = await loadSaleForReceivables(kind === 'sale'
+    ? { id, quote: { organizationId } }
+    : { quote: { organizationId }, installments: { some: { id } } });
+  if (!sale) return { error: 'NOT_FOUND' as const };
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: orgPixSelect });
+  const config = pixConfigFrom(org);
+  if (!config) return { error: 'PIX_NOT_CONFIGURED' as const };
+  const rows = buildSaleReceivables(sale, new Date()).map((row) => row.data);
+  const target = rows.find((row) => row.id === id && row.kind === (kind === 'sale' ? 'SALE' : 'INSTALLMENT'));
+  if (!target) return { error: 'NOT_FOUND' as const };
+  const item = buildPixItems(rows, sale.installments.length, config).find((entry) => entry.id === id && entry.kind === target.kind);
+  if (!item) return { error: 'NOTHING_TO_PAY' as const };
+  return { pix: { ...item, amount: target.amount, merchantName: config.pixMerchantName, merchantCity: config.pixMerchantCity, clientName: target.clientName } };
+}
+
+export async function getQuotePix(organizationId: string, quoteId: string) {
+  const sale = await loadSaleForReceivables({ quoteId, quote: { organizationId } });
+  if (!sale) return { error: 'NOT_FOUND' as const };
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: orgPixSelect });
+  const config = pixConfigFrom(org);
+  const rows = buildSaleReceivables(sale, new Date()).map((row) => row.data);
+  return { configured: config !== null, items: buildPixItems(rows, sale.installments.length, config) };
 }
