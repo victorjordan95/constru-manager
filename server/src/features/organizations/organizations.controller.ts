@@ -4,6 +4,7 @@ import multer from 'multer';
 import { AuthenticatedRequest } from '../auth/auth.types';
 import { uploadImageBuffer } from '../../lib/cloudinary';
 import { prisma } from '../../lib/prisma';
+import { normalizePixKey, sanitizePixText, type PixKeyType } from '../../lib/pix';
 import {
   listOrganizations,
   createOrganization,
@@ -113,12 +114,20 @@ export async function handleGetCurrentOrg(req: Request, res: Response, next: Nex
   }
 }
 
+const pixSchema = z.object({
+  pixKeyType: z.enum(['CPF', 'CNPJ', 'EMAIL', 'PHONE', 'EVP']),
+  pixKey: z.string().trim().min(1).max(120),
+  pixMerchantName: z.string().trim().min(1).max(60),
+  pixMerchantCity: z.string().trim().min(1).max(60),
+});
+
 const updateOrgSettingsSchema = z.object({
   name: z.string().min(1).optional(),
   address: z.string().optional(),
   email: z.string().optional(),
   phone: z.string().optional(),
   nextQuoteNumber: z.number().int().min(1).optional(),
+  pix: pixSchema.nullable().optional(),
 });
 
 export async function handleUpdateOrgSettings(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -146,7 +155,19 @@ export async function handleUpdateOrgSettings(req: Request, res: Response, next:
         return;
       }
     }
-    const org = await updateOrgSettings(organizationId, parsed.data);
+    const { pix, ...rest } = parsed.data;
+    let pixData: { pixKeyType: PixKeyType | null; pixKey: string | null; pixMerchantName: string | null; pixMerchantCity: string | null } | undefined;
+    if (pix === null) pixData = { pixKeyType: null, pixKey: null, pixMerchantName: null, pixMerchantCity: null };
+    if (pix) {
+      const pixKey = normalizePixKey(pix.pixKeyType, pix.pixKey);
+      if (!pixKey) { res.status(400).json({ error: 'Invalid Pix key', code: 'INVALID_PIX_KEY' }); return; }
+      if (!sanitizePixText(pix.pixMerchantName, 25) || !sanitizePixText(pix.pixMerchantCity, 15)) {
+        res.status(400).json({ error: 'Invalid Pix merchant name or city', code: 'INVALID_PIX_MERCHANT' });
+        return;
+      }
+      pixData = { pixKeyType: pix.pixKeyType, pixKey, pixMerchantName: pix.pixMerchantName, pixMerchantCity: pix.pixMerchantCity };
+    }
+    const org = await updateOrgSettings(organizationId, { ...rest, ...(pixData ?? {}) });
     res.json(org);
   } catch (err) {
     next(err);

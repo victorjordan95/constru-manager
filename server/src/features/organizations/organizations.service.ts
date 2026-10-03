@@ -1,3 +1,4 @@
+import type { PixKeyType } from '../../lib/pix';
 import { prisma } from '../../lib/prisma';
 import { hashPassword } from '../auth/auth.service';
 
@@ -39,10 +40,15 @@ export async function createAdminForOrg(organizationId: string, email: string, p
   return { user };
 }
 
+const ORG_SETTINGS_SELECT = {
+  id: true, name: true, logoUrl: true, address: true, email: true, phone: true, nextQuoteNumber: true,
+  pixKeyType: true, pixKey: true, pixMerchantName: true, pixMerchantCity: true,
+} as const;
+
 export async function getCurrentOrg(organizationId: string) {
   return prisma.organization.findUnique({
     where: { id: organizationId },
-    select: { id: true, name: true, logoUrl: true, address: true, email: true, phone: true, nextQuoteNumber: true },
+    select: ORG_SETTINGS_SELECT,
   });
 }
 
@@ -52,7 +58,8 @@ export async function updateOrgLogoUrl(id: string, logoUrl: string) {
 
 export async function updateOrgSettings(
   organizationId: string,
-  data: { name?: string; address?: string; email?: string; phone?: string; nextQuoteNumber?: number },
+  data: { name?: string; address?: string; email?: string; phone?: string; nextQuoteNumber?: number;
+    pixKeyType?: PixKeyType | null; pixKey?: string | null; pixMerchantName?: string | null; pixMerchantCity?: string | null },
 ) {
-  return prisma.organization.update({ where: { id: organizationId }, data });
+  return prisma.organization.update({ where: { id: organizationId }, data, select: ORG_SETTINGS_SELECT });
 }
