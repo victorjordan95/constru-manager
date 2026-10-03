@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { authenticate } from '../../middlewares/authenticate'
 import { authorize } from '../../middlewares/authorize'
 import { commercialRouter } from './work-commercial.routes'
+import { workPortalRouter } from './work-portal.routes'
 import {
   handleCreateWork,
   handleAddNote,
@@ -30,6 +31,7 @@ import {
 export const worksRouter = Router()
 worksRouter.use(authenticate)
 worksRouter.use(commercialRouter)
+worksRouter.use(workPortalRouter)
 
 worksRouter.get('/templates', authorize('ADMIN', 'SALES'), handleListTemplates)
 worksRouter.post('/templates', authorize('ADMIN'), handleCreateTemplate)

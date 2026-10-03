@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { getPublicQuote, clientAcceptQuote, clientRejectQuote } from './public.service'
 import { getPublicWorkFileUrl } from '../works/works.service'
+import { getPublicWorkPortal } from '../works/work-portal.service'
 
 function publicErrorStatus(error: string | undefined): number {
   if (error === 'NOT_FOUND') return 404
@@ -49,5 +50,13 @@ export async function handleGetPublicWorkFile(req: Request, res: Response, next:
     const result = await getPublicWorkFileUrl(req.params.token as string)
     if ('error' in result) { res.status(404).json({ error: 'File not found', code: 'NOT_FOUND' }); return }
     res.redirect(302, result.url)
+  } catch (err) { next(err) }
+}
+
+export async function handleGetPublicWorkPortal(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const result = await getPublicWorkPortal(req.params.token as string)
+    if ('error' in result) { res.status(404).json({ error: 'Portal not found', code: 'PORTAL_NOT_FOUND' }); return }
+    res.json(result.portal)
   } catch (err) { next(err) }
 }
