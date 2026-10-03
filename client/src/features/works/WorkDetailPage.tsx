@@ -34,6 +34,9 @@ import type { CostData } from './costs.types'
 import { WorkChangeOrdersPanel } from './WorkChangeOrdersPanel'
 import { WorkSection } from './WorkSection'
 import { WorkTabs } from './WorkTabs'
+import { WorkPortalCard } from './WorkPortalCard'
+import { countVisible, useSetDiaryVisibility, useSetFileVisibility } from './portal'
+import { useCurrentOrganization } from '@/features/organizations/hooks'
 import { WorkIcon } from './WorkIcon'
 import './works.css'
 
@@ -114,6 +117,15 @@ function toWorkUpdatePayload(work: WorkDetail): UpdateWorkPayload {
   }
 }
 
+function EyeIcon({ open }: { open: boolean }) {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+      {!open && <path d="M3 3l18 18" />}
+    </svg>
+  )
+}
+
 function StageDot({ stage }: { stage: WorkStage }) {
   return <span className={`works-stage__dot${stage.status === 'COMPLETED' ? ' works-stage__dot--done' : ''}`} aria-hidden="true">{stage.status === 'COMPLETED' ? '✓' : stage.order + 1}</span>
 }
@@ -136,6 +148,9 @@ export function WorkDetailPage() {
   const deleteFileMutation = useDeleteWorkFile()
   const createDiaryMutation = useCreateWorkDiary()
   const toast = useToast()
+  const { data: currentOrg } = useCurrentOrganization()
+  const setFileVisibility = useSetFileVisibility()
+  const setDiaryVisibility = useSetDiaryVisibility()
   const { confirm, modal } = useConfirm()
   const [editingDetails, setEditingDetails] = useState(false)
   const [editingStageId, setEditingStageId] = useState<string | null>(null)
@@ -442,10 +457,12 @@ export function WorkDetailPage() {
             )}
           </WorkSection>
 
+          <WorkPortalCard workId={work.id} workName={work.name} companyName={currentOrg?.name ?? 'sua construtora'} canEdit={canEdit} visible={countVisible(work)} />
+
           <WorkSection
             name="files"
             title="Arquivos e fotos"
-            description="Contratos, projetos, comprovantes e fotos, visíveis só para a equipe."
+            description="Contratos, projetos, comprovantes e fotos. Marque o olho para mostrar no portal do cliente."
             summary={`${work.files.length} ${work.files.length === 1 ? 'arquivo' : 'arquivos'}`}
             defaultOpen={false}
           >
@@ -470,7 +487,7 @@ export function WorkDetailPage() {
                 {file.mimeType.startsWith('image/') ? <img src={file.downloadUrl} alt={`Prévia de ${file.originalName}`} /> : <span aria-hidden="true">{fileKind(file.mimeType, file.originalName)}</span>}
               </div>
               <div className="works-file__content"><div className="works-file__title"><strong>{file.originalName}</strong><span className="works-file__category">{formatWorkFileCategory(file.category)}</span></div>{file.description && <p>{file.description}</p>}<div className="works-file__meta">{formatWorkFileSize(file.sizeBytes)} · {file.uploadedByUser?.email ?? 'Usuário removido'} · {formatWorkDate(file.createdAt)}</div></div>
-              <div className="works-file__actions"><a className="works-action-button" href={file.downloadUrl} target="_blank" rel="noreferrer">Abrir</a>{canEdit && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeFile(file.id, file.originalName)} disabled={deleteFileMutation.isPending}>Remover</button>}</div>
+              <div className="works-file__actions">{canEdit && !file.diaryEntryId && <button type="button" className={`works-visibility-toggle${file.clientVisible ? ' is-on' : ''}`} aria-pressed={file.clientVisible} aria-label={file.clientVisible ? `Ocultar ${file.originalName} do cliente` : `Mostrar ${file.originalName} ao cliente`} onClick={() => setFileVisibility.mutate({ workId: work.id, fileId: file.id, clientVisible: !file.clientVisible }, { onError: () => toast.error('Não foi possível alterar a visibilidade') })} disabled={setFileVisibility.isPending}><EyeIcon open={file.clientVisible} /> {file.clientVisible ? 'Visível ao cliente' : 'Oculto do cliente'}</button>}<a className="works-action-button" href={file.downloadUrl} target="_blank" rel="noreferrer">Abrir</a>{canEdit && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeFile(file.id, file.originalName)} disabled={deleteFileMutation.isPending}>Remover</button>}</div>
             </article>)}</div>}
           </WorkSection>
 
@@ -488,7 +505,7 @@ export function WorkDetailPage() {
               <div className="works-stage__actions"><button className="works-action-button works-action-button--primary" type="submit" disabled={!diaryBody.trim() || !diaryDate || createDiaryMutation.isPending}>{createDiaryMutation.isPending ? 'Registrando…' : 'Registrar no diário'}</button></div>
               {diaryError && <p className="works-form-error" role="alert">{diaryError}</p>}
             </form>}
-            {work.diaryEntries.length === 0 ? <p className="works-list__muted works-empty-copy">Nenhum registro ainda. O diário ajuda a preservar o contexto da execução para toda a equipe.</p> : <div className="works-diary-list">{work.diaryEntries.map((entry) => <article className="works-diary-entry" key={entry.id}><div className="works-diary-entry__date"><time dateTime={entry.happenedAt}>{formatWorkDate(entry.happenedAt)}</time><span>{entry.authorUser?.email ?? 'Usuário removido'}</span></div><div className="works-diary-entry__body"><p>{entry.body}</p>{entry.files.length > 0 && <div className="works-diary-entry__photos">{entry.files.map((file) => <a href={file.downloadUrl} target="_blank" rel="noreferrer" key={file.id}><img src={file.downloadUrl} alt={`Foto do diário: ${file.originalName}`} /></a>)}</div>}<span className="works-diary-entry__created">Registrado em {formatWorkDate(entry.createdAt)}</span></div></article>)}</div>}
+            {work.diaryEntries.length === 0 ? <p className="works-list__muted works-empty-copy">Nenhum registro ainda. O diário ajuda a preservar o contexto da execução para toda a equipe.</p> : <div className="works-diary-list">{work.diaryEntries.map((entry) => <article className="works-diary-entry" key={entry.id}><div className="works-diary-entry__date"><time dateTime={entry.happenedAt}>{formatWorkDate(entry.happenedAt)}</time><span>{entry.authorUser?.email ?? 'Usuário removido'}</span>{canEdit && <button type="button" className={`works-visibility-toggle${entry.clientVisible ? ' is-on' : ''}`} aria-pressed={entry.clientVisible} aria-label={entry.clientVisible ? 'Ocultar registro do cliente' : 'Mostrar registro ao cliente'} onClick={() => setDiaryVisibility.mutate({ workId: work.id, entryId: entry.id, clientVisible: !entry.clientVisible }, { onError: () => toast.error('Não foi possível alterar a visibilidade') })} disabled={setDiaryVisibility.isPending}><EyeIcon open={entry.clientVisible} /> {entry.clientVisible ? 'Visível ao cliente' : 'Oculto do cliente'}</button>}</div><div className="works-diary-entry__body"><p>{entry.body}</p>{entry.files.length > 0 && <div className="works-diary-entry__photos">{entry.files.map((file) => <a href={file.downloadUrl} target="_blank" rel="noreferrer" key={file.id}><img src={file.downloadUrl} alt={`Foto do diário: ${file.originalName}`} /></a>)}</div>}<span className="works-diary-entry__created">Registrado em {formatWorkDate(entry.createdAt)}</span></div></article>)}</div>}
           </WorkSection>
 
           <WorkSection

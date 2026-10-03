@@ -1832,3 +1832,32 @@
   font-size: 0.95rem;
   font-weight: 700;
 }
+
+.works-visibility-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-neutral-700);
+  cursor: pointer;
+  padding: 6px 9px;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.works-visibility-toggle.is-on {
+  border-color: var(--color-success);
+  background: var(--color-success-bg, #dcfce7);
+  color: var(--color-success);
+}
+
+.works-visibility-toggle:disabled { opacity: 0.6; cursor: default; }
+
+.works-portal__fresh { display: grid; gap: 8px; margin: 12px 0; }
+.works-portal__fresh input { width: 100%; padding: 8px; border: 1px solid var(--color-neutral-300); border-radius: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem; }
+.works-portal__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.works-portal__active { display: grid; gap: 10px; margin: 12px 0; }
+.works-portal__check { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+.works-portal__actions a.works-action-button { text-decoration: none; }

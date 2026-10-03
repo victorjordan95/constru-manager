@@ -66,6 +66,8 @@ export interface WorkFile {
   createdAt: string
   downloadUrl: string
   shareToken: string
+  clientVisible: boolean
+  diaryEntryId?: string | null
 }
 
 export interface WorkDiaryEntry {
@@ -74,6 +76,7 @@ export interface WorkDiaryEntry {
   happenedAt: string
   authorUser: ResponsibleUser
   createdAt: string
+  clientVisible: boolean
   files: WorkFile[]
 }
 
