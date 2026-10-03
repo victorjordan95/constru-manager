@@ -8,6 +8,10 @@ import { PageLoading } from '@/components/PageLoading';
 import { PrintButton } from '@/components/PrintButton';
 import { useConfirm } from '@/components/useConfirm';
 import { ReceivePaymentModal } from './ReceivePaymentModal';
+import { PixDialog, type PixDialogData } from '@/components/PixDialog';
+import { getReceivablePix } from './api';
+import { useCurrentOrganization } from '@/features/organizations/hooks';
+import { useToast } from '@/stores/toastStore';
 
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -38,6 +42,12 @@ export function FinanceDashboardPage() {
   const [receivableFrom, setReceivableFrom] = useState('');
   const [receivableTo, setReceivableTo] = useState('');
   const [selectedReceivable, setSelectedReceivable] = useState<Receivable | null>(null);
+
+  const [pixDialog, setPixDialog] = useState<PixDialogData | null>(null);
+  const [pixLoadingId, setPixLoadingId] = useState<string | null>(null);
+  const { data: currentOrg } = useCurrentOrganization();
+  const toast = useToast();
+  const pixConfigured = Boolean(currentOrg?.pixKey);
 
   const { data, isLoading, error } = useFinanceSummary(month, year);
   const updateBalanceMutation = useUpdateOpeningBalance();
@@ -93,6 +103,18 @@ export function FinanceDashboardPage() {
     if (target && target.remainingAmount > 0) setSelectedReceivable(target);
   }
 
+  async function openReceivablePix(row: Receivable) {
+    setPixLoadingId(row.id);
+    try {
+      const pix = await getReceivablePix(row.kind === 'SALE' ? 'sale' : 'installment', row.id);
+      setPixDialog({ payload: pix.payload, label: `${pix.label} · ${pix.clientName}`, amount: pix.remainingAmount, dueDate: pix.dueDate, companyName: pix.merchantName });
+    } catch {
+      toast.error('Não foi possível gerar o Pix');
+    } finally {
+      setPixLoadingId(null);
+    }
+  }
+
   async function handlePayExpenseLog(id: string) {
     const ok = await confirm({
       title: 'Registrar pagamento',
@@ -134,6 +156,7 @@ export function FinanceDashboardPage() {
     <div>
       {modal}
       <ReceivePaymentModal target={selectedReceivable} onClose={() => setSelectedReceivable(null)} />
+      <PixDialog pix={pixDialog} onClose={() => setPixDialog(null)} />
       {/* Header + Month selector */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -418,6 +441,7 @@ export function FinanceDashboardPage() {
                     <td data-label="Total" style={{ padding: '9px 12px' }}>{formatCurrency(row.amount)}</td>
                     <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '9px 12px' }}>
                       {row.status !== 'PAID' && <button type="button" onClick={() => setSelectedReceivable(row)} style={{ ...btnStyle, background: 'var(--color-primary)', color: '#fff' }}>Registrar recebimento</button>}
+                      {row.remainingAmount > 0 && <button type="button" disabled={!pixConfigured || pixLoadingId === row.id} title={pixConfigured ? undefined : 'Cadastre a chave Pix em Configurações'} onClick={() => void openReceivablePix(row)} style={{ ...btnStyle, marginLeft: 6, background: 'var(--color-neutral-100)', color: 'var(--color-primary)', border: '1px solid var(--color-primary)', opacity: pixConfigured ? 1 : 0.5, cursor: pixConfigured ? 'pointer' : 'not-allowed' }}>{pixLoadingId === row.id ? 'Gerando…' : 'Pix'}</button>}
                     </td>
                   </tr>
                 ))}

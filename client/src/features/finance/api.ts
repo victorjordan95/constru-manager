@@ -88,3 +88,10 @@ export async function getDRE(month: number, year: number): Promise<DREResponse> 
   const { data } = await api.get<DREResponse>(`/finance/dre?month=${month}&year=${year}`);
   return data;
 }
+
+export type ReceivablePix = { kind: 'SALE' | 'INSTALLMENT'; id: string; label: string; dueDate: string | null; remainingAmount: number; amount: number; payload: string; merchantName: string; merchantCity: string; clientName: string };
+
+export async function getReceivablePix(kind: 'sale' | 'installment', id: string): Promise<ReceivablePix> {
+  const { data } = await api.get<ReceivablePix>(`/finance/receivables/${kind}/${id}/pix`);
+  return data;
+}

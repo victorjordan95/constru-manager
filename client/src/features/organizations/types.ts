@@ -6,6 +6,9 @@ export interface Organization {
   logoUrl?: string | null
 }
 
+export type PixKeyType = 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'EVP'
+export interface PixSettings { pixKeyType: PixKeyType; pixKey: string; pixMerchantName: string; pixMerchantCity: string }
+
 export interface CurrentOrganization {
   id: string
   name: string
@@ -14,6 +17,10 @@ export interface CurrentOrganization {
   email: string | null
   phone: string | null
   nextQuoteNumber: number
+  pixKeyType: PixKeyType | null
+  pixKey: string | null
+  pixMerchantName: string | null
+  pixMerchantCity: string | null
 }
 
 export interface UpdateOrgSettingsPayload {
@@ -22,4 +29,5 @@ export interface UpdateOrgSettingsPayload {
   email?: string
   phone?: string
   nextQuoteNumber?: number
+  pix?: PixSettings | null
 }

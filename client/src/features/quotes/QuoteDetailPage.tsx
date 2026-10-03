@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useToast } from '@/stores/toastStore'
 import type { QuoteVersion, StockWarning } from './types'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
+import { getQuotePix, type QuotePix } from './api'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -41,7 +42,11 @@ export function QuoteDetailPage() {
         import('./QuotePDF'),
         import('./pdfTypes'),
       ])
-      await generateQuotePDF(toQuotePdfInput(quote, currentOrg))
+      let pix: QuotePix | undefined
+      if (quote.sale) {
+        try { pix = await getQuotePix(quote.id) } catch { pix = undefined }
+      }
+      await generateQuotePDF(toQuotePdfInput(quote, currentOrg), pix)
     } catch {
       toast.error('Não foi possível gerar o PDF. Tente novamente.')
     } finally {

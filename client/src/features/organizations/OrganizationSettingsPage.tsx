@@ -3,6 +3,19 @@ import { useAuthStore } from '@/stores/authStore'
 import { useCurrentOrganization, useUploadOrgLogo, useUpdateOrgSettings } from './hooks'
 import { getBillingPortalUrl } from '@/features/billing/api'
 import { PageLoading } from '@/components/PageLoading'
+import type { PixKeyType, PixSettings } from './types'
+
+const PIX_KEY_TYPES: Array<{ value: PixKeyType; label: string }> = [
+  { value: 'CPF', label: 'CPF' },
+  { value: 'CNPJ', label: 'CNPJ' },
+  { value: 'EMAIL', label: 'E-mail' },
+  { value: 'PHONE', label: 'Telefone' },
+  { value: 'EVP', label: 'Chave aleatória' },
+]
+
+// What the bank app shows: no accents or symbols, cut to the EMV field limit.
+const pixPreview = (text: string, max: number) =>
+  text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, '').slice(0, max)
 
 export function OrganizationSettingsPage() {
   const { user } = useAuthStore()
@@ -23,6 +36,13 @@ export function OrganizationSettingsPage() {
   const [settingsError, setSettingsError] = useState<string | null>(null)
   const [settingsSuccess, setSettingsSuccess] = useState(false)
 
+  const [pixKeyType, setPixKeyType] = useState<PixKeyType>('CPF')
+  const [pixKey, setPixKey] = useState('')
+  const [pixName, setPixName] = useState('')
+  const [pixCity, setPixCity] = useState('')
+  const [pixError, setPixError] = useState<string | null>(null)
+  const [pixSuccess, setPixSuccess] = useState<string | null>(null)
+
   const [billingLoading, setBillingLoading] = useState(false)
   const [billingError, setBillingError] = useState<string | null>(null)
 
@@ -33,6 +53,10 @@ export function OrganizationSettingsPage() {
       setEmail(org.email ?? '')
       setPhone(org.phone ?? '')
       setNextQuoteNumber(String(org.nextQuoteNumber))
+      setPixKeyType(org.pixKeyType ?? 'CPF')
+      setPixKey(org.pixKey ?? '')
+      setPixName(org.pixMerchantName ?? org.name ?? '')
+      setPixCity(org.pixMerchantCity ?? '')
     }
   }, [org])
 
@@ -87,6 +111,32 @@ export function OrganizationSettingsPage() {
     }
   }
 
+  async function savePix(pix: PixSettings | null) {
+    setPixError(null)
+    setPixSuccess(null)
+    if (pix && (!pix.pixKey || !pix.pixMerchantName || !pix.pixMerchantCity)) {
+      setPixError('Preencha a chave, o nome do recebedor e a cidade.')
+      return
+    }
+    try {
+      await settingsMutation.mutateAsync({ pix })
+      setPixSuccess(pix ? 'Pix salvo!' : 'Pix removido.')
+      if (!pix) { setPixKey(''); setPixCity('') }
+    } catch (err) {
+      const code = (err as { response?: { data?: { code?: string } } }).response?.data?.code
+      setPixError(
+        code === 'INVALID_PIX_KEY' ? 'Chave Pix inválida para o tipo escolhido.'
+          : code === 'INVALID_PIX_MERCHANT' ? 'Nome e cidade precisam ter letras ou números.'
+          : 'Erro ao salvar o Pix. Tente novamente.',
+      )
+    }
+  }
+
+  function handlePixSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    void savePix({ pixKeyType, pixKey: pixKey.trim(), pixMerchantName: pixName.trim(), pixMerchantCity: pixCity.trim() })
+  }
+
   async function handleManageBilling() {
     setBillingError(null)
     setBillingLoading(true)
@@ -109,6 +159,7 @@ export function OrganizationSettingsPage() {
 
   if (isLoading) return <PageLoading />
 
+  const isAdmin = user?.role === 'ADMIN'
   const currentLogo = preview ?? org?.logoUrl ?? null
 
   const inputStyle: React.CSSProperties = {
@@ -224,6 +275,91 @@ export function OrganizationSettingsPage() {
           </button>
         </form>
       </div>
+
+      {/* ── Recebimento por Pix ── */}
+      <section
+        aria-labelledby="pix-settings-title"
+        style={{
+          background: 'var(--color-surface)',
+          borderRadius: 8,
+          border: '1px solid var(--color-neutral-300)',
+          padding: 'var(--space-3)',
+        }}
+      >
+        <h2 id="pix-settings-title" style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 'var(--space-2)' }}>Recebimento por Pix</h2>
+        <p style={{ fontSize: '0.875rem', marginBottom: 'var(--space-2)', color: 'var(--color-neutral-600)' }}>
+          Situação: <strong>{org?.pixKey ? 'Pix configurado' : 'Pix não configurado'}</strong>
+        </p>
+        <form onSubmit={handlePixSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <fieldset disabled={!isAdmin} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', minWidth: 0 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={labelTextStyle}>Tipo de chave</span>
+              <select value={pixKeyType} onChange={(e) => setPixKeyType(e.target.value as PixKeyType)} style={inputStyle}>
+                {PIX_KEY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={labelTextStyle}>Chave Pix</span>
+              <input type="text" value={pixKey} onChange={(e) => setPixKey(e.target.value)} autoComplete="off" style={inputStyle} />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={labelTextStyle}>Nome do recebedor</span>
+              <input type="text" value={pixName} maxLength={60} onChange={(e) => setPixName(e.target.value)} style={inputStyle} />
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)' }}>Até 25 letras aparecem no app do banco</span>
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={labelTextStyle}>Cidade</span>
+              <input type="text" value={pixCity} maxLength={60} onChange={(e) => setPixCity(e.target.value)} style={inputStyle} />
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)' }}>Até 15 letras</span>
+            </label>
+          </fieldset>
+          <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-900)' }}>
+            O cliente vai ver: {pixPreview(pixName, 25)} · {pixPreview(pixCity, 15)}
+          </p>
+          <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>Confira a chave. Pagamento feito em chave errada não volta.</p>
+          {!isAdmin && <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>Somente o administrador pode alterar o Pix.</p>}
+          {pixError && <p role="alert" style={{ color: 'var(--color-danger)', fontSize: '0.875rem' }}>{pixError}</p>}
+          {pixSuccess && <p role="status" style={{ color: 'var(--color-success)', fontSize: '0.875rem' }}>{pixSuccess}</p>}
+          {isAdmin && (
+            <div style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap' }}>
+              <button
+                type="submit"
+                disabled={settingsMutation.isPending}
+                style={{
+                  background: 'var(--color-primary)',
+                  color: 'var(--color-surface)',
+                  border: 'none',
+                  padding: 'var(--space-1) var(--space-2)',
+                  borderRadius: 4,
+                  cursor: settingsMutation.isPending ? 'not-allowed' : 'pointer',
+                  fontWeight: 600,
+                  opacity: settingsMutation.isPending ? 0.6 : 1,
+                }}
+              >
+                {settingsMutation.isPending ? 'Salvando...' : 'Salvar Pix'}
+              </button>
+              {org?.pixKey && (
+                <button
+                  type="button"
+                  disabled={settingsMutation.isPending}
+                  onClick={() => void savePix(null)}
+                  style={{
+                    background: 'var(--color-neutral-100)',
+                    color: 'var(--color-danger)',
+                    border: '1px solid var(--color-neutral-300)',
+                    padding: 'var(--space-1) var(--space-2)',
+                    borderRadius: 4,
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                  }}
+                >
+                  Remover Pix
+                </button>
+              )}
+            </div>
+          )}
+        </form>
+      </section>
 
       {/* ── Logo ── */}
       <div
