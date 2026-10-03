@@ -67,7 +67,7 @@ Sempre o **saldo em aberto** (`remainingAmount`) calculado como em `getReceivabl
   - 409 `PIX_NOT_CONFIGURED` se organização sem chave.
   - 409 `NOTHING_TO_PAY` se saldo zero.
   - 200 `{ payload, amount, dueDate, merchantName, merchantCity, clientName, description }`.
-- `GET /quotes/:id/pix` (ADMIN, SALES, FINANCE), para o PDF da venda.
+- `GET /quotes/:id/pix` (ADMIN, SALES — mesmos papéis que já leem orçamentos), para o PDF da venda.
   - 404 se orçamento não pertence à organização ou não tem venda.
   - 200 `{ configured: boolean, items: [{ kind, id, label, dueDate, remainingAmount, payload }] }`, somente recebíveis com saldo > 0; `items` vazio quando `configured = false`.
 
