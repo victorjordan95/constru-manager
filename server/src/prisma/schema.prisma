@@ -370,6 +370,7 @@ model Work {
   budgetLines       WorkBudgetLine[]
   costs             WorkCost[]
   changeOrders      WorkChangeOrder[]
+  portalLinks       WorkPortalLink[]
   budgetRevisions   WorkBudgetRevision[]
   financialClosures WorkFinancialClosure[]
   createdAt         DateTime               @default(now())
@@ -377,6 +378,20 @@ model Work {
 
   @@index([organizationId, status])
   @@index([organizationId, plannedEndAt])
+}
+
+model WorkPortalLink {
+  id              String    @id @default(cuid())
+  workId          String
+  work            Work      @relation(fields: [workId], references: [id], onDelete: Cascade)
+  tokenHash       String    @unique
+  showFinancial   Boolean   @default(true)
+  createdByUserId String?
+  lastViewedAt    DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([workId, revokedAt])
 }
 
 model WorkStage {
@@ -450,6 +465,7 @@ model WorkFile {
   mimeType            String
   sizeBytes           Int
   category            WorkFileCategory
+  clientVisible       Boolean          @default(false)
   description         String?
   uploadedByUserId    String?
   uploadedByUser      User?            @relation("WorkFileUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
@@ -471,6 +487,7 @@ model WorkDiaryEntry {
   authorUser     User?        @relation("WorkDiaryAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
   body           String
   happenedAt     DateTime
+  clientVisible  Boolean      @default(false)
   files          WorkFile[]
   createdAt      DateTime     @default(now())
 
