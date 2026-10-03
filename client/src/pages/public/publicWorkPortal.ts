@@ -1,3 +1,4 @@
+import type { WorkFileCategory } from '@/features/works/works.utils'
 import { publicApi } from '@/lib/publicApi'
 import { brDate as brDateStrict } from '@/lib/pix'
 
@@ -7,7 +8,7 @@ export type PublicWorkPortal = {
   progress: { completedStages: number; totalStages: number; percent: number }
   stages: Array<{ name: string; status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'; dueDate: string | null; completedAt: string | null }>
   diary: Array<{ id: string; happenedAt: string; body: string; photos: Array<{ url: string; name: string }> }>
-  documents: Array<{ url: string; name: string; category: string; createdAt: string }>
+  documents: Array<{ url: string; name: string; category: WorkFileCategory; createdAt: string }>
   changeOrders: Array<{ title: string; amount: number; additionalDays: number; status: 'SHARED' | 'ACCEPTED' | 'REJECTED'; decidedAt: string | null }>
   payments: null | Array<{ kind: 'SALE' | 'INSTALLMENT'; label: string; dueDate: string | null; amount: number; remainingAmount: number; status: 'PENDING' | 'PAID' | 'OVERDUE'; pix: { payload: string } | null }>
 }

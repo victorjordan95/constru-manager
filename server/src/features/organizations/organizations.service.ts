@@ -1,5 +1,6 @@
 import type { PixKeyType } from '../../lib/pix';
 import { prisma } from '../../lib/prisma';
+import { recordAuditEvent } from '../../lib/audit';
 import { hashPassword } from '../auth/auth.service';
 
 export function listOrganizations() {
@@ -60,6 +61,22 @@ export async function updateOrgSettings(
   organizationId: string,
   data: { name?: string; address?: string; email?: string; phone?: string; nextQuoteNumber?: number;
     pixKeyType?: PixKeyType | null; pixKey?: string | null; pixMerchantName?: string | null; pixMerchantCity?: string | null },
+  actorUserId?: string,
 ) {
-  return prisma.organization.update({ where: { id: organizationId }, data, select: ORG_SETTINGS_SELECT });
+  if (data.pixKeyType === undefined) {
+    return prisma.organization.update({ where: { id: organizationId }, data, select: ORG_SETTINGS_SELECT });
+  }
+  // Trocar a chave redireciona pagamentos de clientes: registra quem mudou.
+  return prisma.$transaction(async (tx) => {
+    const org = await tx.organization.update({ where: { id: organizationId }, data, select: ORG_SETTINGS_SELECT });
+    await recordAuditEvent(tx, {
+      organizationId,
+      actorUserId,
+      action: data.pixKey ? 'ORG_PIX_UPDATED' : 'ORG_PIX_REMOVED',
+      entityType: 'Organization',
+      entityId: organizationId,
+      metadata: data.pixKey ? { pixKeyType: data.pixKeyType, pixKeyMasked: `***${data.pixKey.slice(-4)}` } : undefined,
+    });
+    return org;
+  });
 }

@@ -14,6 +14,7 @@ beforeAll(async () => {
   admin = await token('ADMIN'); finance = await token('FINANCE')
 })
 afterAll(async () => {
+  await prisma.auditEvent.deleteMany({ where: { organizationId: org } })
   await prisma.user.deleteMany({ where: { organizationId: org } })
   await prisma.organization.deleteMany({ where: { id: org } })
   await prisma.$disconnect()
@@ -25,6 +26,8 @@ it('saves a normalized Pix configuration and returns it', async () => {
   expect(res.status).toBe(200)
   const current = await request(app).get('/organizations/current').set('Authorization', `Bearer ${admin}`)
   expect(current.body).toMatchObject({ pixKeyType: 'CNPJ', pixKey: '11222333000181', pixMerchantName: 'Reformas Ltda', pixMerchantCity: 'Campinas' })
+  const audit = await prisma.auditEvent.findFirstOrThrow({ where: { organizationId: org, action: 'ORG_PIX_UPDATED' } })
+  expect(audit.metadata).toEqual({ pixKeyType: 'CNPJ', pixKeyMasked: '***0181' })
 })
 
 it('rejects invalid keys and partial configuration without saving', async () => {
@@ -43,4 +46,5 @@ it('removes the configuration with null and blocks non-admins', async () => {
   expect((await patch({ pix: null })).status).toBe(200)
   const stored = await prisma.organization.findUniqueOrThrow({ where: { id: org } })
   expect([stored.pixKeyType, stored.pixKey, stored.pixMerchantName, stored.pixMerchantCity]).toEqual([null, null, null, null])
+  expect(await prisma.auditEvent.count({ where: { organizationId: org, action: 'ORG_PIX_REMOVED' } })).toBe(1)
 })

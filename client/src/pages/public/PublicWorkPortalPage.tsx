@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios'
 import { config } from '@/config/env'
 import { formatCurrency } from '@/lib/format'
 import { PixDialog, type PixDialogData } from '@/components/PixDialog'
+import { formatWorkFileCategory } from '@/features/works/works.utils'
 import {
   absoluteFileUrl, brDate, changeOrderStatusLabel, getPublicWorkPortal, paymentStatusLabel, stageStatusLabel, workStatusLabel,
 } from './publicWorkPortal'
@@ -136,7 +137,7 @@ export function PublicWorkPortalPage() {
             {documents.map((doc) => (
               <li key={doc.url}>
                 <a href={fileUrl(doc.url)} target="_blank" rel="noreferrer">{doc.name}</a>
-                <small>{doc.category} · {brDate(doc.createdAt)}</small>
+                <small>{formatWorkFileCategory(doc.category)} · {brDate(doc.createdAt)}</small>
               </li>
             ))}
           </ul>

@@ -167,7 +167,7 @@ export async function handleUpdateOrgSettings(req: Request, res: Response, next:
       }
       pixData = { pixKeyType: pix.pixKeyType, pixKey, pixMerchantName: pix.pixMerchantName, pixMerchantCity: pix.pixMerchantCity };
     }
-    const org = await updateOrgSettings(organizationId, { ...rest, ...(pixData ?? {}) });
+    const org = await updateOrgSettings(organizationId, { ...rest, ...(pixData ?? {}) }, (req as AuthenticatedRequest).user.userId);
     res.json(org);
   } catch (err) {
     next(err);
