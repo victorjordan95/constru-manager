@@ -106,7 +106,7 @@ model WorkPortalLink {
 | Método e rota | Papéis | Efeito |
 |---|---|---|
 | `GET /works/:id/portal` | ADMIN, SALES, FINANCE | `{ active, showFinancial, createdAt, lastViewedAt }` ou `{ active: false }` |
-| `POST /works/:id/portal` | ADMIN, SALES | Gera/regenera; devolve `{ url }` uma única vez |
+| `POST /works/:id/portal` | ADMIN, SALES | Gera/regenera; devolve `{ token }` uma única vez (client monta `/acompanhar/{token}`, como nos aditivos) |
 | `PATCH /works/:id/portal` | ADMIN, SALES | `{ showFinancial }` no link ativo; 404 se não há link |
 | `DELETE /works/:id/portal` | ADMIN, SALES | Revoga; idempotente |
 | `PATCH /works/:id/diary/:entryId` | ADMIN, SALES | `{ clientVisible }` |
