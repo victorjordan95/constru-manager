@@ -64,3 +64,10 @@ export async function shareQuote(id: string): Promise<ShareQuoteResponse> {
   const { data } = await api.post<ShareQuoteResponse>(`/quotes/${id}/share`)
   return data
 }
+
+export type QuotePix = { configured: boolean; items: Array<{ kind: 'SALE' | 'INSTALLMENT'; id: string; label: string; dueDate: string | null; remainingAmount: number; payload: string }> }
+
+export async function getQuotePix(id: string): Promise<QuotePix> {
+  const { data } = await api.get<QuotePix>(`/quotes/${id}/pix`)
+  return data
+}

@@ -1,5 +1,7 @@
 import jsPDF from 'jspdf';
 import type { QuotePdfInput, QuotePdfOrganization } from './pdfTypes';
+import type { QuotePix } from './api';
+import { brDate, pixQrDataUrl } from '@/lib/pix';
 
 const PDF_ITEM_LINE_HEIGHT = 4.5;
 
@@ -51,6 +53,7 @@ async function loadImageDataUrl(url: string): Promise<{ dataUrl: string; format:
 
 export async function generateQuotePDF(
   quote: QuotePdfInput,
+  pix?: QuotePix,
 ): Promise<void> {
   const version = quote.activeVersion!;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -356,6 +359,51 @@ export async function generateQuotePDF(
       y += 5;
     }
     y += 3;
+  }
+
+  // ── Pagamento via Pix ──────────────────────────────────────────────────────────
+  if (pix?.items.length) {
+    if (y + 70 > pageH - 30) { doc.addPage(); y = margin }
+    doc.setFillColor(30, 58, 95)
+    doc.rect(margin, y - 4, contentW, 8, 'F')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9)
+    doc.setTextColor(255)
+    doc.text('PAGAMENTO VIA PIX', pageW / 2, y + 0.5, { align: 'center' })
+    y += 8
+
+    const first = pix.items[0]
+    doc.addImage(await pixQrDataUrl(first.payload), 'PNG', margin, y, 32, 32)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9)
+    doc.setTextColor(30, 58, 95)
+    doc.text(first.label, margin + 38, y + 8)
+    doc.setFont('helvetica', 'normal')
+    doc.setTextColor(40)
+    doc.text(fmt(first.remainingAmount), margin + 38, y + 14)
+    if (first.dueDate) doc.text(`Vencimento: ${brDate(first.dueDate)}`, margin + 38, y + 20)
+    y += 38
+
+    for (const item of pix.items) {
+      const payloadLines = doc.splitTextToSize(item.payload, contentW) as string[]
+      if (y + 8 + payloadLines.length * 3 > pageH - 30) { doc.addPage(); y = margin }
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.setTextColor(30, 58, 95)
+      doc.text(`${item.label} · ${fmt(item.remainingAmount)}${item.dueDate ? ` · ${brDate(item.dueDate)}` : ''}`, margin, y)
+      y += 4
+      doc.setFont('courier', 'normal')
+      doc.setFontSize(6.5)
+      doc.setTextColor(40)
+      for (const line of payloadLines) { doc.text(line, margin, y); y += 3 }
+      y += 3
+    }
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(7)
+    doc.setTextColor(110)
+    doc.text('Pague pelo app do seu banco. O código já inclui o valor.', margin, y)
+    y += 8
   }
 
   // ── Cláusulas e Condições ──────────────────────────────────────────────────────
