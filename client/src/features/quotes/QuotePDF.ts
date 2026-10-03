@@ -373,7 +373,8 @@ export async function generateQuotePDF(
     y += 8
 
     const first = pix.items[0]
-    doc.addImage(await pixQrDataUrl(first.payload), 'PNG', margin, y, 32, 32)
+    // QR é opcional: se falhar, o copia e cola abaixo continua valendo.
+    await pixQrDataUrl(first.payload).then((qr) => doc.addImage(qr, 'PNG', margin, y, 32, 32)).catch(() => undefined)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(9)
     doc.setTextColor(30, 58, 95)

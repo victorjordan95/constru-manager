@@ -33,6 +33,9 @@ describe('buildPixPayload', () => {
 })
 
 describe('sanitizePixText', () => {
+  it('does not leave a trailing space after truncating', () => {
+    expect(sanitizePixText('ABCDEFGHIJKLMNOPQRSTUVWX Y', 25)).toBe('ABCDEFGHIJKLMNOPQRSTUVWX')
+  })
   it('removes accents and symbols', () => {
     expect(sanitizePixText('Ação & Cia.', 25)).toBe('Acao  Cia')
   })

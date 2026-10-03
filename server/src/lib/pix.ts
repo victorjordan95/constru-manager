@@ -11,7 +11,7 @@ export function crc16(input: string): string {
 }
 
 export function sanitizePixText(value: string, max: number): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, max)
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, max).trimEnd()
 }
 
 const field = (id: string, value: string) => `${id}${String(value.length).padStart(2, '0')}${value}`
