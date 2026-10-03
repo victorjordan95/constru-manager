@@ -86,6 +86,14 @@ enum WorkFileCategory {
 
 // ─── Models ──────────────────────────────────────────────────────────────────
 
+enum PixKeyType {
+  CPF
+  CNPJ
+  EMAIL
+  PHONE
+  EVP
+}
+
 model Organization {
   id                   String            @id @default(cuid())
   name                 String
@@ -95,6 +103,10 @@ model Organization {
   email                String?
   phone                String?
   nextQuoteNumber      Int               @default(400)
+  pixKeyType           PixKeyType?
+  pixKey               String?
+  pixMerchantName      String?
+  pixMerchantCity      String?
   stripeCustomerId     String?           @unique
   stripeSubscriptionId String?           @unique
   subscriptionStatus   String?
