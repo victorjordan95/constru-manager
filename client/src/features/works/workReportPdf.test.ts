@@ -47,6 +47,7 @@ function makeWork(overrides: Partial<WorkDetail> = {}): WorkDetail {
       createdAt: '2026-09-04T12:00:00.000Z',
       downloadUrl: 'https://assets.example.test/project.pdf',
       shareToken: 'file-1.assinatura',
+      clientVisible: false,
     }],
     diaryEntries: [{
       id: 'diary-1',
@@ -54,6 +55,7 @@ function makeWork(overrides: Partial<WorkDetail> = {}): WorkDetail {
       happenedAt: '2026-09-04T00:00:00.000Z',
       authorUser: { id: 'user-1', email: 'admin@constru.dev' },
       createdAt: '2026-09-04T12:00:00.000Z',
+      clientVisible: false,
       files: [],
     }],
     history: [{
