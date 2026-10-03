@@ -50,6 +50,12 @@ const publicChangeOrderRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/public/PublicChangeOrderPage'), 'PublicChangeOrderPage'),
 })
 
+const publicWorkPortalRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/acompanhar/$token',
+  component: lazyRouteComponent(() => import('@/pages/public/PublicWorkPortalPage'), 'PublicWorkPortalPage'),
+})
+
 const accountRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/account',
@@ -308,6 +314,7 @@ const routeTree = rootRoute.addChildren([
   subscriptionRequiredRoute,
   publicQuoteRoute,
   publicChangeOrderRoute,
+  publicWorkPortalRoute,
   authenticatedRoute.addChildren([
     homeRoute,
     clientsRoute,
