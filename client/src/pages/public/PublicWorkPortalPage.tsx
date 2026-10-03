@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { config } from '@/config/env'
 import { formatCurrency } from '@/lib/format'
 import { PixDialog, type PixDialogData } from '@/components/PixDialog'
@@ -43,7 +44,7 @@ function Lightbox({ photos, index, onIndex, onClose }: { photos: Photo[]; index:
 
 export function PublicWorkPortalPage() {
   const { token } = useParams({ from: '/acompanhar/$token' })
-  const { data, isLoading, error } = useQuery({ queryKey: ['public-work-portal', token], queryFn: () => getPublicWorkPortal(token), retry: false })
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ['public-work-portal', token], queryFn: () => getPublicWorkPortal(token), retry: false })
   const [pix, setPix] = useState<PixDialogData | null>(null)
   const [lightbox, setLightbox] = useState<{ photos: Photo[]; index: number } | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
@@ -58,6 +59,9 @@ export function PublicWorkPortalPage() {
   }
 
   if (isLoading) return <main className="work-portal"><p>Carregando acompanhamento…</p></main>
+  if (error && !(isAxiosError(error) && error.response?.status === 404)) {
+    return <main className="work-portal"><h1>Não foi possível carregar</h1><p>Tente novamente em instantes.</p><button type="button" onClick={() => refetch()}>Tentar novamente</button></main>
+  }
   if (error || !data) return <main className="work-portal"><h1>Link indisponível</h1><p>Este link não está mais ativo. Peça um novo para a empresa responsável.</p></main>
 
   const { organization: org, work, progress, stages, diary, documents, changeOrders, payments } = data
