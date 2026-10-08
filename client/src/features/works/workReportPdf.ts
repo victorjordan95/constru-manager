@@ -194,7 +194,7 @@ export function createWorkReportPdf(work: WorkDetail, financial?: CostData): Wor
   const drawFinancial = () => {
     if (!financial) return
     drawSectionTitle('FECHAMENTO FINANCEIRO')
-    const latestClosure = financial.financialClosures[0]
+    const latestClosure = financial.financialClosures.find(closure => !closure.reopenedAt)
     if (latestClosure) {
       setBody()
       doc.setTextColor(85, 85, 85)

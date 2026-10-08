@@ -23,7 +23,7 @@ export type Cost = BudgetRow & {
 }
 
 export type BudgetRevision = { id: string; version: number; note: string | null; total: number; createdAt: string }
-export type FinancialClosure = { id: string; snapshot: { closedAt?: string; baselineBudget: number; currentBudget: number }; createdAt: string }
+export type FinancialClosure = { id: string; snapshot: { closedAt?: string; baselineBudget: number; currentBudget: number }; createdAt: string; reopenedAt: string | null }
 
 export type CostData = {
   budgetLines: (BudgetRow & { id: string })[]

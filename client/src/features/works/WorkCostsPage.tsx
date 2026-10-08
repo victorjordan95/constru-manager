@@ -5,7 +5,7 @@ import { api } from '@/lib/axios'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { PageLoading } from '@/components/PageLoading'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, todayInputValue } from '@/lib/format'
 import { useAuthStore } from '@/stores/authStore'
 import { uploadWorkFile } from './api'
 import { commercialMessage } from './commercial-error'
@@ -35,6 +35,7 @@ export function WorkCostsPage() {
   const canBudget = role === 'ADMIN' || role === 'SALES'
   const canRecordCost = canBudget || role === 'FINANCE'
   const canPay = role === 'ADMIN' || role === 'FINANCE'
+  const openClosure = data?.financialClosures.find(closure => !closure.reopenedAt)
   const qc = useQueryClient()
   const key = workCostsKey(id)
 
@@ -301,8 +302,8 @@ export function WorkCostsPage() {
             <StageComparison data={analytics} />
           </div>
 
-          {work.status === 'COMPLETED' && (
-            <WorkSection name="closing" title="Fechamento financeiro" description="Conferência do custo final e versões preservadas." summary={data.financialClosures.length ? `Fechado em ${toDate(data.financialClosures[0].createdAt)}` : 'Aguardando conferência'}>
+          {(work.status === 'COMPLETED' || openClosure) && (
+            <WorkSection name="closing" title="Fechamento financeiro" description="Conferência do custo final e versões preservadas." summary={openClosure ? `Fechado em ${toDate(openClosure.createdAt)}` : data.financialClosures.length ? 'Reaberto para ajustes' : 'Aguardando conferência'}>
               <div className="works-costs-metrics works-costs-metrics--compact">
                 <div className="works-costs-metric"><span>Total apurado</span><strong>{formatCurrency(data.summary.recorded)}</strong></div>
                 <div className="works-costs-metric"><span>Pago</span><strong>{formatCurrency(data.summary.paid)}</strong></div>
@@ -311,8 +312,10 @@ export function WorkCostsPage() {
                 <div className="works-costs-metric"><span>Orçamento atual</span><strong>{data.summary.budget ? formatCurrency(data.summary.budget) : 'Sem orçamento'}</strong></div>
                 <div className="works-costs-metric"><span>Diferença</span><strong className={data.summary.budget > 0 && data.summary.budget - data.summary.recorded < 0 ? 'commercial-negative' : ''}>{data.summary.budget ? formatCurrency(data.summary.budget - data.summary.recorded) : 'Sem orçamento'}</strong></div>
               </div>
-              {!data.closingCheck.ready && <div className="commercial-check"><strong>Antes de fechar:</strong><ul>{data.closingCheck.blockers.map(blocker => <li key={blocker.code}>{closingBlockerLabel(blocker)}</li>)}</ul></div>}
-              {canPay && data.closingCheck.ready && <button className="works-action-button works-action-button--primary" disabled={mutation.isPending} onClick={() => mutation.mutate({ path: 'financial-closures', body: { requestKey: crypto.randomUUID() } })}>{data.financialClosures.length ? 'Salvar novo fechamento' : 'Concluir fechamento financeiro'}</button>}
+              {openClosure && <p className="commercial-explanation">Gastos, pagamentos, orçamento e aditivos ficam bloqueados enquanto o fechamento estiver em vigor.</p>}
+              {openClosure && canPay && <button className="works-action-button" disabled={mutation.isPending} onClick={() => { if (window.confirm('Reabrir o fechamento financeiro para ajustes? O fechamento atual fica preservado no histórico.')) mutation.mutate({ path: 'financial-closures/reopen' }) }}>Reabrir fechamento</button>}
+              {!openClosure && !data.closingCheck.ready && <div className="commercial-check"><strong>Antes de fechar:</strong><ul>{data.closingCheck.blockers.map(blocker => <li key={blocker.code}>{closingBlockerLabel(blocker)}</li>)}</ul></div>}
+              {!openClosure && canPay && data.closingCheck.ready && <button className="works-action-button works-action-button--primary" disabled={mutation.isPending} onClick={() => mutation.mutate({ path: 'financial-closures', body: { requestKey: crypto.randomUUID() } })}>{data.financialClosures.length ? 'Salvar novo fechamento' : 'Concluir fechamento financeiro'}</button>}
               <div className="works-costs-table">
                 <table>
                   <caption>Fechamento por categoria · {scopeLabel}</caption>
@@ -363,13 +366,13 @@ export function WorkCostsPage() {
                     {canPay && cost.status !== 'CANCELLED' && (
                       <div className="commercial-cost__actions">
                         {cost.remainingAmount > 0 && <button className="works-action-button works-action-button--primary" disabled={mutation.isPending} onClick={() => { paymentKey.current = crypto.randomUUID(); setPayingCostId(cost.id) }}>Registrar pagamento</button>}
-                        <button className="works-action-button" disabled={mutation.isPending} onClick={() => { if (window.confirm('Cancelar este custo e estornar seus pagamentos?')) mutation.mutate({ path: `costs/${cost.id}/cancel` }) }}>Cancelar custo</button>
+                        {cost.payments.length === 0 && <button className="works-action-button" disabled={mutation.isPending} onClick={() => { if (window.confirm('Cancelar este custo?')) mutation.mutate({ path: `costs/${cost.id}/cancel` }) }}>Cancelar custo</button>}
                       </div>
                     )}
                     {payingCostId === cost.id && (
                       <form className="commercial-payment-form" onSubmit={event => void submitPayment(event, cost)}>
                         <label>Valor<input name="amount" inputMode="decimal" defaultValue={(cost.remainingAmount / 100).toFixed(2).replace('.', ',')} required /></label>
-                        <label>Data<input name="paidAt" type="date" defaultValue={new Date().toISOString().slice(0, 10)} required /></label>
+                        <label>Data<input name="paidAt" type="date" defaultValue={todayInputValue()} required /></label>
                         <button className="works-action-button works-action-button--primary" disabled={mutation.isPending}>Confirmar</button>
                         <button type="button" className="works-action-button" onClick={() => setPayingCostId(null)}>Fechar</button>
                       </form>
