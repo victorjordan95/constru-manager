@@ -21,3 +21,6 @@ e2e/.server-pid
 # Tooling output
 .impeccable/
 artifacts/
+
+# Local dev server output
+*.log
