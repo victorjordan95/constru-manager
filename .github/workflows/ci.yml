@@ -8,6 +8,9 @@ on:
 jobs:
   client:
     runs-on: ubuntu-latest
+    env:
+      # src/config/env.ts throws at import time without it (tests and build).
+      VITE_API_BASE_URL: http://localhost:3000
     defaults:
       run:
         working-directory: client
