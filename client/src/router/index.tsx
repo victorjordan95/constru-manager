@@ -1,42 +1,10 @@
-import { createRouter, createRoute, createRootRoute, Outlet, redirect } from '@tanstack/react-router'
+import { createRouter, createRoute, createRootRoute, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { refreshSession } from '@/lib/refreshSession'
 import { useAuthStore } from '@/stores/authStore'
 import { isTokenExpired } from '@/lib/jwt'
 import { AppLayout } from '@/layouts/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
-import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
-import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
-import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
-import { ClientsListPage } from '@/features/clients/ClientsListPage'
-import { ClientFormPage } from '@/features/clients/ClientFormPage'
-import { ProductsListPage } from '@/features/products/ProductsListPage'
-import { ProductFormPage } from '@/features/products/ProductFormPage'
-import { KitsListPage } from '@/features/kits/KitsListPage'
-import { KitFormPage } from '@/features/kits/KitFormPage'
-import { QuotesListPage } from '@/features/quotes/QuotesListPage'
-import { QuoteFormPage } from '@/features/quotes/QuoteFormPage'
-import { QuoteDetailPage } from '@/features/quotes/QuoteDetailPage'
-import { QuoteVersionFormPage } from '@/features/quotes/QuoteVersionFormPage'
-import { ExpensesListPage } from '@/features/expenses/ExpensesListPage'
-import { ExpenseFormPage } from '@/features/expenses/ExpenseFormPage'
-import { FinanceDashboardPage } from '@/features/finance/FinanceDashboardPage'
-import { CashBookPage } from '@/features/finance/CashBookPage'
-import { DrePage } from '@/features/finance/DrePage'
-import { UsersListPage } from '@/features/users/UsersListPage'
-import { UserFormPage } from '@/features/users/UserFormPage'
-import { OrganizationsPage } from '@/features/organizations/OrganizationsPage'
-import { OrganizationSettingsPage } from '@/features/organizations/OrganizationSettingsPage'
-import { ClausesManagementPage } from '@/features/clauses/ClausesManagementPage'
-import { WorksListPage } from '@/features/works/WorksListPage'
-import { WorkDetailPage } from '@/features/works/WorkDetailPage'
-import { WorkCostsPage } from '@/features/works/WorkCostsPage'
-import { WorksTemplatesPage } from '@/features/works/WorksTemplatesPage'
 import { LandingPage } from '@/pages/LandingPage'
-import { SignupPage } from '@/pages/SignupPage'
-import { SubscriptionRequiredPage } from '@/pages/SubscriptionRequiredPage'
-import { DashboardPage } from '@/pages/DashboardPage'
-import { PublicQuotePage } from '@/pages/public/PublicQuotePage'
-import { PublicChangeOrderPage } from '@/pages/public/PublicChangeOrderPage'
 import { canAccessRoute } from './permissions'
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> })
@@ -58,13 +26,13 @@ const loginRoute = createRoute({
 const forgotPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/forgot-password',
-  component: ForgotPasswordPage,
+  component: lazyRouteComponent(() => import('@/features/auth/ForgotPasswordPage'), 'ForgotPasswordPage'),
 })
 
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset-password',
-  component: ResetPasswordPage,
+  component: lazyRouteComponent(() => import('@/features/auth/ResetPasswordPage'), 'ResetPasswordPage'),
   validateSearch: (search: Record<string, unknown>): { token?: string } => ({
     token: typeof search.token === 'string' ? search.token : undefined,
   }),
@@ -73,19 +41,19 @@ const resetPasswordRoute = createRoute({
 const publicQuoteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/p/quotes/$token',
-  component: PublicQuotePage,
+  component: lazyRouteComponent(() => import('@/pages/public/PublicQuotePage'), 'PublicQuotePage'),
 })
 
 const publicChangeOrderRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/p/change-orders/$token',
-  component: PublicChangeOrderPage,
+  component: lazyRouteComponent(() => import('@/pages/public/PublicChangeOrderPage'), 'PublicChangeOrderPage'),
 })
 
 const accountRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/account',
-  component: ChangePasswordPage,
+  component: lazyRouteComponent(() => import('@/features/auth/ChangePasswordPage'), 'ChangePasswordPage'),
 })
 
 const landingRoute = createRoute({
@@ -97,7 +65,7 @@ const landingRoute = createRoute({
 const signupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/signup',
-  component: SignupPage,
+  component: lazyRouteComponent(() => import('@/pages/SignupPage'), 'SignupPage'),
   validateSearch: (search: Record<string, unknown>) => ({
     canceled: search.canceled === 'true',
   }),
@@ -106,7 +74,7 @@ const signupRoute = createRoute({
 const subscriptionRequiredRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/subscription-required',
-  component: SubscriptionRequiredPage,
+  component: lazyRouteComponent(() => import('@/pages/SubscriptionRequiredPage'), 'SubscriptionRequiredPage'),
   beforeLoad: () => {
     const { accessToken } = useAuthStore.getState()
     if (!accessToken) throw redirect({ to: '/login' })
@@ -132,202 +100,202 @@ const authenticatedRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/home',
-  component: DashboardPage,
+  component: lazyRouteComponent(() => import('@/pages/DashboardPage'), 'DashboardPage'),
 })
 
 const clientsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/clients',
-  component: ClientsListPage,
+  component: lazyRouteComponent(() => import('@/features/clients/ClientsListPage'), 'ClientsListPage'),
   beforeLoad: () => requireRouteAccess('/clients'),
 })
 
 const clientCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/clients/new',
-  component: ClientFormPage,
+  component: lazyRouteComponent(() => import('@/features/clients/ClientFormPage'), 'ClientFormPage'),
   beforeLoad: () => requireRouteAccess('/clients'),
 })
 
 const clientEditRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/clients/$id/edit',
-  component: ClientFormPage,
+  component: lazyRouteComponent(() => import('@/features/clients/ClientFormPage'), 'ClientFormPage'),
   beforeLoad: () => requireRouteAccess('/clients'),
 })
 
 const productsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/products',
-  component: ProductsListPage,
+  component: lazyRouteComponent(() => import('@/features/products/ProductsListPage'), 'ProductsListPage'),
   beforeLoad: () => requireRouteAccess('/products'),
 })
 
 const productCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/products/new',
-  component: ProductFormPage,
+  component: lazyRouteComponent(() => import('@/features/products/ProductFormPage'), 'ProductFormPage'),
   beforeLoad: () => requireRouteAccess('/products'),
 })
 
 const productEditRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/products/$id/edit',
-  component: ProductFormPage,
+  component: lazyRouteComponent(() => import('@/features/products/ProductFormPage'), 'ProductFormPage'),
   beforeLoad: () => requireRouteAccess('/products'),
 })
 
 const kitsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/kits',
-  component: KitsListPage,
+  component: lazyRouteComponent(() => import('@/features/kits/KitsListPage'), 'KitsListPage'),
   beforeLoad: () => requireRouteAccess('/kits'),
 })
 
 const kitCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/kits/new',
-  component: KitFormPage,
+  component: lazyRouteComponent(() => import('@/features/kits/KitFormPage'), 'KitFormPage'),
   beforeLoad: () => requireRouteAccess('/kits'),
 })
 
 const kitEditRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/kits/$id/edit',
-  component: KitFormPage,
+  component: lazyRouteComponent(() => import('@/features/kits/KitFormPage'), 'KitFormPage'),
   beforeLoad: () => requireRouteAccess('/kits'),
 })
 
 const quotesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/quotes',
-  component: QuotesListPage,
+  component: lazyRouteComponent(() => import('@/features/quotes/QuotesListPage'), 'QuotesListPage'),
   beforeLoad: () => requireRouteAccess('/quotes'),
 })
 
 const quoteCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/quotes/new',
-  component: QuoteFormPage,
+  component: lazyRouteComponent(() => import('@/features/quotes/QuoteFormPage'), 'QuoteFormPage'),
   beforeLoad: () => requireRouteAccess('/quotes'),
 })
 
 const quoteDetailRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/quotes/$id',
-  component: QuoteDetailPage,
+  component: lazyRouteComponent(() => import('@/features/quotes/QuoteDetailPage'), 'QuoteDetailPage'),
   beforeLoad: () => requireRouteAccess('/quotes'),
 })
 
 const quoteAddVersionRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/quotes/$id/versions/new',
-  component: QuoteVersionFormPage,
+  component: lazyRouteComponent(() => import('@/features/quotes/QuoteVersionFormPage'), 'QuoteVersionFormPage'),
   beforeLoad: () => requireRouteAccess('/quotes'),
 })
 
 const worksRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/works',
-  component: WorksListPage,
+  component: lazyRouteComponent(() => import('@/features/works/WorksListPage'), 'WorksListPage'),
   beforeLoad: () => requireRouteAccess('/works'),
 })
 
 const workDetailRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/works/$id',
-  component: WorkDetailPage,
+  component: lazyRouteComponent(() => import('@/features/works/WorkDetailPage'), 'WorkDetailPage'),
   beforeLoad: () => requireRouteAccess('/works'),
 })
 
 const workCostsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/works/$id/costs',
-  component: WorkCostsPage,
+  component: lazyRouteComponent(() => import('@/features/works/WorkCostsPage'), 'WorkCostsPage'),
   beforeLoad: () => requireRouteAccess('/works'),
 })
 
 const workTemplatesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/works/templates',
-  component: WorksTemplatesPage,
+  component: lazyRouteComponent(() => import('@/features/works/WorksTemplatesPage'), 'WorksTemplatesPage'),
   beforeLoad: () => requireRouteAccess('/works/templates'),
 })
 
 const expensesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/expenses',
-  component: ExpensesListPage,
+  component: lazyRouteComponent(() => import('@/features/expenses/ExpensesListPage'), 'ExpensesListPage'),
   beforeLoad: () => requireRouteAccess('/expenses'),
 })
 
 const expenseCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/expenses/new',
-  component: ExpenseFormPage,
+  component: lazyRouteComponent(() => import('@/features/expenses/ExpenseFormPage'), 'ExpenseFormPage'),
   beforeLoad: () => requireRouteAccess('/expenses'),
 })
 
 const expenseEditRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/expenses/$id/edit',
-  component: ExpenseFormPage,
+  component: lazyRouteComponent(() => import('@/features/expenses/ExpenseFormPage'), 'ExpenseFormPage'),
   beforeLoad: () => requireRouteAccess('/expenses'),
 })
 
 const financeDashboardRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/finance',
-  component: FinanceDashboardPage,
+  component: lazyRouteComponent(() => import('@/features/finance/FinanceDashboardPage'), 'FinanceDashboardPage'),
   beforeLoad: () => requireRouteAccess('/finance'),
 })
 
 const cashBookRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/cash-book',
-  component: CashBookPage,
+  component: lazyRouteComponent(() => import('@/features/finance/CashBookPage'), 'CashBookPage'),
   beforeLoad: () => requireRouteAccess('/cash-book'),
 })
 
 const dreRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/dre',
-  component: DrePage,
+  component: lazyRouteComponent(() => import('@/features/finance/DrePage'), 'DrePage'),
   beforeLoad: () => requireRouteAccess('/dre'),
 })
 
 const usersRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/users',
-  component: UsersListPage,
+  component: lazyRouteComponent(() => import('@/features/users/UsersListPage'), 'UsersListPage'),
   beforeLoad: () => requireRouteAccess('/users'),
 })
 
 const userCreateRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/users/new',
-  component: UserFormPage,
+  component: lazyRouteComponent(() => import('@/features/users/UserFormPage'), 'UserFormPage'),
   beforeLoad: () => requireRouteAccess('/users'),
 })
 
 const organizationsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/organizations',
-  component: OrganizationsPage,
+  component: lazyRouteComponent(() => import('@/features/organizations/OrganizationsPage'), 'OrganizationsPage'),
   beforeLoad: () => requireRouteAccess('/organizations'),
 })
 
 const settingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/settings',
-  component: OrganizationSettingsPage,
+  component: lazyRouteComponent(() => import('@/features/organizations/OrganizationSettingsPage'), 'OrganizationSettingsPage'),
   beforeLoad: () => requireRouteAccess('/settings'),
 })
 
 const clausesRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/clauses',
-  component: ClausesManagementPage,
+  component: lazyRouteComponent(() => import('@/features/clauses/ClausesManagementPage'), 'ClausesManagementPage'),
   beforeLoad: () => requireRouteAccess('/clauses'),
 })
 
