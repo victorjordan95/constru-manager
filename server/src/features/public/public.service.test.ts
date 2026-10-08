@@ -30,13 +30,20 @@ describe('public quote lifecycle helpers', () => {
     expect(token).toMatch(/^[A-Za-z0-9_-]{40,}$/)
   })
 
-  it('treats a validity instant before now as expired', () => {
+  it('keeps a quote valid through its last calendar day in Brasília', () => {
     expect(
       helpers.isQuoteExpired(
         new Date('2026-01-01T00:00:00.000Z'),
-        new Date('2026-01-02T00:00:00.000Z'),
+        new Date('2026-01-02T12:00:00.000Z'),
       ),
     ).toBe(true)
+    // 22:00 on Jan 1 in Brasília is already Jan 2 in UTC.
+    expect(
+      helpers.isQuoteExpired(
+        new Date('2026-01-01T00:00:00.000Z'),
+        new Date('2026-01-02T01:00:00.000Z'),
+      ),
+    ).toBe(false)
     expect(
       helpers.isQuoteExpired(
         new Date('2026-01-02T00:00:00.000Z'),

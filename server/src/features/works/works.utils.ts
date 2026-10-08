@@ -1,3 +1,5 @@
+import { businessDay } from '../../lib/business-date'
+
 export type WorkStageStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
 export type WorkStatus = 'PLANNING' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED' | 'CANCELLED'
 
@@ -22,7 +24,7 @@ export function isStageOverdue(
   stage: { dueDate: Date | null; status: WorkStageStatus },
   now: Date,
 ): boolean {
-  return Boolean(stage.dueDate) && isOpenStage(stage.status) && utcDay(stage.dueDate!) < utcDay(now)
+  return Boolean(stage.dueDate) && isOpenStage(stage.status) && utcDay(stage.dueDate!) < businessDay(now).getTime()
 }
 
 export function isWorkOverdue(
@@ -34,7 +36,7 @@ export function isWorkOverdue(
   now: Date,
 ): boolean {
   if (input.status === 'COMPLETED' || input.status === 'CANCELLED') return false
-  if (input.plannedEndAt && utcDay(input.plannedEndAt) < utcDay(now)) return true
+  if (input.plannedEndAt && utcDay(input.plannedEndAt) < businessDay(now).getTime()) return true
   return input.stages.some((stage) => isStageOverdue(stage, now))
 }
 

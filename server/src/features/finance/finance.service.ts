@@ -15,6 +15,7 @@ import type {
 } from './finance.types';
 import { lockInstallmentForUpdate, lockSaleForUpdate } from './finance-lock';
 import { recordAuditEvent } from '../../lib/audit';
+import { businessDay } from '../../lib/business-date';
 
 const MANUAL_TRANSACTION_ORIGIN = 'MANUAL';
 
@@ -120,8 +121,7 @@ export function getInstallmentStatus(
 ): 'PENDING' | 'PAID' | 'OVERDUE' {
   if (paidAmount >= amount) return 'PAID';
   // Due dates are calendar days stored in UTC, not payment cutoff instants.
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  return dueDate < today ? 'OVERDUE' : 'PENDING';
+  return dueDate < businessDay(now) ? 'OVERDUE' : 'PENDING';
 }
 
 function isSummaryStatusVisible(
@@ -221,6 +221,11 @@ export function toCashTransactionResponse(
   };
 }
 
+async function sumCashByType(where: Prisma.CashTransactionWhereInput) {
+  const rows = await prisma.cashTransaction.groupBy({ by: ['type'], where, _sum: { amount: true } });
+  return rows.map((row) => ({ type: row.type, amount: row._sum.amount ?? 0 }));
+}
+
 // ─── Balance ──────────────────────────────────────────────────────────────────
 
 export async function getOpeningBalance(organizationId: string): Promise<number> {
@@ -267,13 +272,7 @@ export async function getFinanceSummary(
   await ensureExpenseLogs(organizationId, expenseMonths);
 
   const openingBalance = await getOpeningBalance(organizationId);
-  const allTransactions = await prisma.cashTransaction.findMany({
-    where: {
-      organizationId,
-    },
-    select: { type: true, amount: true },
-  });
-  const balance = computeBalance(openingBalance, allTransactions);
+  const balance = computeBalance(openingBalance, await sumCashByType({ organizationId }));
 
   const installments = await prisma.installment.findMany({
     where: {
@@ -311,15 +310,9 @@ export async function getFinanceSummary(
   const incoming = visibleInstallments.reduce((s, i) => s + getRemainingAmount(i.amount, i.paidAmount), 0);
   const outgoing = visibleExpenseLogs.filter((l) => l.status === 'PENDING').reduce((s, l) => s + l.expense.amount, 0);
 
-  const monthTransactions = await prisma.cashTransaction.findMany({
-    where: {
-      organizationId,
-      date: { gte: periodStart, lt: periodEnd },
-    },
-    select: { type: true, amount: true },
-  });
-  const paidIncome = monthTransactions.filter((t) => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
-  const paidExpense = monthTransactions.filter((t) => t.type === 'EXPENSE').reduce((s, t) => s + t.amount, 0);
+  const monthTotals = await sumCashByType({ organizationId, date: { gte: periodStart, lt: periodEnd } });
+  const paidIncome = monthTotals.find((t) => t.type === 'INCOME')?.amount ?? 0;
+  const paidExpense = monthTotals.find((t) => t.type === 'EXPENSE')?.amount ?? 0;
   const netProfit = paidIncome - paidExpense;
 
   const [salesForMetrics, allInstallments, paymentsThisMonth] = await Promise.all([
@@ -537,7 +530,7 @@ export async function recordInstallmentPayment(
         return { error: 'PAYMENT_TOO_LARGE' as const };
       }
 
-      const paidAt = input.paidAt ?? new Date();
+      const paidAt = businessDay(input.paidAt);
       const payment = await tx.salePayment.create({
         data: {
           organizationId,
@@ -637,7 +630,7 @@ export async function recordSalePayment(
       if (remainingAmount === 0) return { error: 'ALREADY_PAID' as const };
       if (input.amount > remainingAmount) return { error: 'PAYMENT_TOO_LARGE' as const };
 
-      const paidAt = input.paidAt ?? new Date();
+      const paidAt = businessDay(input.paidAt);
       const payment = await tx.salePayment.create({
         data: {
           organizationId,
@@ -836,39 +829,34 @@ export async function listAuditEvents(
 // ─── Cashflow ─────────────────────────────────────────────────────────────────
 
 export async function getCashflow(months: number, organizationId: string) {
-  const now = new Date();
-  const results: Array<{ month: number; year: number; income: number; expense: number }> = [];
+  const today = businessDay();
+  const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - (months - 1), 1));
+  const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
+  const transactions = await prisma.cashTransaction.findMany({
+    where: { organizationId, date: { gte: start, lt: end } },
+    select: { type: true, amount: true, date: true },
+  });
 
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
-    const month = d.getUTCMonth() + 1;
-    const year = d.getUTCFullYear();
-    const { start, end } = getUtcMonthRange(year, month);
-
-    const transactions = await prisma.cashTransaction.findMany({
-      where: {
-        organizationId,
-        date: { gte: start, lt: end },
-      },
-      select: { type: true, amount: true },
-    });
-
-    const income = transactions.filter((t) => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0);
-    const expense = transactions.filter((t) => t.type === 'EXPENSE').reduce((s, t) => s + t.amount, 0);
-    results.push({ month, year, income, expense });
-  }
-
-  return results;
+  return getMonthsInRange(start, end).map(({ month, year }) => {
+    const inMonth = transactions.filter((t) => t.date.getUTCFullYear() === year && t.date.getUTCMonth() + 1 === month);
+    return {
+      month,
+      year,
+      income: inMonth.filter((t) => t.type === 'INCOME').reduce((s, t) => s + t.amount, 0),
+      expense: inMonth.filter((t) => t.type === 'EXPENSE').reduce((s, t) => s + t.amount, 0),
+    };
+  });
 }
 
 // ─── Overdue installments ─────────────────────────────────────────────────────
 
 export async function getOverdueInstallments(organizationId: string) {
   const now = new Date();
+  const today = businessDay(now);
 
   const installments = await prisma.installment.findMany({
     where: {
-      dueDate: { lt: now },
+      dueDate: { lt: today },
       sale: { quote: { organizationId } },
     },
     include: {
@@ -884,7 +872,7 @@ export async function getOverdueInstallments(organizationId: string) {
     clientName: inst.sale.quote.client.name,
     amount: getRemainingAmount(inst.amount, inst.paidAmount),
     dueDate: inst.dueDate.toISOString().slice(0, 10),
-    daysOverdue: Math.floor((now.getTime() - inst.dueDate.getTime()) / (1000 * 60 * 60 * 24)),
+    daysOverdue: Math.round((today.getTime() - inst.dueDate.getTime()) / (1000 * 60 * 60 * 24)),
     }));
 }
 
@@ -892,7 +880,7 @@ export async function getOverdueInstallments(organizationId: string) {
 
 export async function getUpcomingInstallments(organizationId: string) {
   const now = new Date();
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const today = businessDay(now);
   const in15Days = addUtcDays(today, 15);
 
   const installments = await prisma.installment.findMany({
@@ -913,7 +901,7 @@ export async function getUpcomingInstallments(organizationId: string) {
     clientName: inst.sale.quote.client.name,
     amount: getRemainingAmount(inst.amount, inst.paidAmount),
     dueDate: inst.dueDate.toISOString().slice(0, 10),
-    daysUntilDue: Math.ceil((inst.dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)),
+    daysUntilDue: Math.round((inst.dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)),
     }));
 }
 
@@ -940,7 +928,7 @@ export async function payExpenseLog(id: string, organizationId: string, actorUse
         organizationId,
         type: 'EXPENSE',
         amount: log.expense.amount,
-        date: now,
+        date: businessDay(now),
         origin: 'FIXED_EXPENSE',
         description: log.expense.name,
         category: log.expense.category ?? null,

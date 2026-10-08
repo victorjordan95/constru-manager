@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../lib/prisma'
 import { lockQuoteForUpdate } from '../../lib/quote-lock'
+import { businessDay } from '../../lib/business-date'
 
 const PUBLIC_TOKEN_MAX_LENGTH = 200
 const PUBLIC_DECISION_STATUSES = ['SENT', 'VIEWED'] as const
@@ -301,8 +302,9 @@ export function createPublicToken(): string {
   return crypto.randomBytes(32).toString('base64url')
 }
 
+// validUntil is a calendar day: the quote stays valid through that whole day.
 export function isQuoteExpired(validUntil: Date | null, now = new Date()): boolean {
-  return validUntil !== null && validUntil.getTime() <= now.getTime()
+  return validUntil !== null && validUntil < businessDay(now)
 }
 
 export function normalizeRejectionReason(
@@ -503,7 +505,7 @@ async function recordPublicDecision(
         id: link.quote.id,
         isActive: true,
         status: { in: ['SENT', 'VIEWED'] },
-        OR: [{ validUntil: null }, { validUntil: { gt: now } }],
+        OR: [{ validUntil: null }, { validUntil: { gte: businessDay(now) } }],
       },
       data: { status: decision === 'ACCEPTED' ? 'CLIENT_ACCEPTED' : 'REJECTED' },
     })
