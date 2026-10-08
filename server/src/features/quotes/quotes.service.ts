@@ -474,11 +474,13 @@ export async function updateStatus(id: string, organizationId: string, data: Upd
 }
 
 export async function updateClauses(id: string, organizationId: string, data: UpdateClausesInput) {
-  const existing = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true } })
-  if (!existing) return { error: 'NOT_FOUND' as const }
-  if (isQuoteLocked(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
-
   const result = await prisma.$transaction(async (tx) => {
+    // Checked under the quote lock so a concurrent acceptance cannot slip in between.
+    if (!(await lockQuoteForUpdate(tx, id))) return { error: 'NOT_FOUND' as const }
+    const existing = await tx.quote.findFirst({ where: { id, organizationId, isActive: true } })
+    if (!existing) return { error: 'NOT_FOUND' as const }
+    if (isQuoteLocked(existing.status)) return { error: 'QUOTE_IMMUTABLE' as const }
+
     const clauseIds = [...new Set(data.clauseIds)]
     let clauses: Array<{ id: string; order: number }> = []
 
