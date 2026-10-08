@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react'
 import type { WorkDetail } from './types'
 import { WorkIcon } from './WorkIcon'
+import { todayInputValue } from '@/lib/format'
 
-const today = () => new Date().toISOString().slice(0, 10)
 
 const COST_CATEGORIES = ['Material', 'Mão de obra', 'Serviço', 'Equipamento', 'Transporte', 'Outros']
 
@@ -69,7 +69,7 @@ export function WorkCostDialog({ mode, work, isPending, error, onSubmit, onRecei
               <label>Quantidade<input name="quantity" inputMode="decimal" placeholder="10,5" /></label>
               <label>Unidade<input name="unit" maxLength={40} placeholder="m², un., hora…" /></label>
               <label>Valor unitário (R$)<input name="unitAmount" inputMode="decimal" placeholder="14,29" /></label>
-              <label>Data do gasto<input type="date" name="incurredAt" defaultValue={today()} /></label>
+              <label>Data do gasto<input type="date" name="incurredAt" defaultValue={todayInputValue()} /></label>
               <label>Vencimento<input type="date" name="dueDate" /></label>
               <label>Comprovante existente<select name="receiptFileId"><option value="">Sem comprovante existente</option>{work.files.map(file => <option key={file.id} value={file.id}>{file.originalName}</option>)}</select></label>
               <label>Novo comprovante<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={event => onReceiptChange(event.target.files?.[0] ?? null)} /></label>

@@ -9,7 +9,7 @@ import { useClients } from '@/features/clients/hooks'
 import { useProducts } from '@/features/products/hooks'
 import { useKits } from '@/features/kits/hooks'
 import { useClauses } from '@/features/clauses/hooks'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, todayInputValue } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
 import { SectionCard } from './SectionCard'
 import type { SectionPayload, QuoteItemPayload } from './types'
@@ -232,7 +232,7 @@ export function QuoteFormPage() {
             <input
               type="date"
               {...register('validUntil')}
-              min={new Date().toISOString().slice(0, 10)}
+              min={todayInputValue()}
               style={{ ...inputStyle, width: 160 }}
             />
           </label>

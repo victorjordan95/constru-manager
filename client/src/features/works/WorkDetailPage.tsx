@@ -5,7 +5,7 @@ import { Breadcrumb } from '@/components/Breadcrumb'
 import { PageLoading } from '@/components/PageLoading'
 import { useConfirm } from '@/components/useConfirm'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, todayInputValue } from '@/lib/format'
 import { useAuthStore } from '@/stores/authStore'
 import { useToast } from '@/stores/toastStore'
 import {
@@ -150,7 +150,7 @@ export function WorkDetailPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState('')
   const [diaryBody, setDiaryBody] = useState('')
-  const [diaryDate, setDiaryDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [diaryDate, setDiaryDate] = useState(() => todayInputValue())
   const [diaryPhotos, setDiaryPhotos] = useState<File[]>([])
   const [diaryError, setDiaryError] = useState('')
   const [pdfGenerating, setPdfGenerating] = useState(false)
@@ -328,7 +328,7 @@ export function WorkDetailPage() {
       await createDiaryMutation.mutateAsync({ id: work.id, body: diaryBody.trim(), happenedAt, photos: diaryPhotos })
       setDiaryBody('')
       setDiaryPhotos([])
-      setDiaryDate(new Date().toISOString().slice(0, 10))
+      setDiaryDate(todayInputValue())
       if (diaryInputRef.current) diaryInputRef.current.value = ''
       toast.success('Registro adicionado ao diário.')
     } catch (error) {
