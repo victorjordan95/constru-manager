@@ -87,6 +87,25 @@ function getExpenseLogReferenceDate(log: {
   return log.expense.dueDate;
 }
 
+// Creates missing PENDING logs for every month an active expense applies to.
+// Read paths call this, so it must stay free of other side effects.
+async function ensureExpenseLogs(organizationId: string, months: FinanceMonth[]): Promise<void> {
+  if (months.length === 0) return;
+  const expenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
+  const data = expenses.flatMap((expense) => months
+    .filter((m) => {
+      if (expense.endsAt && expense.endsAt < m.start) return false;
+      if (expense.isRecurring) {
+        const startMonth = Date.UTC(expense.startsAt.getUTCFullYear(), expense.startsAt.getUTCMonth(), 1);
+        return m.start.getTime() >= startMonth;
+      }
+      const d = expense.dueDate;
+      return d !== null && d.getUTCFullYear() === m.year && d.getUTCMonth() + 1 === m.month;
+    })
+    .map((m) => ({ expenseId: expense.id, month: m.month, year: m.year, status: 'PENDING' as const })));
+  if (data.length > 0) await prisma.expenseLog.createMany({ data, skipDuplicates: true });
+}
+
 function addUtcDays(date: Date, days: number): Date {
   const result = new Date(date);
   result.setUTCDate(result.getUTCDate() + days);
@@ -245,22 +264,7 @@ export async function getFinanceSummary(
   const periodEnd = filters.to ? addUtcDays(filters.to, 1) : monthEnd;
   const expenseMonths = getMonthsInRange(periodStart, periodEnd);
 
-  const activeExpenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
-  for (const expense of activeExpenses) {
-    for (const expenseMonth of expenseMonths) {
-      if (expense.endsAt && expense.endsAt < expenseMonth.start) continue;
-      if (!expense.isRecurring) {
-        if (!expense.dueDate) continue;
-        const d = expense.dueDate;
-        if (d.getUTCFullYear() !== expenseMonth.year || d.getUTCMonth() + 1 !== expenseMonth.month) continue;
-      }
-      await prisma.expenseLog.upsert({
-        where: { expenseId_month_year: { expenseId: expense.id, month: expenseMonth.month, year: expenseMonth.year } },
-        create: { expenseId: expense.id, month: expenseMonth.month, year: expenseMonth.year, status: 'PENDING' },
-        update: {},
-      });
-    }
-  }
+  await ensureExpenseLogs(organizationId, expenseMonths);
 
   const openingBalance = await getOpeningBalance(organizationId);
   const allTransactions = await prisma.cashTransaction.findMany({
@@ -402,7 +406,7 @@ export async function getFinanceSummary(
       dueDay: l.expense.dueDay ?? null,
       dueDate: l.expense.dueDate ? l.expense.dueDate.toISOString().slice(0, 10) : null,
       isRecurring: l.expense.isRecurring,
-      amount: l.expense.amount,
+      amount: l.amount ?? l.expense.amount,
       status: l.status,
     })),
   };
@@ -927,7 +931,7 @@ export async function payExpenseLog(id: string, organizationId: string, actorUse
   const succeeded = await prisma.$transaction(async (tx) => {
     const updated = await tx.expenseLog.updateMany({
       where: { id, expense: { organizationId }, status: 'PENDING' },
-      data: { status: 'PAID', paidAt: now },
+      data: { status: 'PAID', paidAt: now, amount: log.expense.amount },
     });
     if (updated.count !== 1) return false;
 
@@ -1129,23 +1133,7 @@ export async function deleteManualCashTransaction(
 export async function getDRE(month: number, year: number, organizationId: string): Promise<DREResponse> {
   const { start: monthStart, end: monthEnd } = getUtcMonthRange(year, month);
 
-  const activeExpenses = await prisma.expense.findMany({ where: { isActive: true, organizationId } });
-  for (const expense of activeExpenses) {
-    if (expense.endsAt && expense.endsAt < monthStart) {
-      await prisma.expense.update({ where: { id: expense.id, organizationId }, data: { isActive: false } });
-      continue;
-    }
-    if (!expense.isRecurring) {
-      if (!expense.dueDate) continue;
-      const d = expense.dueDate;
-      if (d.getUTCFullYear() !== year || d.getUTCMonth() + 1 !== month) continue;
-    }
-    await prisma.expenseLog.upsert({
-      where: { expenseId_month_year: { expenseId: expense.id, month, year } },
-      create: { expenseId: expense.id, month, year, status: 'PENDING' },
-      update: {},
-    });
-  }
+  await ensureExpenseLogs(organizationId, [{ month, year, start: monthStart }]);
 
   const [installments, expenseLogs, incomeTransactions, expenseTransactions] = await Promise.all([
     prisma.installment.findMany({

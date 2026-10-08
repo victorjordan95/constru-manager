@@ -146,7 +146,7 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
       .post(`/finance/installments/${installmentId}/payments`)
       .set(auth(adminToken))
       .set('Idempotency-Key', `${UNIQUE}-partial-2`)
-      .send({ amount: 7000, paidAt: '2026-09-03T14:00:00.000Z', method: 'TRANSFER' })
+      .send({ amount: 7000, paidAt: new Date().toISOString(), method: 'TRANSFER' })
 
     expect(completeResponse.status).toBe(201)
     expect(completeResponse.body.installment).toEqual(expect.objectContaining({ paidAmount: 12000, remainingAmount: 0, status: 'PAID' }))
@@ -314,5 +314,79 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
       await prisma.expenseLog.deleteMany({ where: { expenseId: expense.id } })
       await prisma.expense.delete({ where: { id: expense.id } })
     }
+  })
+
+  describe('expense history', () => {
+    const now = new Date()
+    const month = now.getUTCMonth() + 1
+    const year = now.getUTCFullYear()
+    const monthParam = (offset: number) => {
+      const d = new Date(Date.UTC(year, month - 1 + offset, 1))
+      return { month: d.getUTCMonth() + 1, year: d.getUTCFullYear(), iso: d.toISOString().slice(0, 10) }
+    }
+
+    async function cleanup(expenseId: string) {
+      await prisma.cashTransaction.deleteMany({ where: { expenseLog: { expenseId } } })
+      await prisma.expenseLog.deleteMany({ where: { expenseId } })
+      await prisma.expense.delete({ where: { id: expenseId } })
+    }
+
+    it('does not deactivate an ended expense when a later DRE month is viewed', async () => {
+      const next = monthParam(1)
+      const expense = await prisma.expense.create({
+        data: { name: `${UNIQUE} Ending expense`, amount: 500, dueDay: 5, endsAt: now, organizationId },
+      })
+      try {
+        const response = await request(app).get(`/finance/dre?month=${next.month}&year=${next.year}`).set(auth(financeToken))
+        expect(response.status).toBe(200)
+        expect((await prisma.expense.findUniqueOrThrow({ where: { id: expense.id } })).isActive).toBe(true)
+        expect(await prisma.expenseLog.count({ where: { expenseId: expense.id } })).toBe(0)
+
+        const current = await request(app).get(`/finance/summary?month=${month}&year=${year}`).set(auth(financeToken))
+        expect(current.body.expenseLogs.filter((log: { expenseName: string }) => log.expenseName === `${UNIQUE} Ending expense`)).toHaveLength(1)
+      } finally {
+        await cleanup(expense.id)
+      }
+    })
+
+    it('does not project a recurring expense into months before it starts', async () => {
+      const previous = monthParam(-2)
+      const expense = await prisma.expense.create({
+        data: { name: `${UNIQUE} New expense`, amount: 700, dueDay: 10, organizationId },
+      })
+      try {
+        const lastDay = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
+        const response = await request(app)
+          .get(`/finance/summary?month=${month}&year=${year}&from=${previous.iso}&to=${lastDay}`)
+          .set(auth(financeToken))
+        expect(response.status).toBe(200)
+        expect(response.body.expenseLogs.filter((log: { expenseName: string }) => log.expenseName === `${UNIQUE} New expense`)).toHaveLength(1)
+
+        const dre = await request(app).get(`/finance/dre?month=${previous.month}&year=${previous.year}`).set(auth(financeToken))
+        expect(dre.status).toBe(200)
+        expect(await prisma.expenseLog.findMany({ where: { expenseId: expense.id }, select: { month: true, year: true } })).toEqual([{ month, year }])
+      } finally {
+        await cleanup(expense.id)
+      }
+    })
+
+    it('keeps the paid amount of a log after the expense amount changes', async () => {
+      const expense = await prisma.expense.create({
+        data: { name: `${UNIQUE} Repriced expense`, amount: 1000, dueDay: 1, organizationId },
+      })
+      try {
+        await request(app).get(`/finance/summary?month=${month}&year=${year}`).set(auth(financeToken))
+        const log = await prisma.expenseLog.findFirstOrThrow({ where: { expenseId: expense.id } })
+        const paid = await request(app).patch(`/finance/expense-logs/${log.id}/pay`).set(auth(financeToken))
+        expect(paid.status).toBe(200)
+
+        await prisma.expense.update({ where: { id: expense.id }, data: { amount: 1500 } })
+        const response = await request(app).get(`/finance/summary?month=${month}&year=${year}`).set(auth(financeToken))
+        const row = response.body.expenseLogs.find((item: { expenseName: string }) => item.expenseName === `${UNIQUE} Repriced expense`)
+        expect(row).toMatchObject({ status: 'PAID', amount: 1000 })
+      } finally {
+        await cleanup(expense.id)
+      }
+    })
   })
 })
