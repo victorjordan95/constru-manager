@@ -31,6 +31,7 @@ for (const action of ['pay', 'cancel'] as const) commercialRouter.post(`/:id/cos
 commercialRouter.get('/:id/closing-check', authorize('ADMIN', 'SALES', 'FINANCE'), handle(req => service.getClosingCheck(param(req, 'id'), identity(req).org)))
 commercialRouter.get('/:id/financial-closures', authorize('ADMIN', 'SALES', 'FINANCE'), handle(req => service.listFinancialClosures(param(req, 'id'), identity(req).org)))
 commercialRouter.post('/:id/financial-closures', authorize('ADMIN', 'FINANCE'), handle(req => service.createFinancialClosure(param(req, 'id'), identity(req).org, identity(req).actor, parse(service.financialClosureInput, req)), 201))
+commercialRouter.post('/:id/financial-closures/reopen', authorize('ADMIN', 'FINANCE'), handle(req => service.reopenFinancialClosure(param(req, 'id'), identity(req).org, identity(req).actor)))
 commercialRouter.post('/:id/link-sale', authorize('ADMIN', 'SALES'), handle(req => service.linkWorkSale(param(req, 'id'), identity(req).org, identity(req).actor, parse(service.linkSaleInput, req))))
 commercialRouter.get('/:id/change-orders', authorize('ADMIN', 'SALES', 'FINANCE'), handle(req => service.listChangeOrders(param(req, 'id'), identity(req).org)))
 commercialRouter.post('/:id/change-orders', authorize('ADMIN', 'SALES'), handle(req => service.addChangeOrder(param(req, 'id'), identity(req).org, identity(req).actor, parse(service.changeInput, req)), 201))

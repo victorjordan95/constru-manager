@@ -604,6 +604,8 @@ model WorkFinancialClosure {
   createdByUserId String?
   createdByUser   User?    @relation("WorkFinancialClosureCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
   createdAt       DateTime @default(now())
+  // A closure without reopenedAt locks the work's financial records.
+  reopenedAt      DateTime?
 
   @@unique([workId, requestKey])
   @@index([workId, createdAt])

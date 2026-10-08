@@ -50,6 +50,13 @@ test('cost forecast groups budgets and commitments without double counting; paym
   expect(await prisma.cashTransaction.count({ where: { organizationId: org, origin: 'WORK_COST' } })).toBe(1)
   const summary = await request(app).get(`/works/${work}/costs`).set(auth(finance))
   expect(summary.body.summary).toMatchObject({ revenue: 100000, budget: 30000, paid: 10000, committed: 0, forecast: 30000, margin: 70000 })
+  // A paid cost cannot be cancelled silently: the cash book keeps the outflow until it is reversed.
+  const blocked = await request(app).post(`/works/${work}/costs/${cost.body.id}/cancel`).set(auth(finance)).send({})
+  expect(blocked.status).toBe(409)
+  expect(blocked.body.code).toBe('COST_HAS_PAYMENTS')
+  expect(await prisma.cashTransaction.count({ where: { organizationId: org, origin: 'WORK_COST' } })).toBe(1)
+  const paymentId = summary.body.costs.find((row: { id: string }) => row.id === cost.body.id).payments[0].id
+  await request(app).delete(`/works/${work}/costs/${cost.body.id}/payments/${paymentId}`).set(auth(finance)).expect(200)
   await request(app).post(`/works/${work}/costs/${cost.body.id}/cancel`).set(auth(finance)).send({}).expect(200)
   expect(await prisma.cashTransaction.count({ where: { organizationId: org, origin: 'WORK_COST' } })).toBe(0)
 })
@@ -139,9 +146,26 @@ test('versions the cost budget and only creates an immutable closing snapshot af
   const closure = await request(app).post(`/works/${closingWork.id}/financial-closures`).set(auth(finance)).send({ requestKey: 'closure-1' })
   expect(closure.status).toBe(201)
   expect(closure.body.snapshot).toMatchObject({ baselineBudget: 20000, currentBudget: 25000, summary: { paid: 15000, committed: 0 } })
-  await request(app).post(`/works/${closingWork.id}/budget`).set(auth(admin)).send({ lines: [{ description: 'Após fechamento', amount: 1000 }], requestKey: 'after-closing' }).expect(201)
+  const afterClosing = { lines: [{ description: 'Após fechamento', amount: 1000 }], requestKey: 'after-closing' }
+  const locked = await request(app).post(`/works/${closingWork.id}/budget`).set(auth(admin)).send(afterClosing)
+  expect(locked.status).toBe(409)
+  expect(locked.body.code).toBe('WORK_FINANCIALLY_CLOSED')
+  await request(app).post(`/works/${closingWork.id}/costs/${cost.body.id}/cancel`).set(auth(finance)).send({}).expect(409)
+  await request(app).post(`/works/${closingWork.id}/financial-closures`).set(auth(finance)).send({ requestKey: 'closure-2' }).expect(409)
+  await request(app).post(`/works/${closingWork.id}/financial-closures/reopen`).set(auth(sales)).expect(403)
+
+  const reopened = await request(app).post(`/works/${closingWork.id}/financial-closures/reopen`).set(auth(finance))
+  expect(reopened.status).toBe(200)
+  expect(reopened.body.reopenedAt).toEqual(expect.any(String))
+  await request(app).post(`/works/${closingWork.id}/financial-closures/reopen`).set(auth(finance)).expect(409)
+  expect(await prisma.auditEvent.count({ where: { entityId: closingWork.id, action: 'WORK_FINANCIAL_CLOSURE_REOPENED' } })).toBe(1)
+  await request(app).post(`/works/${closingWork.id}/budget`).set(auth(admin)).send(afterClosing).expect(201)
+
   const closures = await request(app).get(`/works/${closingWork.id}/financial-closures`).set(auth(finance)).expect(200)
   expect(closures.body[0].snapshot.currentBudget).toBe(25000)
+  const second = await request(app).post(`/works/${closingWork.id}/financial-closures`).set(auth(finance)).send({ requestKey: 'closure-2' })
+  expect(second.status).toBe(201)
+  expect(second.body.snapshot.currentBudget).toBe(26000)
 })
 
 test('links an independent work to an accepted sale without creating a duplicate work', async () => {
