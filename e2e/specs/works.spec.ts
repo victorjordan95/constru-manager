@@ -1,9 +1,8 @@
 import { test, expect } from '../fixtures/index';
 
+// Yesterday in Brasília, the server's business timezone (CI runners are UTC).
 function yesterdayIso(): string {
-  const date = new Date();
-  date.setDate(date.getDate() - 1);
-  return date.toISOString().slice(0, 10);
+  return new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 }
 
 test.describe('Obras', () => {
