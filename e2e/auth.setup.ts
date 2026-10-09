@@ -7,7 +7,18 @@ const authDir = path.join(__dirname, '.auth');
 // not fail before the application flow has a chance to start.
 setup.setTimeout(60_000);
 
-const USERS = [
+const remoteAdmin = process.env.E2E_ADMIN_EMAIL && process.env.E2E_ADMIN_PASSWORD;
+
+// A deployed environment only has one test account: it signs in once and its
+// session backs every role fixture (role-restriction specs are excluded there).
+const USERS = remoteAdmin ? [
+  {
+    email: process.env.E2E_ADMIN_EMAIL!,
+    password: process.env.E2E_ADMIN_PASSWORD!,
+    file: path.join(authDir, 'admin.json'),
+    aliases: [path.join(authDir, 'sales.json'), path.join(authDir, 'finance.json')],
+  },
+] : [
   {
     email: 'admin@constru.dev',
     password: 'admin123',
@@ -39,5 +50,6 @@ for (const user of USERS) {
     await expect(page).toHaveURL('/home');
 
     await page.context().storageState({ path: user.file });
+    for (const alias of 'aliases' in user ? user.aliases : []) await page.context().storageState({ path: alias });
   });
 }

@@ -1,6 +1,6 @@
 import { apiFetch, test, expect } from '../fixtures/index';
 
-const SERVER_URL = 'http://localhost:3001';
+const SERVER_URL = process.env.E2E_API_URL ?? 'http://localhost:3001';
 
 // Today's date in YYYY-MM-DD for the installment date input
 function todayISO(): string {

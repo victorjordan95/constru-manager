@@ -1,7 +1,8 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import path from 'path';
 
-const SERVER_URL = 'http://localhost:3001';
+// E2E_* overrides point the suite at a deployed environment (playwright.prod.config.ts).
+const SERVER_URL = process.env.E2E_API_URL ?? 'http://localhost:3001';
 const authDir = path.join(__dirname, '..', '.auth');
 
 // ─── API helper ──────────────────────────────────────────────────────────────
@@ -13,7 +14,10 @@ async function getAdminToken(): Promise<string> {
   const res = await fetch(`${SERVER_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@constru.dev', password: 'admin123' }),
+    body: JSON.stringify({
+      email: process.env.E2E_ADMIN_EMAIL ?? 'admin@constru.dev',
+      password: process.env.E2E_ADMIN_PASSWORD ?? 'admin123',
+    }),
   });
   const data = (await res.json()) as { accessToken: string };
   _adminToken = data.accessToken;

@@ -7,7 +7,7 @@ test.describe('Clientes', () => {
     const editedName = `E2E Cliente Editado ${suffix}`;
     // ── CREATE ──────────────────────────────────────────────────────────────
     await page.goto('/clients');
-    await page.getByRole('button', { name: '+ Novo Cliente' }).click();
+    await page.getByRole('button', { name: '+ Novo Cliente' }).first().click();
     await expect(page).toHaveURL('/clients/new');
 
     await page.getByLabel('Nome *').fill(createdName);
