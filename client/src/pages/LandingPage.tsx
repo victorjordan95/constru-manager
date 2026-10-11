@@ -302,7 +302,11 @@ export function LandingPage() {
             </div>
           </div>
           <a href="#obra" className="lp-hero__cue" aria-hidden="true" tabIndex={-1}>
-            <span className="lp-hero__cue-brick" />
+            <span className="lp-hero__cue-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
             Role para levantar a obra
           </a>
         </section>

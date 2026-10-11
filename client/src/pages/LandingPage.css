@@ -316,12 +316,24 @@
   text-decoration: none;
 }
 
-.lp-hero__cue-brick {
-  width: 28px;
-  height: 12px;
-  background: var(--lp-cream);
-  border-radius: 1px;
-  animation: lp-drop 1.8s var(--lp-ease) 1.2s infinite;
+.lp-hero__cue-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid oklch(0.97 0.012 60 / 0.55);
+  border-radius: 50%;
+  color: var(--lp-cream);
+}
+
+.lp-hero__cue-icon svg {
+  width: 18px;
+  height: 18px;
+  animation: lp-nudge 1.8s var(--lp-ease) 1.2s infinite;
+}
+
+.lp-hero__cue:hover .lp-hero__cue-icon {
+  border-color: var(--lp-cream);
 }
 
 /* ── Build: the obra rises with the scroll ─────────────────────────────────── */
@@ -1090,10 +1102,9 @@
   from { transform: scaleX(0); }
 }
 
-@keyframes lp-drop {
-  0% { transform: translateY(-18px); opacity: 0; }
-  35%, 80% { transform: none; opacity: 1; }
-  100% { transform: none; opacity: 0; }
+@keyframes lp-nudge {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateY(4px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1112,7 +1123,7 @@
 
   .lp-build__stage {
     z-index: 2;
-    height: 50svh;
+    height: 46svh;
     margin: 0 calc(-1 * var(--lp-gutter));
     padding: 12px var(--lp-gutter) 8px;
     background-color: var(--lp-concrete);
@@ -1185,8 +1196,15 @@
     line-height: 1.2;
   }
 
+  /* ponytail: phones get a short stage so the chapter text keeps most of the screen */
+  .lp-build__stage {
+    height: 34svh;
+    gap: 8px;
+    padding-top: 8px;
+  }
+
   .lp-build__legend {
-    font-size: 0.75rem;
+    display: none;
   }
 
   .lp-nav {
