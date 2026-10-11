@@ -259,8 +259,8 @@ export function FinanceDashboardPage() {
                       onClick={() => openReceivablePayment(inst.id)}
                       style={{
                         ...btnStyle,
-                        background: 'var(--color-danger)',
-                        color: '#fff',
+                        background: 'var(--color-primary)',
+                        color: 'var(--color-surface)',
                       }}
                     >
                       Registrar recebimento
@@ -311,7 +311,7 @@ export function FinanceDashboardPage() {
             <button
               onClick={() => void handleSaveBalance()}
               disabled={updateBalanceMutation.isPending}
-              style={{ ...btnStyle, background: 'var(--color-primary)', color: '#fff' }}
+              style={{ ...btnStyle, background: 'var(--color-primary)', color: 'var(--color-surface)' }}
             >
               {updateBalanceMutation.isPending ? 'Salvando...' : 'Salvar'}
             </button>
@@ -445,7 +445,7 @@ export function FinanceDashboardPage() {
                     <td data-label="Situação" data-mobile-summary style={{ padding: '9px 12px' }}><span style={{ color: STATUS_COLOR[row.status], fontWeight: 700 }}>{STATUS_LABEL[row.status]}</span></td>
                     <td data-label="Total" style={{ padding: '9px 12px' }}>{formatCurrency(row.amount)}</td>
                     <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '9px 12px' }}>
-                      {row.status !== 'PAID' && <button type="button" onClick={() => setSelectedReceivable(row)} style={{ ...btnStyle, background: 'var(--color-primary)', color: '#fff' }}>Registrar recebimento</button>}
+                      {row.status !== 'PAID' && <button type="button" onClick={() => setSelectedReceivable(row)} style={{ ...btnStyle, background: 'var(--color-primary)', color: 'var(--color-surface)' }}>Registrar recebimento</button>}
                       {row.remainingAmount > 0 && <button type="button" disabled={!pixConfigured || pixLoadingId === row.id} title={pixConfigured ? undefined : 'Cadastre a chave Pix em Configurações'} onClick={() => void openReceivablePix(row)} style={{ ...btnStyle, marginLeft: 6, background: 'var(--color-neutral-100)', color: 'var(--color-primary)', border: '1px solid var(--color-primary)', opacity: pixConfigured ? 1 : 0.5, cursor: pixConfigured ? 'pointer' : 'not-allowed' }}>{pixLoadingId === row.id ? 'Gerando…' : 'Pix'}</button>}
                     </td>
                   </tr>
@@ -490,7 +490,7 @@ export function FinanceDashboardPage() {
                       style={{
                         ...btnStyle,
                         background: 'var(--color-primary)',
-                        color: '#fff',
+                        color: 'var(--color-surface)',
                       }}
                     >
                       Registrar recebimento
@@ -545,8 +545,8 @@ export function FinanceDashboardPage() {
                       disabled={payingExpenseLogId === log.id}
                       style={{
                         ...btnStyle,
-                        background: 'var(--color-danger, #dc2626)',
-                        color: '#fff',
+                        background: 'var(--color-primary)',
+                        color: 'var(--color-surface)',
                         opacity: payingExpenseLogId === log.id ? 0.6 : 1,
                       }}
                     >

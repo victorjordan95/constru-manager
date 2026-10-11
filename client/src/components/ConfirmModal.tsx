@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import './ui.css'
 
 interface ConfirmOptions {
   title: string
@@ -41,32 +42,13 @@ export function ConfirmModal({ title, message, confirmLabel = 'Confirmar', dange
       onClick={(event) => { if (event.target === event.currentTarget) onCancel() }}
     >
       <div className="confirm-dialog__body">
-        <h3 id={titleId} style={{ fontSize: '1rem', fontWeight: 700, marginBottom: 8, color: 'var(--color-neutral-900)' }}>{title}</h3>
-        <p id={messageId} style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', marginBottom: 24, lineHeight: 1.5 }}>{message}</p>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            ref={danger ? initialFocusRef : null}
-            onClick={onCancel}
-            style={{ background: 'var(--color-neutral-100)', color: 'var(--color-neutral-700)', border: '1px solid var(--color-neutral-300)', padding: '10px 18px', borderRadius: 8, cursor: 'pointer', fontSize: '0.875rem', fontWeight: 500 }}
-          >
+        <h3 id={titleId} className="confirm-dialog__title">{title}</h3>
+        <p id={messageId} className="confirm-dialog__message">{message}</p>
+        <div className="confirm-dialog__actions">
+          <button type="button" className="p-btn p-btn--secondary" ref={danger ? initialFocusRef : null} onClick={onCancel}>
             Cancelar
           </button>
-          <button
-            type="button"
-            ref={danger ? null : initialFocusRef}
-            onClick={onConfirm}
-            style={{
-              background: danger ? 'var(--color-danger)' : 'var(--color-primary)',
-              color: 'var(--color-surface)',
-              border: 'none',
-              padding: '10px 18px',
-              borderRadius: 8,
-              cursor: 'pointer',
-              fontSize: '0.875rem',
-              fontWeight: 600,
-            }}
-          >
+          <button type="button" className={`p-btn ${danger ? 'p-btn--danger' : 'p-btn--primary'}`} ref={danger ? null : initialFocusRef} onClick={onConfirm}>
             {confirmLabel}
           </button>
         </div>

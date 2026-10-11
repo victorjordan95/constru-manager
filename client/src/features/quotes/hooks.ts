@@ -22,8 +22,8 @@ import type {
 } from './types'
 
 
-export function useQuotes() {
-  return useQuery({ queryKey: ['quotes'], queryFn: listQuotes })
+export function useQuotes(options?: { enabled?: boolean }) {
+  return useQuery({ queryKey: ['quotes'], queryFn: listQuotes, enabled: options?.enabled ?? true })
 }
 
 export function useQuote(id: string, options?: { enabled?: boolean }) {

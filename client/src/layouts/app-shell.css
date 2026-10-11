@@ -1,0 +1,515 @@
+/* ── Logged-in shell: sidebar, mobile topbar, content base ──────────────────
+   Product register. Ink sidebar with the brand mark, Archivo for every UI
+   string, tijolo only for the "you are here" signal. Tokens: styles/tokens.scss. */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-family: var(--font-family);
+  color: var(--color-neutral-900);
+  background: var(--color-neutral-100);
+}
+
+.app-shell__body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.app-skip {
+  position: absolute;
+  left: 12px;
+  top: -80px;
+  z-index: 300;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-skip:focus {
+  top: 12px;
+}
+
+/* ── Sidebar ───────────────────────────────────────────────────────────────── */
+.sidebar {
+  --sb-bg: oklch(0.24 0.055 258);
+  --sb-text: oklch(0.93 0.012 250);
+  --sb-dim: oklch(0.76 0.025 255);
+  --sb-hover: oklch(1 0 0 / 0.07);
+  --sb-line: oklch(1 0 0 / 0.1);
+
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: var(--sidebar-width);
+  padding: 16px 12px 12px;
+  background: var(--sb-bg);
+  color: var(--sb-text);
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sidebar__brand:focus-visible,
+.sidebar a:focus-visible,
+.sidebar button:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+.sidebar__mark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--color-accent-soft);
+}
+
+.sidebar__logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.sidebar__logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.sidebar__org {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar__org strong {
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variation-settings: 'wdth' 80;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar__org small {
+  color: var(--sb-dim);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  color: var(--sb-dim);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.nav-link:hover {
+  background: var(--sb-hover);
+  color: var(--sb-text);
+}
+
+.nav-link[aria-current='page'] {
+  background: oklch(1 0 0 / 0.11);
+  color: oklch(0.99 0.004 60);
+  font-weight: 700;
+}
+
+.nav-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* the one tijolo signal in the app: the icon of where you are */
+.nav-link[aria-current='page'] .nav-icon {
+  color: var(--color-accent-soft);
+}
+
+.sidebar-group {
+  margin-top: 6px;
+}
+
+.sidebar-group__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--sb-dim);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-group__toggle:not(:disabled):hover {
+  filter: none;
+  background: var(--sb-hover);
+  color: var(--sb-text);
+}
+
+.sidebar-group__toggle:not(:disabled):active {
+  transform: none;
+}
+
+.sidebar-group__toggle.is-current {
+  color: var(--sb-text);
+}
+
+.sidebar-group__toggle svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar-group__toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.sidebar-group__links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-group__links[hidden] {
+  display: none;
+}
+
+.sidebar__footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sb-line);
+}
+
+.sidebar__user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.sidebar__user:hover,
+.sidebar__user[aria-current='page'] {
+  background: var(--sb-hover);
+}
+
+.sidebar__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: oklch(0.99 0.004 60);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.sidebar__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar__who strong {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.sidebar__who small {
+  overflow: hidden;
+  color: var(--sb-dim);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar__logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--sb-line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--sb-dim);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar__logout:not(:disabled):hover {
+  filter: none;
+  border-color: oklch(1 0 0 / 0.3);
+  color: var(--sb-text);
+}
+
+.sidebar__logout .nav-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar__version {
+  grid-column: 1 / -1;
+  padding: 0 6px;
+  color: oklch(0.6 0.02 255);
+  font-size: 0.6875rem;
+}
+
+@media (min-width: 768px) {
+  .app-shell__sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow: hidden;
+  }
+}
+
+/* ── Mobile topbar & drawer ────────────────────────────────────────────────── */
+.app-topbar,
+.sidebar-backdrop {
+  display: none;
+}
+
+.hamburger {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.hamburger .nav-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.hamburger:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: -2px;
+}
+
+@media (max-width: 767px) {
+  .app-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0 16px;
+    background: oklch(0.24 0.055 258);
+    color: oklch(0.96 0.01 250);
+  }
+
+  .app-topbar__mark {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: var(--color-accent-soft);
+  }
+
+  .app-topbar__org {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 800;
+    font-variation-settings: 'wdth' 80;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 200;
+    width: min(300px, 86vw);
+    height: 100vh;
+    height: 100dvh;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sidebar--open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-float);
+  }
+
+  .nav-link,
+  .sidebar-group__toggle {
+    min-height: 44px;
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 199;
+    display: block;
+    background: oklch(0.18 0.03 258 / 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebar-group__toggle svg,
+  .nav-link {
+    transition: none;
+  }
+}
+
+/* ── Content area base ─────────────────────────────────────────────────────── */
+.app-shell__main {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 32px clamp(20px, 3vw, 40px) 48px;
+  overflow: auto;
+  background: var(--color-neutral-100);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell__main:focus {
+  outline: none;
+}
+
+/* Page titles carry the brand: condensed Archivo, heavy, tight. Pages set the
+   font-size inline at 1.5rem, so the size is enforced here. */
+.app-shell__main h1 {
+  color: var(--color-neutral-900);
+  font-size: 2rem !important;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  font-variation-settings: 'wdth' 75;
+}
+
+.app-shell__main h2 {
+  color: var(--color-neutral-900);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+.app-shell__main h3 {
+  font-weight: 700;
+}
+
+.app-shell__main ::selection {
+  background: var(--color-primary-bg);
+}
+
+.app-shell__main input,
+.app-shell__main select,
+.app-shell__main textarea {
+  color: var(--color-neutral-900);
+  accent-color: var(--color-primary);
+}
+
+.app-shell__main input:hover:not(:disabled):not([type='checkbox']):not([type='radio']),
+.app-shell__main select:hover:not(:disabled),
+.app-shell__main textarea:hover:not(:disabled) {
+  border-color: var(--color-neutral-500) !important;
+}
+
+.app-shell__main input:focus-visible,
+.app-shell__main select:focus-visible,
+.app-shell__main textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  border-color: var(--color-primary) !important;
+}
+
+.app-shell__main input::placeholder,
+.app-shell__main textarea::placeholder {
+  color: var(--color-neutral-500);
+}
+
+.app-shell__main th {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.app-shell__main a {
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+  .app-shell__main h1 {
+    font-size: 1.75rem !important;
+  }
+}
+
+@media print {
+  .app-shell__main h1 {
+    font-size: 1.5rem !important;
+  }
+}

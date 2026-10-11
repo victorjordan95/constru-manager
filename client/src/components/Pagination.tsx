@@ -1,4 +1,4 @@
-import React from 'react'
+import './ui.css'
 
 interface Props {
   total: number
@@ -11,18 +11,6 @@ export function Pagination({ total, page, pageSize, onPageChange }: Props) {
   const totalPages = Math.ceil(total / pageSize)
   if (totalPages <= 1) return null
 
-  const btn = (active: boolean, disabled: boolean): React.CSSProperties => ({
-    background: active ? 'var(--color-primary)' : 'var(--color-surface)',
-    color: active ? 'var(--color-surface)' : disabled ? 'var(--color-neutral-400)' : 'var(--color-neutral-700)',
-    border: `1px solid ${active ? 'var(--color-primary)' : 'var(--color-neutral-300)'}`,
-    borderRadius: 4,
-    padding: '4px 10px',
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    fontWeight: active ? 700 : 400,
-    fontSize: '0.875rem',
-    minWidth: 34,
-  })
-
   const pages: (number | '...')[] = []
   if (totalPages <= 7) {
     for (let i = 1; i <= totalPages; i++) pages.push(i)
@@ -34,15 +22,32 @@ export function Pagination({ total, page, pageSize, onPageChange }: Props) {
     pages.push(totalPages)
   }
 
+  const first = (page - 1) * pageSize + 1
+  const last = Math.min(page * pageSize, total)
+
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', gap: 4, marginTop: 'var(--space-2)', flexWrap: 'wrap' }}>
-      <button disabled={page === 1} onClick={() => onPageChange(page - 1)} style={btn(false, page === 1)}>‹</button>
-      {pages.map((p, i) =>
-        p === '...'
-          ? <span key={`e${i}`} style={{ padding: '4px 6px', color: 'var(--color-neutral-400)', alignSelf: 'center' }}>…</span>
-          : <button key={p} onClick={() => onPageChange(p as number)} style={btn(p === page, false)}>{p}</button>
-      )}
-      <button disabled={page === totalPages} onClick={() => onPageChange(page + 1)} style={btn(false, page === totalPages)}>›</button>
-    </div>
+    <nav className="pagination" aria-label="Paginação">
+      <span className="pagination__count">{first}–{last} de {total}</span>
+      <div className="pagination__pages">
+        <button type="button" className="pagination__btn" disabled={page === 1} onClick={() => onPageChange(page - 1)} aria-label="Página anterior">‹</button>
+        {pages.map((p, i) =>
+          p === '...'
+            ? <span key={`e${i}`} className="pagination__gap" aria-hidden="true">…</span>
+            : (
+              <button
+                key={p}
+                type="button"
+                className="pagination__btn"
+                aria-current={p === page ? 'page' : undefined}
+                aria-label={`Página ${p}`}
+                onClick={() => onPageChange(p)}
+              >
+                {p}
+              </button>
+            )
+        )}
+        <button type="button" className="pagination__btn" disabled={page === totalPages} onClick={() => onPageChange(page + 1)} aria-label="Próxima página">›</button>
+      </div>
+    </nav>
   )
 }

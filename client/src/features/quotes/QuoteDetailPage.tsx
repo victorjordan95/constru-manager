@@ -558,7 +558,7 @@ export function QuoteDetailPage() {
 function statusBtnStyle(variant: 'warning' | 'expired' | 'neutral' | 'danger'): React.CSSProperties {
   const styles: Record<string, React.CSSProperties> = {
     warning: { background: 'var(--color-warning-bg)', color: 'var(--color-warning)', border: '1px solid var(--color-warning)' },
-    expired: { background: '#FFF3E0', color: '#E65100', border: '1px solid #FFCC80' },
+    expired: { background: 'var(--color-warning-bg)', color: 'var(--color-warning-text)', border: '1px solid var(--color-warning)' },
     neutral: { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-300)' },
     danger: { background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: '1px solid var(--color-danger)' },
   }

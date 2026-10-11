@@ -79,14 +79,14 @@ a {
   padding: 0;
   max-width: min(420px, calc(100vw - 32px));
   width: 100%;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--color-surface);
   color: var(--color-neutral-900);
-  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.25);
+  box-shadow: var(--shadow-float);
 }
 
 .confirm-dialog::backdrop {
-  background: rgba(15, 23, 42, 0.5);
+  background: oklch(0.18 0.03 258 / 0.5);
 }
 
 /* Padding lives here, not on the dialog: a click on the dialog's own box then
@@ -122,28 +122,6 @@ a {
   .settings-grid {
     grid-template-columns: 1fr 1fr;
   }
-}
-
-/* ── Mobile hamburger menu ─────────────────────────────────────────────────── */
-
-.app-topbar {
-  display: none;
-}
-
-.sidebar-backdrop {
-  display: none;
-}
-
-.hamburger {
-  background: none;
-  border: none;
-  color: var(--color-surface);
-  cursor: pointer;
-  padding: 4px 6px;
-  font-size: 1.25rem;
-  line-height: 1;
-  border-radius: 4px;
-  flex-shrink: 0;
 }
 
 /* ── Table row hover ───────────────────────────────────────────────────────── */
@@ -206,11 +184,6 @@ a:focus-visible {
   .page-loading__bar { animation: none; opacity: 0.55; }
 }
 
-/* ── Sidebar nav link hover ─────────────────────────────────────────────────── */
-.sidebar-nav-link:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-}
-
 /* ── Dashboard responsive 2-col grid ───────────────────────────────────────── */
 .dashboard-grid-2col {
   display: grid;
@@ -268,45 +241,6 @@ a:focus-visible {
 @media (max-width: 767px) {
   .app-shell__body {
     width: 100%;
-  }
-
-  .app-topbar {
-    display: flex;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: var(--color-primary);
-    color: var(--color-surface);
-    padding: var(--space-1) var(--space-2);
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .app-topbar > span {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 100vh;
-    z-index: 200;
-    transform: translateX(-100%);
-    transition: transform 0.25s ease;
-  }
-
-  .sidebar--open {
-    transform: translateX(0);
-  }
-
-  .sidebar-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.5);
-    z-index: 199;
   }
 
   .app-shell__main {
@@ -758,33 +692,6 @@ a:focus-visible {
   .cash-book-print-table tfoot td {
     text-align: right !important;
     white-space: nowrap;
-  }
-}
-
-/* ── Sidebar: sticks to the viewport so the footer stays reachable ─────────── */
-.app-shell__sidebar > ul {
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.sidebar-group__toggle {
-  width: 100%; display: flex; align-items: center; justify-content: space-between;
-  border: 0; border-radius: 6px; background: transparent; color: inherit;
-  font: inherit; font-size: .875rem; font-weight: 650; padding: 12px 10px;
-  cursor: pointer; text-align: left;
-}
-.sidebar-group__toggle:hover, .sidebar-group__toggle[aria-expanded="true"] { background: rgba(255,255,255,.08); }
-.sidebar-group__toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-.sidebar-group__links { list-style: none; padding: 4px 0 8px 6px; margin: 0; }
-.sidebar-group__links[hidden] { display: none; }
-
-@media (min-width: 768px) {
-  .app-shell__sidebar {
-    position: sticky;
-    top: 0;
-    align-self: flex-start;
-    height: 100vh;
-    overflow: hidden;
   }
 }
 

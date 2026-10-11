@@ -7,6 +7,7 @@ import { PageLoading } from '@/components/PageLoading'
 import { Pagination } from '@/components/Pagination'
 import { PixDialog, type PixDialogData } from '@/components/PixDialog'
 import { Tooltip } from '@/components/Tooltip'
+import '@/components/ui.css'
 import './DesignSystemPage.css'
 
 /* Internal, unlisted reference. Every swatch, value and contrast ratio below is read
@@ -215,10 +216,17 @@ const PRODUCT_COLORS: Array<{ group: string; items: Swatch[] }> = [
     ],
   },
   {
+    group: 'Acento (tijolo)',
+    items: [
+      { name: '--color-accent', label: 'Tijolo', use: 'Avatar e marca. Nunca como cor de botão no app.' },
+      { name: '--color-accent-soft', label: 'Tijolo claro', use: 'Ícone do item ativo no menu e foco sobre a barra lateral.' },
+    ],
+  },
+  {
     group: 'Status',
     items: [
       { name: '--color-success', label: 'Sucesso', use: 'Com --color-success-bg atrás.' },
-      { name: '--color-warning', label: 'Atenção', use: 'Com --color-warning-bg atrás.' },
+      { name: '--color-warning-text', label: 'Atenção', use: 'Texto sobre --color-warning-bg. --color-warning fica para ícone e barra.' },
       { name: '--color-danger', label: 'Perigo', use: 'Erro, exclusão, vencido. Com --color-danger-bg.' },
     ],
   },
@@ -250,7 +258,9 @@ const PRODUCT_PAIRS: Array<[string, string, string]> = [
   ['--color-primary', '--color-surface', 'Link do app'],
   ['--color-surface', '--color-primary', 'Botão primário'],
   ['--color-success', '--color-success-bg', 'Badge de sucesso'],
-  ['--color-warning', '--color-warning-bg', 'Badge de atenção'],
+  ['--color-warning-text', '--color-warning-bg', 'Badge de atenção'],
+  ['--color-danger-text', '--color-danger-bg', 'Badge de erro (texto pequeno)'],
+  ['--color-neutral-600', '--color-neutral-100', 'Texto auxiliar sobre o fundo do app'],
   ['--color-danger', '--color-danger-bg', 'Badge de erro'],
 ]
 
@@ -266,8 +276,8 @@ const BRAND_TYPE: Array<{ role: string; spec: string; style: CSSProperties; samp
 ]
 
 const PRODUCT_TYPE: Array<{ role: string; size: string; weight: number; sample: string }> = [
-  { role: 'Título de página', size: '1.5rem', weight: 600, sample: 'Orçamentos' },
-  { role: 'Título de seção', size: '1.25rem', weight: 600, sample: 'Custos da obra' },
+  { role: 'Título de página (wdth 75)', size: '2rem', weight: 800, sample: 'Orçamentos' },
+  { role: 'Título de seção', size: '1.25rem', weight: 700, sample: 'Custos da obra' },
   { role: 'Corpo e campos', size: '1rem', weight: 400, sample: 'Casa Jardim Satélite, Rua Ipanema, 293' },
   { role: 'Tabela e secundário', size: '0.875rem', weight: 400, sample: 'Kit alvenaria bloco 14 · 120 m² · R$ 18.960,00' },
   { role: 'Legenda e meta', size: '0.75rem', weight: 500, sample: 'Atualizado em 11/10/2026 às 14:32' },
@@ -283,13 +293,17 @@ const PIX_SAMPLE: PixDialogData = {
   companyName: 'Construtora Exemplo',
 }
 
+const TOASTS = [
+  ['success', 'm5 12.5 4.5 4.5L19 7.5', 'Orçamento salvo.'],
+  ['error', 'M12 7v6m0 4h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'Não foi possível salvar. Tente de novo.'],
+  ['info', 'M12 11v6m0-10h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'Link copiado.'],
+] as const
+
 const DEBT: Array<[string, string, string]> = [
-  ['Fonte do app não carrega', 'tokens.scss declara Inter, mas nenhum arquivo carrega a fonte. O app renderiza em system-ui (Segoe UI no Windows, SF no Mac).', 'Decidir: carregar Inter ou assumir system-ui no token.'],
-  ['Atenção sem contraste', '--color-warning sobre --color-warning-bg fica em 3,5:1: só passa para texto grande (veja a tabela de contraste).', 'Escurecer --color-warning até 4,5:1 (meta 7:1) antes de usar em texto pequeno.'],
-  ['Toasts fora da paleta', 'Toaster.tsx usa #16a34a, #dc2626 e #2563eb fixos, com texto branco.', 'Trocar por --color-success, --color-danger e --color-primary.'],
-  ['Tooltip com cor fixa', 'Tooltip.tsx usa rgba(30,30,30,.9) e #fff, e só abre com mouse (sem foco de teclado).', 'Usar --color-neutral-900 e abrir também em focus.'],
-  ['Estilos inline no app', 'Botões e campos do app são estilos inline repetidos por tela (borderRadius 4 em 116 lugares).', 'Extrair .p-btn e .p-input para index.css ao tocar cada tela.'],
+  ['Estilos inline no app', 'Telas antigas ainda declaram botões e campos com style={{}} (cerca de 1.200 ocorrências). Já herdam cor, fonte e foco dos tokens, mas não tamanho nem raio.', 'Ao tocar uma tela, trocar por .p-btn, .p-card e .p-badge (components/ui.css).'],
   ['Escala de texto do app solta', 'Aparecem 0.78, 0.8, 0.82, 0.85, 0.9, 1.1, 1.15 e 1.4rem além da escala.', 'Arredondar para 0.75, 0.875, 1, 1.25 ou 1.5rem.'],
+  ['Painel financeiro em cartões iguais', 'FinanceDashboardPage repete cinco cartões de métrica do mesmo tamanho.', 'Seguir o Painel inicial: primeiro o que precisa de ação, depois os números.'],
+  ['Rótulos de status em caixa de título', 'STATUS_LABEL usa "Em Análise", "Aceito pelo Cliente", "Sem Retorno".', 'Passar para "Em análise", "Aceito pelo cliente", "Sem retorno" junto com os botões que repetem esses textos.'],
   ['Tokens de marca com apelidos', 'LandingPage.css (--lp-*) e o portal (--wp-*) apontam para --brand-*.', 'Telas novas usam --brand-* direto.'],
 ]
 
@@ -349,8 +363,8 @@ export function DesignSystemPage() {
                 <h3>Produto</h3>
                 <p className="ds-register__where">Tudo depois do login: painel, orçamentos, obras, financeiro.</p>
                 <ul>
-                  <li>Contido: neutros + navy só em ação e seleção.</li>
-                  <li>Fonte de sistema, escala fixa em rem.</li>
+                  <li>Contido: neutros + navy em ação e seleção; tijolo só no “você está aqui”.</li>
+                  <li>Archivo em largura normal; títulos de página condensados. Escala fixa em rem.</li>
                   <li>Densidade é virtude: tabelas cheias, rótulos curtos.</li>
                   <li>Movimento só para estado, 150 a 250 ms.</li>
                 </ul>
@@ -451,7 +465,7 @@ export function DesignSystemPage() {
               </ul>
             </Block>
 
-            <Block title="Escala do produto" note="Fonte do sistema, rem fixo, degraus de 1,2x. Estes cinco tamanhos bastam.">
+            <Block title="Escala do produto" note="Archivo, rem fixo. O título de página é o único elemento condensado do app; o resto fica em largura 100. Estes cinco tamanhos bastam.">
               <ul className="ds-type ds-type--product">
                 {PRODUCT_TYPE.map((t) => (
                   <li key={t.role}>
@@ -568,13 +582,23 @@ export function DesignSystemPage() {
               <pre className="ds-code">{'<button className="b-btn b-btn--brick">Começar o teste</button>'}</pre>
             </Block>
 
-            <Block title="Botões do produto" note="Padrão do app hoje: raio 4, 600, altura 36 a 40px. Primário navy, secundário neutro, perigo vermelho.">
-              <div className="ds-row">
-                <button type="button" className="ds-pbtn ds-pbtn--primary">Salvar orçamento</button>
-                <button type="button" className="ds-pbtn">Cancelar</button>
-                <button type="button" className="ds-pbtn ds-pbtn--danger">Excluir</button>
-                <button type="button" className="ds-pbtn ds-pbtn--primary" disabled>Salvando…</button>
+            <Block title="Botões do produto" note={<>Classes <code>.p-btn</code> em <code>components/ui.css</code>. 40px, raio 6, peso 700. Vermelho só para o que apaga ou cancela; registrar, pagar e salvar são primários.</>}>
+              <div className="ds-row ds-row--product">
+                <button type="button" className="p-btn p-btn--primary">Salvar orçamento</button>
+                <button type="button" className="p-btn p-btn--secondary">Cancelar</button>
+                <button type="button" className="p-btn p-btn--ghost">Ver todos</button>
+                <button type="button" className="p-btn p-btn--danger">Excluir</button>
+                <button type="button" className="p-btn p-btn--primary p-btn--sm">Pequeno</button>
+                <button type="button" className="p-btn p-btn--primary" disabled>Salvando…</button>
               </div>
+              <div className="ds-row ds-row--product">
+                <span className="p-badge">Rascunho</span>
+                <span className="p-badge p-badge--info">Enviado</span>
+                <span className="p-badge p-badge--ok">Aceito</span>
+                <span className="p-badge p-badge--warn">Em análise</span>
+                <span className="p-badge p-badge--danger">Rejeitado</span>
+              </div>
+              <pre className="ds-code">{'<Link to="/quotes/new" className="p-btn p-btn--primary">Novo orçamento</Link>'}</pre>
             </Block>
 
             <Block title="Campos" note="Rótulo visível sempre em cima, nunca só placeholder. Erro diz o que fazer, abaixo do campo.">
@@ -684,17 +708,20 @@ export function DesignSystemPage() {
                     iconPath="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"
                     title="Nenhuma obra ainda"
                     description="Aprove um orçamento e a obra aparece aqui com as etapas do modelo."
-                    action={<button type="button" className="ds-pbtn ds-pbtn--primary">Criar orçamento</button>}
+                    action={<button type="button" className="p-btn p-btn--primary">Criar orçamento</button>}
                   />
                 </div>
                 <div className="ds-product__cell ds-product__cell--wide">
-                  <h4>Toasts (como estão hoje)</h4>
+                  <h4>Toasts</h4>
                   <div className="ds-toasts">
-                    <span style={{ background: '#16a34a' }}>✓ Orçamento salvo</span>
-                    <span style={{ background: '#dc2626' }}>✕ Não foi possível salvar</span>
-                    <span style={{ background: '#2563eb' }}>ℹ Link copiado</span>
+                    {TOASTS.map(([type, d, msg]) => (
+                      <div key={type} className={`toast toast--${type}`}>
+                        <svg className="toast__icon" viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                        <span className="toast__msg">{msg}</span>
+                      </div>
+                    ))}
                   </div>
-                  <p className="ds-muted">Cores fixas fora dos tokens. Ver Débito conhecido.</p>
+                  <p className="ds-muted">Fundo tinta, ícone na cor do estado, botão de fechar. A região é aria-live e fica sempre montada.</p>
                 </div>
               </div>
             </Block>

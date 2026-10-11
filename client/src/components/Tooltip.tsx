@@ -1,41 +1,28 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import './ui.css'
 
 interface TooltipProps {
   text: string
   children: React.ReactNode
 }
 
+/** Opens on hover and on keyboard focus inside the trigger; Escape closes it. */
 export function Tooltip({ text, children }: TooltipProps) {
   const [visible, setVisible] = useState(false)
+  const id = useId()
 
   return (
     <span
-      style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}
+      className="tooltip"
+      aria-describedby={visible ? id : undefined}
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
+      onFocus={() => setVisible(true)}
+      onBlur={() => setVisible(false)}
+      onKeyDown={(event) => { if (event.key === 'Escape') setVisible(false) }}
     >
       {children}
-      {visible && (
-        <span
-          style={{
-            position: 'absolute',
-            bottom: 'calc(100% + 6px)',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: 'rgba(30,30,30,0.9)',
-            color: '#fff',
-            padding: '4px 8px',
-            borderRadius: 4,
-            fontSize: '0.72rem',
-            whiteSpace: 'nowrap',
-            pointerEvents: 'none',
-            zIndex: 100,
-            boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
-          }}
-        >
-          {text}
-        </span>
-      )}
+      {visible && <span role="tooltip" id={id} className="tooltip__bubble">{text}</span>}
     </span>
   )
 }

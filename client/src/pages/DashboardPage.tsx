@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuotes } from '@/features/quotes/hooks'
 import { useOverdueInstallments, useUpcomingInstallments } from '@/features/finance/hooks'
@@ -7,182 +7,214 @@ import { formatCurrency } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuthStore } from '@/stores/authStore'
 import { PageLoading } from '@/components/PageLoading'
+import '@/components/ui.css'
+import './dashboard.css'
+
+const FUNNEL = ['PENDING_REVIEW', 'ACCEPTED', 'REJECTED', 'NO_RESPONSE'] as const
+const FUNNEL_TONE: Record<(typeof FUNNEL)[number], string> = {
+  PENDING_REVIEW: 'var(--color-warning)',
+  ACCEPTED: 'var(--color-success)',
+  REJECTED: 'var(--color-danger)',
+  NO_RESPONSE: 'var(--color-neutral-400)',
+}
+
+function greeting(date: Date) {
+  const h = date.getHours()
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+function AttentionRow({ to, tone, count, label, detail }: { to: string; tone: 'danger' | 'warn' | 'info'; count: number; label: string; detail?: string }) {
+  return (
+    <li>
+      <Link to={to} className={`dash-attention__row dash-attention__row--${tone}`}>
+        <b className="dash-attention__count">{count}</b>
+        <span className="dash-attention__label">{label}</span>
+        {detail && <span className="dash-attention__detail">{detail}</span>}
+        <svg className="dash-attention__go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </Link>
+    </li>
+  )
+}
+
+function Panel({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={`p-card ${className}`}>
+      <header className="p-card__head">
+        <h2 className="p-card__title">{title}</h2>
+        {action}
+      </header>
+      {children}
+    </section>
+  )
+}
 
 export function DashboardPage() {
   usePageTitle('Painel')
   const { user } = useAuthStore()
+  const canSeeQuotes = user?.role === 'ADMIN' || user?.role === 'SALES'
   const canSeeFinance = user?.role === 'ADMIN' || user?.role === 'FINANCE'
 
-  const { data: quotes, isLoading } = useQuotes()
-  const { data: overdue } = useOverdueInstallments()
-  const { data: upcoming } = useUpcomingInstallments()
+  const { data: quotes, isLoading } = useQuotes({ enabled: canSeeQuotes })
+  const { data: overdue } = useOverdueInstallments({ enabled: canSeeFinance })
+  const { data: upcoming } = useUpcomingInstallments({ enabled: canSeeFinance })
 
   const stats = useMemo(() => {
     if (!quotes) return null
     const now = new Date()
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-
-    const pending   = quotes.filter((q) => q.status === 'PENDING_REVIEW')
-    const acceptedThisMonth = quotes.filter(
-      (q) => q.status === 'ACCEPTED' && new Date(q.updatedAt ?? q.createdAt) >= startOfMonth,
-    )
-    const revenueThisMonth = acceptedThisMonth.reduce(
-      (sum, q) => sum + (q.activeVersion?.total ?? 0), 0,
-    )
-    const totalRevenue = quotes
-      .filter((q) => q.status === 'ACCEPTED')
-      .reduce((sum, q) => sum + (q.activeVersion?.total ?? 0), 0)
-
-    const byStatus = {
-      PENDING_REVIEW: quotes.filter((q) => q.status === 'PENDING_REVIEW').length,
-      ACCEPTED:       quotes.filter((q) => q.status === 'ACCEPTED').length,
-      REJECTED:       quotes.filter((q) => q.status === 'REJECTED').length,
-      NO_RESPONSE:    quotes.filter((q) => q.status === 'NO_RESPONSE').length,
-    }
-
+    const accepted = quotes.filter((q) => q.status === 'ACCEPTED')
+    const acceptedThisMonth = accepted.filter((q) => new Date(q.updatedAt ?? q.createdAt) >= startOfMonth)
+    const byStatus = Object.fromEntries(FUNNEL.map((s) => [s, quotes.filter((q) => q.status === s).length])) as Record<(typeof FUNNEL)[number], number>
     const recent = [...quotes]
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, 6)
-
-    return { pending, acceptedThisMonth, revenueThisMonth, totalRevenue, byStatus, recent }
+    return {
+      pending: byStatus.PENDING_REVIEW,
+      acceptedThisMonth: acceptedThisMonth.length,
+      revenueThisMonth: acceptedThisMonth.reduce((sum, q) => sum + (q.activeVersion?.total ?? 0), 0),
+      totalRevenue: accepted.reduce((sum, q) => sum + (q.activeVersion?.total ?? 0), 0),
+      byStatus,
+      funnelTotal: FUNNEL.reduce((sum, s) => sum + byStatus[s], 0),
+      recent,
+    }
   }, [quotes])
 
-  const overdueTotal = useMemo(
-    () => (overdue ?? []).reduce((s, i) => s + i.amount, 0),
-    [overdue],
-  )
-  const upcomingTotal = useMemo(
-    () => (upcoming ?? []).reduce((s, i) => s + i.amount, 0),
-    [upcoming],
-  )
+  const overdueTotal = useMemo(() => (overdue ?? []).reduce((s, i) => s + i.amount, 0), [overdue])
+  const upcomingTotal = useMemo(() => (upcoming ?? []).reduce((s, i) => s + i.amount, 0), [upcoming])
 
-  if (isLoading) return <PageLoading />
-  if (!stats) return null
+  if (canSeeQuotes && isLoading) return <PageLoading />
+
+  const now = new Date()
+  const weekday = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = weekday.charAt(0).toUpperCase() + weekday.slice(1)
+  const monthName = now.toLocaleDateString('pt-BR', { month: 'long' })
+  const attention = [
+    canSeeFinance && (overdue?.length ?? 0) > 0 && (
+      <AttentionRow key="overdue" to="/finance" tone="danger" count={overdue!.length} label={plural(overdue!.length, 'parcela vencida', 'parcelas vencidas')} detail={formatCurrency(overdueTotal)} />
+    ),
+    stats && stats.pending > 0 && (
+      <AttentionRow key="review" to="/quotes" tone="warn" count={stats.pending} label={plural(stats.pending, 'orçamento em análise', 'orçamentos em análise')} detail="Aguardando revisão" />
+    ),
+    canSeeFinance && (upcoming?.length ?? 0) > 0 && (
+      <AttentionRow key="upcoming" to="/finance" tone="info" count={upcoming!.length} label={`${plural(upcoming!.length, 'parcela vence', 'parcelas vencem')} em 15 dias`} detail={formatCurrency(upcomingTotal)} />
+    ),
+  ].filter(Boolean)
 
   return (
-    <div className="app-page--wide">
-      <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Painel</h1>
-
-      {/* KPI cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 16, marginBottom: 'var(--space-4)' }}>
-        <KpiCard label="Em aberto" value={String(stats.pending.length)} sub="orçamentos aguardando" color="var(--color-warning)" />
-        <KpiCard label="Aprovados este mês" value={String(stats.acceptedThisMonth.length)} sub="orçamentos aceitos" color="var(--color-success)" />
-        <KpiCard label="Receita este mês" value={formatCurrency(stats.revenueThisMonth)} sub="de orçamentos aceitos" color="var(--color-primary)" />
-        <KpiCard label="Receita total" value={formatCurrency(stats.totalRevenue)} sub="todos os tempos" color="var(--color-neutral-600)" />
-        {canSeeFinance && (
-          <KpiCard
-            label="Inadimplência"
-            value={formatCurrency(overdueTotal)}
-            sub={`${overdue?.length ?? 0} parcela(s) vencida(s)`}
-            color={overdueTotal > 0 ? 'var(--color-danger)' : 'var(--color-success)'}
-          />
-        )}
-        {canSeeFinance && (
-          <KpiCard
-            label="Próximos 15 dias"
-            value={formatCurrency(upcomingTotal)}
-            sub={`${upcoming?.length ?? 0} parcela(s) a vencer`}
-            color="var(--color-primary)"
-          />
-        )}
+    <div className="app-page--wide dash">
+      <div className="p-page-head">
+        <div>
+          <h1>Painel</h1>
+          <p className="p-page-head__sub">{greeting(now)}. {today}.</p>
+        </div>
+        <div className="dash__actions">
+          {canSeeFinance && <Link to="/expenses/new" className="p-btn p-btn--secondary">Registrar despesa</Link>}
+          {canSeeQuotes && (
+            <Link to="/quotes/new" className="p-btn p-btn--primary">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" /></svg>
+              Novo orçamento
+            </Link>
+          )}
+        </div>
       </div>
 
-      {/* Status breakdown + Recent */}
-      <div className="dashboard-grid-2col">
-        {/* Status breakdown */}
-        <div style={{ background: 'var(--color-surface)', borderRadius: 10, border: '1px solid var(--color-neutral-300)', padding: '20px 24px' }}>
-          <h2 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-500)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 16 }}>Por Status</h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {(Object.entries(stats.byStatus) as [keyof typeof stats.byStatus, number][]).map(([status, count]) => {
-              const c = STATUS_COLOR[status] ?? { bg: 'var(--color-neutral-100)', text: 'var(--color-neutral-600)' }
-              return (
-                <div key={status} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ background: c.bg, color: c.text, padding: '2px 10px', borderRadius: 12, fontSize: '0.8rem', fontWeight: 600 }}>
-                    {STATUS_LABEL[status] ?? status}
-                  </span>
-                  <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--color-neutral-800)' }}>{count}</span>
+      <section className="dash-attention" aria-labelledby="dash-attention-title">
+        <h2 id="dash-attention-title" className="dash-section-title">Precisa de você</h2>
+        {attention.length > 0 ? (
+          <ul className="dash-attention__list">{attention}</ul>
+        ) : (
+          <p className="dash-attention__clear">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            Nada atrasado nem esperando revisão. Siga com a obra.
+          </p>
+        )}
+      </section>
+
+      {stats && (
+        <div className="dash-grid">
+          <Panel title="Orçamentos recentes" action={<Link to="/quotes" className="p-link dash-more">Ver todos</Link>} className="dash-recent">
+            {stats.recent.length === 0 ? (
+              <p className="dash-empty">Nenhum orçamento ainda. <Link to="/quotes/new" className="p-link">Criar o primeiro</Link></p>
+            ) : (
+              <table className="responsive-table dash-table">
+                <thead>
+                  <tr><th scope="col">Orçamento</th><th scope="col">Status</th><th scope="col" className="dash-num">Valor</th><th scope="col">Criado em</th></tr>
+                </thead>
+                <tbody>
+                  {stats.recent.map((q) => {
+                    const c = STATUS_COLOR[q.status]
+                    return (
+                      <tr key={q.id} className="tr-hover">
+                        <td data-label="Orçamento" data-mobile-title>
+                          <Link to="/quotes/$id" params={{ id: q.id }} className="dash-table__name">{q.name ?? q.client.name}</Link>
+                          <small>#{q.quoteNumber}</small>
+                        </td>
+                        <td data-label="Status">
+                          <span className="p-badge" style={{ background: c.bg, color: c.text }}>{STATUS_LABEL[q.status] ?? q.status}</span>
+                        </td>
+                        <td data-label="Valor" className="dash-num">{q.activeVersion ? formatCurrency(q.activeVersion.total) : '—'}</td>
+                        <td data-label="Criado em" className="dash-muted">{new Date(q.createdAt).toLocaleDateString('pt-BR')}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            )}
+          </Panel>
+
+          <Panel title={`Resultado de ${monthName}`} className="dash-month">
+            <div className="p-card__body">
+              <p className="dash-month__label">Aprovado no mês</p>
+              <p className="dash-month__value">{formatCurrency(stats.revenueThisMonth)}</p>
+              <p className="dash-muted">{plural(stats.acceptedThisMonth, 'orçamento aceito', 'orçamentos aceitos')} · {formatCurrency(stats.totalRevenue)} desde o início</p>
+
+              <h3 className="dash-funnel__title">Orçamentos por situação</h3>
+              {stats.funnelTotal > 0 && (
+                <div className="dash-funnel__bar" aria-hidden="true">
+                  {FUNNEL.map((s) => stats.byStatus[s] > 0 && (
+                    <i key={s} style={{ flexGrow: stats.byStatus[s], background: FUNNEL_TONE[s] }} />
+                  ))}
                 </div>
-              )
-            })}
-          </div>
+              )}
+              <ul className="dash-funnel__list">
+                {FUNNEL.map((s) => (
+                  <li key={s}>
+                    <span className="dash-funnel__dot" style={{ background: FUNNEL_TONE[s] }} aria-hidden="true" />
+                    <span>{STATUS_LABEL[s]}</span>
+                    <b>{stats.byStatus[s]}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Panel>
         </div>
+      )}
 
-        {/* Recent quotes */}
-        <div style={{ background: 'var(--color-surface)', borderRadius: 10, border: '1px solid var(--color-neutral-300)', overflow: 'hidden' }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--color-neutral-200)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Orçamentos Recentes</h2>
-            <Link to="/quotes" style={{ fontSize: '0.8rem', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>Ver todos →</Link>
-          </div>
-          <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <tbody>
-              {stats.recent.map((q) => {
-                const c = STATUS_COLOR[q.status] ?? { bg: 'var(--color-neutral-100)', text: 'var(--color-neutral-600)' }
-                return (
-                  <tr key={q.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-100)' }}>
-                    <td data-label="Orçamento" style={{ padding: '10px 20px' }}>
-                      <Link to="/quotes/$id" params={{ id: q.id }} style={{ color: 'var(--color-neutral-900)', textDecoration: 'none', fontWeight: 500, fontSize: '0.875rem' }}>
-                        {q.name ?? q.client.name}
-                      </Link>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)', marginTop: 2 }}>#{q.quoteNumber}</div>
-                    </td>
-                    <td data-label="Status" style={{ padding: '10px 12px' }}>
-                      <span style={{ background: c.bg, color: c.text, padding: '2px 8px', borderRadius: 10, fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                        {STATUS_LABEL[q.status] ?? q.status}
-                      </span>
-                    </td>
-                    <td data-label="Valor" style={{ padding: '10px 20px', textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }}>
-                      {q.activeVersion ? formatCurrency(q.activeVersion.total) : '—'}
-                    </td>
-                    <td data-label="Criado em" style={{ padding: '10px 20px', color: 'var(--color-neutral-500)', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-                      {new Date(q.createdAt).toLocaleDateString('pt-BR')}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Upcoming installments — ADMIN/FINANCE only */}
       {canSeeFinance && upcoming && upcoming.length > 0 && (
-        <div style={{ background: 'var(--color-surface)', borderRadius: 10, border: '1px solid var(--color-neutral-300)', overflow: 'hidden', marginTop: 20 }}>
-          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--color-neutral-200)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Próximos Vencimentos (15 dias)</h2>
-            <Link to="/finance" style={{ fontSize: '0.8rem', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}>Ver financeiro →</Link>
-          </div>
-          <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <Panel title="Próximos vencimentos" action={<Link to="/finance" className="p-link dash-more">Ver financeiro</Link>} className="dash-upcoming">
+          <table className="responsive-table dash-table">
+            <thead>
+              <tr><th scope="col">Cliente</th><th scope="col">Vencimento</th><th scope="col" className="dash-num">Valor</th></tr>
+            </thead>
             <tbody>
               {upcoming.map((inst) => (
-                <tr key={inst.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-100)' }}>
-                  <td data-label="Cliente" style={{ padding: '10px 20px', fontWeight: 500, fontSize: '0.875rem' }}>{inst.clientName}</td>
-                  <td data-label="Vencimento" style={{ padding: '10px 20px', color: 'var(--color-neutral-500)', fontSize: '0.8rem' }}>
+                <tr key={inst.id} className="tr-hover">
+                  <td data-label="Cliente" data-mobile-title><strong>{inst.clientName}</strong></td>
+                  <td data-label="Vencimento" className="dash-muted">
                     {new Date(inst.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
                     {inst.daysUntilDue <= 3 && (
-                      <span style={{ marginLeft: 6, background: 'var(--color-warning-bg)', color: 'var(--color-warning)', padding: '1px 6px', borderRadius: 8, fontSize: '0.7rem', fontWeight: 600 }}>
-                        {inst.daysUntilDue === 0 ? 'hoje' : `${inst.daysUntilDue}d`}
-                      </span>
+                      <span className="p-badge p-badge--warn dash-soon">{inst.daysUntilDue === 0 ? 'hoje' : `em ${inst.daysUntilDue} ${inst.daysUntilDue === 1 ? 'dia' : 'dias'}`}</span>
                     )}
                   </td>
-                  <td data-label="Valor" style={{ padding: '10px 20px', textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }}>
-                    {formatCurrency(inst.amount)}
-                  </td>
+                  <td data-label="Valor" className="dash-num">{formatCurrency(inst.amount)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </Panel>
       )}
-    </div>
-  )
-}
-
-function KpiCard({ label, value, sub, color }: { label: string; value: string; sub: string; color: string }) {
-  return (
-    <div style={{ background: 'var(--color-surface)', borderRadius: 10, border: '1px solid var(--color-neutral-300)', padding: '20px 22px' }}>
-      <p style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-neutral-500)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>{label}</p>
-      <p style={{ fontSize: '1.6rem', fontWeight: 800, color, lineHeight: 1, marginBottom: 4 }}>{value}</p>
-      <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>{sub}</p>
     </div>
   )
 }

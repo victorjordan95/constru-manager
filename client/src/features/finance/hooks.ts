@@ -29,17 +29,19 @@ export function useFinanceCashflow(months = 6) {
   });
 }
 
-export function useOverdueInstallments() {
+export function useOverdueInstallments(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['finance', 'overdue'],
     queryFn: getOverdueInstallments,
+    enabled: options?.enabled ?? true,
   });
 }
 
-export function useUpcomingInstallments() {
+export function useUpcomingInstallments(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['finance', 'upcoming'],
     queryFn: getUpcomingInstallments,
+    enabled: options?.enabled ?? true,
   });
 }
 

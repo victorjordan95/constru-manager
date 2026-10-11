@@ -13,15 +13,16 @@ export const STATUS_LABEL: Record<QuoteStatus, string> = {
   CANCELLED: 'Cancelado',
 }
 
+// Status pairs come from tokens so every badge holds 4.5:1 on its own background.
 export const STATUS_COLOR: Record<QuoteStatus, { bg: string; text: string }> = {
-  DRAFT: { bg: 'var(--color-neutral-100)', text: 'var(--color-neutral-600)' },
-  PENDING_REVIEW: { bg: 'var(--color-warning-bg)', text: 'var(--color-warning)' },
+  DRAFT: { bg: 'var(--color-neutral-200)', text: 'var(--color-neutral-700)' },
+  PENDING_REVIEW: { bg: 'var(--color-warning-bg)', text: 'var(--color-warning-text)' },
   SENT: { bg: 'var(--color-primary-bg)', text: 'var(--color-primary)' },
   VIEWED: { bg: 'var(--color-primary-bg)', text: 'var(--color-primary)' },
-  CLIENT_ACCEPTED: { bg: '#E8F5E9', text: '#2E7D32' },
+  CLIENT_ACCEPTED: { bg: 'var(--color-success-bg)', text: 'var(--color-success)' },
   ACCEPTED: { bg: 'var(--color-success-bg)', text: 'var(--color-success)' },
-  REJECTED: { bg: 'var(--color-danger-bg)', text: 'var(--color-danger)' },
-  NO_RESPONSE: { bg: 'var(--color-neutral-300)', text: 'var(--color-neutral-600)' },
-  EXPIRED: { bg: '#FFF3E0', text: '#E65100' },
-  CANCELLED: { bg: 'var(--color-neutral-200)', text: 'var(--color-neutral-700)' },
+  REJECTED: { bg: 'var(--color-danger-bg)', text: 'var(--color-danger-text)' },
+  NO_RESPONSE: { bg: 'var(--color-neutral-200)', text: 'var(--color-neutral-700)' },
+  EXPIRED: { bg: 'var(--color-warning-bg)', text: 'var(--color-warning-text)' },
+  CANCELLED: { bg: 'var(--color-neutral-200)', text: 'var(--color-neutral-600)' },
 }
