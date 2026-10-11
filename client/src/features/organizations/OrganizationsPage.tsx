@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useOrganizations, useCreateOrganization, useCreateAdmin } from './hooks'
 import { PageLoading } from '@/components/PageLoading'
+import { btnRow } from '@/components/actionStyles'
 
 export function OrganizationsPage() {
   const { data: orgs, isLoading } = useOrganizations()
@@ -99,7 +100,7 @@ export function OrganizationsPage() {
                 <td data-label="Ações" className="responsive-table__actions no-print" style={{ padding: 'var(--space-1) var(--space-2)' }}>
                   <button
                     onClick={() => setAdminModal({ orgId: org.id, orgName: org.name })}
-                    style={{ background: 'var(--color-primary-bg)', color: 'var(--color-primary)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}
+                    style={btnRow}
                   >
                     Criar Admin
                   </button>

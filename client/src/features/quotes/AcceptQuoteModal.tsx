@@ -127,7 +127,7 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
           }}
         >
           Valor do pedido:{' '}
-          <strong style={{ color: 'var(--color-primary)' }}>{formatCurrency(total)}</strong>
+          <strong style={{ color: 'var(--color-neutral-900)' }}>{formatCurrency(total)}</strong>
         </div>
 
         {serverError && (

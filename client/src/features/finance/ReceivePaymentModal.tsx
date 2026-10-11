@@ -116,7 +116,7 @@ export function ReceivePaymentModal({ target, onClose, onSuccess }: ReceivePayme
           </div>
           <div style={{ textAlign: 'right' }}>
             <span style={summaryLabelStyle}>Saldo restante</span>
-            <strong style={{ color: 'var(--color-primary)', fontSize: '1.15rem' }}>{formatCurrency(target.remainingAmount)}</strong>
+            <strong style={{ color: 'var(--color-neutral-900)', fontSize: '1.15rem' }}>{formatCurrency(target.remainingAmount)}</strong>
           </div>
         </div>
 
@@ -198,8 +198,8 @@ const modalStyle: React.CSSProperties = {
 }
 
 const headerStyle: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 16 }
-const eyebrowStyle: React.CSSProperties = { margin: '0 0 4px', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }
-const summaryStyle: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 18, padding: 12, border: '1px solid var(--color-primary-light)', borderRadius: 8, background: 'var(--color-primary-bg)', color: 'var(--color-neutral-900)' }
+const eyebrowStyle: React.CSSProperties = { margin: '0 0 4px', color: 'var(--color-neutral-600)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }
+const summaryStyle: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 18, padding: 12, border: '1px solid var(--color-neutral-300)', borderRadius: 8, background: 'var(--color-primary-bg)', color: 'var(--color-neutral-900)' }
 const summaryLabelStyle: React.CSSProperties = { display: 'block', marginBottom: 4, color: 'var(--color-neutral-600)', fontSize: '0.75rem' }
 const fieldStyle: React.CSSProperties = { marginBottom: 16 }
 const labelStyle: React.CSSProperties = { display: 'block', marginBottom: 6, fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-neutral-800)' }

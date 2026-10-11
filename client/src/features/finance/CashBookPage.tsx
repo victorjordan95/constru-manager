@@ -30,6 +30,7 @@ import {
   getCashBookPrintRows,
   getCurrentMonthCashBookFilters,
 } from './cashBook.utils'
+import { btnRowDanger } from '@/components/actionStyles'
 
 const ICON_CASH_BOOK = 'M4 4h16v16H4zM8 2v4M16 2v4M4 10h16M8 14h3M8 18h8'
 
@@ -47,11 +48,12 @@ const TYPE_LABEL: Record<CashBookTransaction['type'], string> = {
 }
 
 const ORIGIN_TONE: Record<CashBookTransaction['origin'], { bg: string; color: string }> = {
-  MANUAL: { bg: 'var(--color-primary-bg)', color: 'var(--color-primary)' },
-  INSTALLMENT: { bg: 'rgba(34, 197, 94, 0.14)', color: 'var(--color-success)' },
-  FIXED_EXPENSE: { bg: 'rgba(245, 158, 11, 0.14)', color: 'var(--color-warning)' },
-  SALE_PAYMENT: { bg: 'rgba(14, 116, 144, 0.14)', color: 'var(--color-primary)' },
-  WORK_COST: { bg: 'rgba(139, 92, 246, 0.14)', color: 'var(--color-primary)' },
+  // Money in reads green, recurring cost amber, obra cost tijolo; manual entries stay neutral.
+  MANUAL: { bg: 'var(--color-neutral-200)', color: 'var(--color-neutral-700)' },
+  INSTALLMENT: { bg: 'var(--color-success-bg)', color: 'var(--color-success)' },
+  FIXED_EXPENSE: { bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)' },
+  SALE_PAYMENT: { bg: 'var(--color-success-bg)', color: 'var(--color-success)' },
+  WORK_COST: { bg: 'var(--color-accent-bg)', color: 'var(--color-accent)' },
 }
 
 // A coluna `origin` é texto livre no banco: uma origem nova não pode derrubar a página.
@@ -567,15 +569,7 @@ const secondaryButtonStyle: React.CSSProperties = {
   fontWeight: 600,
 }
 
-const dangerButtonStyle: React.CSSProperties = {
-  border: 'none',
-  borderRadius: 6,
-  cursor: 'pointer',
-  padding: '8px 12px',
-  background: 'var(--color-danger)',
-  color: '#fff',
-  fontWeight: 600,
-}
+const dangerButtonStyle: React.CSSProperties = { ...btnRowDanger, minHeight: 36 }
 
 const autoLockStyle: React.CSSProperties = {
   display: 'inline-flex',

@@ -54,7 +54,7 @@ export function SubscriptionRequiredPage() {
         <h1
           style={{
             fontSize: '1.25rem',
-            color: 'var(--color-primary)',
+            color: 'var(--color-neutral-900)',
             margin: 0,
             fontFamily: 'var(--font-family)',
           }}

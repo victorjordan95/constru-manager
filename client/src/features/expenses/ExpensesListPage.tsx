@@ -8,6 +8,7 @@ import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import { usePagedList } from '@/components/usePagedList'
+import { btnRow, btnRowDanger } from '@/components/actionStyles'
 
 const ICON_EXPENSES = 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'
 
@@ -244,7 +245,7 @@ export function ExpensesListPage() {
                 )}
               </div>
               {monthFilter && (
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-primary)', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.8rem', color: 'var(--color-neutral-700)', fontWeight: 600 }}>
                   {MONTHS[monthFilter.month - 1]}/{monthFilter.year}
                 </span>
               )}
@@ -320,8 +321,8 @@ export function ExpensesListPage() {
 }
 
 const btnPrimary: React.CSSProperties = { background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }
-const btnEdit: React.CSSProperties = { background: 'var(--color-neutral-200)', color: 'var(--color-neutral-900)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }
-const btnDelete: React.CSSProperties = { background: 'var(--color-danger)', color: '#fff', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }
+const btnEdit = btnRow
+const btnDelete = btnRowDanger
 const thStyle: React.CSSProperties = { padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }
 const selectStyle: React.CSSProperties = { padding: '5px 8px', border: '1px solid var(--color-neutral-300)', borderRadius: 4, fontSize: '0.85rem', background: 'var(--color-surface)' }
 const mobileSortWrapStyle: React.CSSProperties = { padding: 12, borderBottom: '1px solid var(--color-neutral-200)' }

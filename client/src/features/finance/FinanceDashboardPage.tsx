@@ -144,13 +144,18 @@ export function FinanceDashboardPage() {
     padding: 'var(--space-3)',
   };
 
+  // Row and secondary actions are outlined; a page keeps one solid primary at most.
   const btnStyle: CSSProperties = {
-    border: 'none',
-    borderRadius: 4,
+    border: '1px solid var(--color-neutral-300)',
+    borderRadius: 6,
+    background: 'var(--color-surface)',
+    color: 'var(--color-neutral-800)',
     cursor: 'pointer',
-    padding: '4px 10px',
-    fontSize: '0.8rem',
-    fontWeight: 600,
+    minHeight: 32,
+    padding: '4px 12px',
+    fontSize: '0.8125rem',
+    fontWeight: 700,
+    whiteSpace: 'nowrap',
   };
 
   const netProfit = data.metrics.estimatedProfit;
@@ -259,8 +264,6 @@ export function FinanceDashboardPage() {
                       onClick={() => openReceivablePayment(inst.id)}
                       style={{
                         ...btnStyle,
-                        background: 'var(--color-primary)',
-                        color: 'var(--color-surface)',
                       }}
                     >
                       Registrar recebimento
@@ -317,7 +320,7 @@ export function FinanceDashboardPage() {
             </button>
             <button
               onClick={() => setEditingBalance(false)}
-              style={{ ...btnStyle, background: 'var(--color-neutral-200)', color: 'var(--color-neutral-900)' }}
+              style={btnStyle}
             >
               Cancelar
             </button>
@@ -328,7 +331,7 @@ export function FinanceDashboardPage() {
               setBalanceInput((data.openingBalance / 100).toFixed(2));
               setEditingBalance(true);
             }}
-            style={{ ...btnStyle, background: 'var(--color-neutral-200)', color: 'var(--color-neutral-900)' }}
+            style={btnStyle}
           >
             Editar saldo inicial
           </button>
@@ -364,7 +367,7 @@ export function FinanceDashboardPage() {
             style={{
               fontSize: '1.4rem',
               fontWeight: 700,
-              color: 'var(--color-primary)',
+              color: 'var(--color-neutral-900)',
             }}
           >
             {formatCurrency(data.metrics.toReceive)}
@@ -393,7 +396,7 @@ export function FinanceDashboardPage() {
       <section style={{ ...cardBase, marginBottom: 'var(--space-4)', padding: 0, overflow: 'hidden' }} aria-labelledby="receivables-title">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: 'var(--space-3)' }}>
           <div>
-            <p style={{ margin: '0 0 4px', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Controle de recebimentos</p>
+            <p style={{ margin: '0 0 4px', color: 'var(--color-neutral-600)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Controle de recebimentos</p>
             <h2 id="receivables-title" style={{ margin: 0, fontSize: '1.15rem' }}>Contas a receber</h2>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
@@ -440,13 +443,13 @@ export function FinanceDashboardPage() {
                 {visibleReceivables.map((row, index) => (
                   <tr key={`${row.kind}-${row.id}`} style={{ borderTop: '1px solid var(--color-neutral-200)', background: index % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
                     <td data-label="Cliente" data-mobile-title style={{ padding: '9px 12px', fontWeight: 600 }}>{row.clientName}</td>
-                    <td data-label="Saldo restante" data-mobile-summary style={{ padding: '9px 12px', color: row.status === 'OVERDUE' ? 'var(--color-danger)' : 'var(--color-primary)', fontWeight: 800 }}>{formatCurrency(row.remainingAmount)}</td>
+                    <td data-label="Saldo restante" data-mobile-summary style={{ padding: '9px 12px', color: row.status === 'OVERDUE' ? 'var(--color-danger)' : 'var(--color-neutral-900)', fontWeight: 800 }}>{formatCurrency(row.remainingAmount)}</td>
                     <td data-label="Vencimento" style={{ padding: '9px 12px' }}>{row.dueDate ? row.dueDate : '—'}</td>
                     <td data-label="Situação" data-mobile-summary style={{ padding: '9px 12px' }}><span style={{ color: STATUS_COLOR[row.status], fontWeight: 700 }}>{STATUS_LABEL[row.status]}</span></td>
                     <td data-label="Total" style={{ padding: '9px 12px' }}>{formatCurrency(row.amount)}</td>
                     <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '9px 12px' }}>
-                      {row.status !== 'PAID' && <button type="button" onClick={() => setSelectedReceivable(row)} style={{ ...btnStyle, background: 'var(--color-primary)', color: 'var(--color-surface)' }}>Registrar recebimento</button>}
-                      {row.remainingAmount > 0 && <button type="button" disabled={!pixConfigured || pixLoadingId === row.id} title={pixConfigured ? undefined : 'Cadastre a chave Pix em Configurações'} onClick={() => void openReceivablePix(row)} style={{ ...btnStyle, marginLeft: 6, background: 'var(--color-neutral-100)', color: 'var(--color-primary)', border: '1px solid var(--color-primary)', opacity: pixConfigured ? 1 : 0.5, cursor: pixConfigured ? 'pointer' : 'not-allowed' }}>{pixLoadingId === row.id ? 'Gerando…' : 'Pix'}</button>}
+                      {row.status !== 'PAID' && <button type="button" onClick={() => setSelectedReceivable(row)} style={btnStyle}>Registrar recebimento</button>}
+                      {row.remainingAmount > 0 && <button type="button" disabled={!pixConfigured || pixLoadingId === row.id} title={pixConfigured ? undefined : 'Cadastre a chave Pix em Configurações'} onClick={() => void openReceivablePix(row)} style={{ ...btnStyle, marginLeft: 6, opacity: pixConfigured ? 1 : 0.5, cursor: pixConfigured ? 'pointer' : 'not-allowed' }}>{pixLoadingId === row.id ? 'Gerando…' : 'Pix'}</button>}
                     </td>
                   </tr>
                 ))}
@@ -489,8 +492,6 @@ export function FinanceDashboardPage() {
                       onClick={() => openReceivablePayment(inst.id)}
                       style={{
                         ...btnStyle,
-                        background: 'var(--color-primary)',
-                        color: 'var(--color-surface)',
                       }}
                     >
                       Registrar recebimento
@@ -545,8 +546,6 @@ export function FinanceDashboardPage() {
                       disabled={payingExpenseLogId === log.id}
                       style={{
                         ...btnStyle,
-                        background: 'var(--color-primary)',
-                        color: 'var(--color-surface)',
                         opacity: payingExpenseLogId === log.id ? 0.6 : 1,
                       }}
                     >

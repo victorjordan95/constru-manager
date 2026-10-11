@@ -129,8 +129,15 @@ function EyeIcon({ open }: { open: boolean }) {
   )
 }
 
+// Same reading as the client portal and the landing: dashed = still projeto,
+// half laid = em andamento, solid tijolo = feito.
+const STAGE_DOT_STATE: Partial<Record<WorkStage['status'], string>> = {
+  COMPLETED: ' works-stage__dot--done',
+  IN_PROGRESS: ' works-stage__dot--doing',
+}
+
 function StageDot({ stage }: { stage: WorkStage }) {
-  return <span className={`works-stage__dot${stage.status === 'COMPLETED' ? ' works-stage__dot--done' : ''}`} aria-hidden="true">{stage.status === 'COMPLETED' ? '✓' : stage.order + 1}</span>
+  return <span className={`works-stage__dot${STAGE_DOT_STATE[stage.status] ?? ''}`} aria-hidden="true">{stage.status === 'COMPLETED' ? '✓' : stage.order + 1}</span>
 }
 
 export function WorkDetailPage() {

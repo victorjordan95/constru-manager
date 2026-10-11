@@ -3,6 +3,7 @@ import { useClauses, useCreateClause, useUpdateClause, useDeleteClause } from '.
 import { PageLoading } from '@/components/PageLoading'
 import { useConfirm } from '@/components/useConfirm'
 import type { Clause } from './types'
+import { btnRow, btnRowDanger } from '@/components/actionStyles'
 
 type FormState = { title: string; body: string; order: string }
 const emptyForm: FormState = { title: '', body: '', order: '0' }
@@ -117,12 +118,12 @@ export function ClausesManagementPage() {
                   <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{clause.body}</p>
                 </div>
                 <div className="no-print" style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
-                  <button onClick={() => startEdit(clause)} style={{ background: 'var(--color-primary-bg)', color: 'var(--color-primary)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}>
+                  <button onClick={() => startEdit(clause)} style={btnRow}>
                     Editar
                   </button>
                   <button
                     onClick={() => void handleDelete(clause)}
-                    style={{ background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}
+                    style={btnRowDanger}
                   >
                     Excluir
                   </button>

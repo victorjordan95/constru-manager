@@ -208,11 +208,11 @@ const BRAND_COLORS: Array<{ group: string; items: Swatch[] }> = [
 
 const PRODUCT_COLORS: Array<{ group: string; items: Swatch[] }> = [
   {
-    group: 'Primária (navy)',
+    group: 'Primária (navy): só o que se clica',
     items: [
-      { name: '--color-primary', label: 'Primária', use: 'Ação principal, item selecionado, links do app.' },
-      { name: '--color-primary-light', label: 'Primária clara', use: 'Foco e realce sobre fundo escuro.' },
-      { name: '--color-primary-bg', label: 'Primária fundo', use: 'Linha em hover, seleção, badge neutro.' },
+      { name: '--color-primary', label: 'Primária', use: 'Botão principal, link, item selecionado e foco. Nunca cabeçalho de tabela, valor em R$ ou status.' },
+      { name: '--color-primary-bg', label: 'Concreto de apoio', use: 'Cabeçalho de tabela, hover de linha, chip neutro. Era azul-claro; virou concreto para o azul não aparecer como enfeite.' },
+      { name: '--color-primary-light', label: 'Primária clara', use: 'Só proposta pública e portal. Não usar no app.' },
     ],
   },
   {
@@ -220,6 +220,7 @@ const PRODUCT_COLORS: Array<{ group: string; items: Swatch[] }> = [
     items: [
       { name: '--color-accent', label: 'Tijolo', use: 'Avatar e marca. Nunca como cor de botão no app.' },
       { name: '--color-accent-soft', label: 'Tijolo claro', use: 'Ícone do item ativo no menu e foco sobre a barra lateral.' },
+      { name: '--color-accent-bg', label: 'Tijolo fundo', use: 'Etapa em andamento, origem "custo de obra" no livro caixa.' },
     ],
   },
   {
@@ -257,6 +258,8 @@ const PRODUCT_PAIRS: Array<[string, string, string]> = [
   ['--color-neutral-400', '--color-surface', 'Só ícone decorativo'],
   ['--color-primary', '--color-surface', 'Link do app'],
   ['--color-surface', '--color-primary', 'Botão primário'],
+  ['--color-accent', '--color-surface', 'Progresso de obra, percentual'],
+  ['--color-neutral-700', '--color-primary-bg', 'Cabeçalho de tabela'],
   ['--color-success', '--color-success-bg', 'Badge de sucesso'],
   ['--color-warning-text', '--color-warning-bg', 'Badge de atenção'],
   ['--color-danger-text', '--color-danger-bg', 'Badge de erro (texto pequeno)'],
@@ -413,7 +416,7 @@ export function DesignSystemPage() {
               </div>
             </Block>
 
-            <Block title="Gráficos" note="Categorias em ordem fixa, nunca em ciclo. Da 7ª em diante tudo vira --chart-other. Previsto x realizado usa um tom só em duas intensidades.">
+            <Block title="Gráficos" note="Categorias em ordem fixa, nunca em ciclo: tinta, tijolo, verde-água, âmbar, rosa, oliva. Da 7ª em diante tudo vira --chart-other. Paleta aprovada no validador de dataviz (faixa de luminosidade, croma, separação para daltonismo e 3:1 sobre a superfície). Previsto x realizado usa um tom só em duas intensidades.">
               <ul className="ds-chart">
                 {CHARTS.map((c) => (
                   <li key={c}><span style={{ background: `var(${c})` }} /><CopyToken name={c} /></li>
@@ -582,7 +585,7 @@ export function DesignSystemPage() {
               <pre className="ds-code">{'<button className="b-btn b-btn--brick">Começar o teste</button>'}</pre>
             </Block>
 
-            <Block title="Botões do produto" note={<>Classes <code>.p-btn</code> em <code>components/ui.css</code>. 40px, raio 6, peso 700. Vermelho só para o que apaga ou cancela; registrar, pagar e salvar são primários.</>}>
+            <Block title="Botões do produto" note={<>Classes <code>.p-btn</code> em <code>components/ui.css</code>. 40px, raio 6, peso 700. No máximo um botão sólido por tela (a ação do cabeçalho ou o envio do formulário). Ações que se repetem por linha usam contorno pequeno (<code>btnRow</code> em <code>components/actionStyles.ts</code>); excluir é texto vermelho sem fundo.</>}>
               <div className="ds-row ds-row--product">
                 <button type="button" className="p-btn p-btn--primary">Salvar orçamento</button>
                 <button type="button" className="p-btn p-btn--secondary">Cancelar</button>

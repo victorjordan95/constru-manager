@@ -13,6 +13,7 @@ import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import type { QuoteStatus, StockWarning } from './types'
+import { btnRowSuccess } from '@/components/actionStyles'
 
 type SortKey = 'date' | 'total' | 'status' | 'client'
 type SortDir = 'asc' | 'desc'
@@ -517,7 +518,7 @@ export function QuotesListPage() {
 }
 
 const tdStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)' }
-const btnSuccess: React.CSSProperties = { background: 'var(--color-success)', color: 'var(--color-surface)', border: 'none', padding: '4px 12px', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }
+const btnSuccess = btnRowSuccess
 const btnKebab: React.CSSProperties = { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-300)', padding: '3px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '1rem', fontWeight: 700, lineHeight: 1, letterSpacing: 1 }
 const dropdownStyle: React.CSSProperties = { position: 'absolute', right: 0, top: 'calc(100% + 4px)', background: 'var(--color-surface)', border: '1px solid var(--color-neutral-300)', borderRadius: 6, boxShadow: '0 4px 16px rgba(0,0,0,0.12)', zIndex: 400, minWidth: 160, overflow: 'hidden' }
 const menuItem: React.CSSProperties = { display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '8px 14px', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--color-neutral-800)' }

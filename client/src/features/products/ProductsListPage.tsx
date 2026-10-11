@@ -10,6 +10,7 @@ import { useConfirm } from '@/components/useConfirm'
 import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
+import { btnRow, btnRowDanger } from '@/components/actionStyles'
 
 const PAGE_SIZE = 20
 const ICON_PRODUCTS = 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'
@@ -135,5 +136,5 @@ const thR: React.CSSProperties = { ...thL, textAlign: 'right' }
 const tdL: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)' }
 const tdR: React.CSSProperties = { ...tdL, textAlign: 'right' }
 const btnPrimary: React.CSSProperties = { background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }
-const btnEdit: React.CSSProperties = { background: 'var(--color-primary-bg)', color: 'var(--color-primary)', border: 'none', padding: '4px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }
-const btnDelete: React.CSSProperties = { background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: 'none', padding: '4px 10px', borderRadius: 4, fontSize: '0.875rem' }
+const btnEdit = btnRow
+const btnDelete = btnRowDanger

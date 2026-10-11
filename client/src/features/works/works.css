@@ -169,11 +169,14 @@
 .works-list__name {
   color: var(--color-primary);
   font-weight: 700;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--color-neutral-400);
+  text-underline-offset: 3px;
 }
 
 .works-list__name:hover {
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 
 .works-list__muted {
@@ -198,7 +201,7 @@
 .works-progress__fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--color-primary);
+  background: var(--color-accent);
 }
 
 .works-overdue {
@@ -525,18 +528,26 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border: 2px solid var(--color-neutral-300);
-  border-radius: 50%;
+  border: 2px dashed var(--color-neutral-400);
+  border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-neutral-600);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
+.works-stage__dot--doing {
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: linear-gradient(90deg, var(--color-accent-bg) 50%, var(--color-surface) 50%);
+  color: var(--color-accent);
+}
+
 .works-stage__dot--done {
-  border-color: var(--color-success);
-  background: var(--color-success-bg, #dcfce7);
-  color: var(--color-success);
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
 }
 
 .works-stage__card {
@@ -667,6 +678,7 @@
 }
 
 .works-action-button {
+  text-decoration: none;
   border: 1px solid var(--color-neutral-300);
   border-radius: 6px;
   background: var(--color-surface);
@@ -883,7 +895,7 @@
 }
 
 .works-detail__progress-heading strong {
-  color: var(--color-primary);
+  color: var(--color-accent);
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
@@ -901,7 +913,7 @@
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: var(--color-primary);
+  background: var(--color-accent);
   transform-origin: left center;
   transition: transform 180ms ease-out;
 }
@@ -1243,8 +1255,8 @@
 }
 
 .works-action-button--primary:not(:disabled):hover {
-  border-color: var(--color-primary-light);
-  background: var(--color-primary-light);
+  border-color: oklch(0.26 0.065 258);
+  background: oklch(0.26 0.065 258);
 }
 
 .works-action-button--danger:not(:disabled):hover {

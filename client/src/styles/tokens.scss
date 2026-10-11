@@ -6,14 +6,17 @@
   // dense UI: OKLCH, neutrals tinted toward the ink hue, status colors that hold
   // 4.5:1 or better on their own background. Values are documented live at /design-system.
 
-  // Primary: Cantrus ink navy. Actions, selection, focus.
+  // Primary: Cantrus ink navy. Only for actions, links, current selection and
+  // focus. Table headers, money values and informative status are neutral.
   --color-primary:       oklch(0.32 0.07 258);
-  --color-primary-light: oklch(0.52 0.11 255);
-  --color-primary-bg:    oklch(0.95 0.018 255);
+  --color-primary-light: oklch(0.52 0.11 255); // public quote/portal only
+  // Concrete, not light blue: header rows, hover rows and quiet chips.
+  --color-primary-bg:    oklch(0.945 0.008 255);
 
   // Accent: tijolo. Brand moments only (active nav, mark), never a second CTA color.
   --color-accent:        oklch(0.47 0.15 36);
   --color-accent-soft:   oklch(0.72 0.13 42);
+  --color-accent-bg:     oklch(0.95 0.03 40);
 
   // Status
   --color-success:       oklch(0.45 0.11 155);
@@ -68,19 +71,21 @@
   --sidebar-width: 248px;
 
 
-  // Data viz — categorical slots, validated for CVD separation on the white
-  // chart surface (adjacent pairlist). Assign in fixed order, never cycled;
-  // past slot 6 categories fold into --chart-other.
-  --chart-1: #2a78d6;
-  --chart-2: #eb6834;
-  --chart-3: #1baf7a;
-  --chart-4: #eda100;
-  --chart-5: #e87ba4;
-  --chart-6: #008300;
-  --chart-other: #94a3b8;
+  // Data viz: categorical slots in fixed order, never cycled; past slot 6
+  // categories fold into --chart-other. Slot 1 is the ink family, slot 2 the
+  // tijolo. Validated with the dataviz validator on --color-surface: lightness
+  // band, chroma floor, adjacent CVD separation (worst deutan dE 11.0) and
+  // 3:1 against the surface all pass.
+  --chart-1: oklch(0.47 0.11 258);
+  --chart-2: oklch(0.56 0.15 38);
+  --chart-3: oklch(0.62 0.11 175);
+  --chart-4: oklch(0.63 0.13 80);
+  --chart-5: oklch(0.57 0.13 325);
+  --chart-6: oklch(0.52 0.1 135);
+  --chart-other: oklch(0.7 0.015 258);
 
-  // Data viz — magnitude and plan-vs-actual (one hue, two shades)
+  // Data viz: magnitude and plan-vs-actual (one hue, two shades)
   --chart-actual: oklch(0.32 0.07 258);
-  --chart-plan: #94a3b8;
-  --chart-grid: #e2e8f0;
+  --chart-plan: oklch(0.7 0.015 258);
+  --chart-grid: oklch(0.915 0.008 258);
 }
