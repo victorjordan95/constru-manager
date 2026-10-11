@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-10-11-central-pendencias-design.md`.
 
-**Estado:** plano proposto em 11/10/2026, baseado em HEAD `09e1c74`. Somente documentação criada; etapas e exemplos abaixo não foram executados. O pedido autoriza preparar o plano, não implementar o produto.
+**Estado:** execução autorizada pelo pedido “implemente” em 11/10/2026 e implementada na branch `codex/radar-da-obra`, partindo de `09e1c74`. As seis entregas foram realizadas em worktree isolado. Os checklists abaixo preservam o roteiro original; o registro efetivo de execução, comandos, resultados e revisão está em [evidências](../../audit-evidence/central-pendencias-2026-10-11.md).
 
 **Revisão 2:** atende ao pedido “seja mais criativo”. A tarefa 2 inclui projeção de ações por papel; tarefa 4 ganha briefing e modo foco. As quatro regras originais continuam como base. Evoluções futuras estão separadas na spec e não são tarefas do MVP.
 
@@ -464,5 +464,5 @@ npm run e2e:local
 
 Estimativa de planejamento: seis entregas revisáveis. 1 define regras; 2 entrega API, projeção de Radar e verificação individual; 3 habilita comprovantes; 4 monta briefing/foco/quadro/lista; 5 integra ações; 6 prova o conjunto. Ordem: 1 -> 2 -> 3 -> 4 -> 5 -> 6. Não fixar prazo em dias sem medir baseline e disponibilidade.
 
-Próximo passo após revisão do usuário: implementar este plano na ordem indicada. A execução não foi iniciada durante sua criação.
+Execução concluída localmente nas seis entregas. A publicação permanece uma etapa posterior. Ver [evidências de execução](../../audit-evidence/central-pendencias-2026-10-11.md) para resultados reais e ajustes feitos após a revisão.
 

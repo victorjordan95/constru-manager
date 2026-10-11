@@ -1,6 +1,6 @@
 # Radar da Obra: central de pendências
 
-Data: 11/10/2026. Estado: proposta para revisão; implementação não iniciada.
+Data: 11/10/2026. Estado: implementação autorizada e entregue localmente na branch `codex/radar-da-obra`. Resultados reais em [evidências](../../audit-evidence/central-pendencias-2026-10-11.md).
 
 Revisão 2: atende ao pedido “seja mais criativo”. A central passa a organizar decisões e jornadas de resolução, com briefing, próximas ações e visão por obra. O caminho técnico permanece `/pending`.
 
@@ -10,7 +10,7 @@ Responder “o que precisa da minha atenção hoje?” usando os dados de obras 
 
 Premissa de produto: atender a equipe interna de pequenas empresas, com o acesso atual de ADMIN, SALES e FINANCE. O MVP será o Radar da Obra, uma página própria com quatro regras fixas e roteiro de ação. Não exige configurar alertas para começar a usar.
 
-Este documento e o plano são propostas concretas para revisão. Não registram aprovação de decisões que ainda não foram apresentadas ao usuário.
+O usuário autorizou a execução desta revisão pelo pedido “implemente”. As propostas da seção “Próximos horizontes” continuam fora do escopo entregue.
 
 ## 2. Base técnica conferida
 
