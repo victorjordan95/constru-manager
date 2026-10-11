@@ -23,3 +23,17 @@ it('rejects arrays, unknown identity fields and unbounded query values', () => {
   for (const query of [{ type: ['MISSING_RECEIPT'] }, { organizationId: 'other' }, { page: '0' }, { pageSize: '101' }, { q: 'x'.repeat(101) }, { page: ['1'] }]) expect(pendingQuerySchema.safeParse(query).success).toBe(false)
   expect(pendingQuerySchema.parse({ q: ' casa ', page: '2' })).toMatchObject({ q: 'casa', page: 2, pageSize: 25 })
 })
+it('orders urgency, due dates, types and identity deterministically and keeps money separated', () => {
+  const excess: PendingItem = { ...receipt(1), id: 'WORK_OVER_BUDGET:w', type: 'WORK_OVER_BUDGET', priority: 'URGENT', amountCents: 200, target: { kind: 'WORK_COSTS', workId: 'w' } }
+  const installment: PendingItem = { ...receipt(2), id: 'RECEIVABLE_OVERDUE:p', type: 'RECEIVABLE_OVERDUE', priority: 'URGENT', dueDate: '2026-10-01', daysOverdue: 10, amountCents: 1500, target: { kind: 'RECEIVABLE', installmentId: 'p' } }
+  const items = [receipt(3), excess, installment, receipt(2)]
+  const query = { page: 1, pageSize: 2 }
+  const types = ['MISSING_RECEIPT', 'WORK_OVER_BUDGET', 'RECEIVABLE_OVERDUE'] as const
+  const result = paginatePendingItems(items, query, [...types], new Date(), 'ADMIN')
+  expect(result.items.map(item => item.id)).toEqual([installment.id, excess.id])
+  expect(result.summary).toMatchObject({ total: 4, urgent: 2, attention: 2 })
+  expect(result.radar.receivables?.overdueBalanceCents).toBe(1500)
+  expect(result.radar.budget.forecastExcessCents).toBe(200)
+  expect(paginatePendingItems(items, { ...query, workId: 'w', priority: 'ATTENTION' }, [...types], new Date(), 'ADMIN').total).toBe(2)
+  expect(() => paginatePendingItems(items, { ...query, type: 'RECEIVABLE_OVERDUE' }, ['MISSING_RECEIPT'], new Date(), 'SALES')).toThrow('FORBIDDEN')
+})

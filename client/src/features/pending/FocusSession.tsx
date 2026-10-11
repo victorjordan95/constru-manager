@@ -1,27 +1,46 @@
 import { useEffect, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useAuthStore } from '@/stores/authStore'
+import { useQueryClient } from '@tanstack/react-query'
 import { getPendingItemState } from './api'
 import { useFocusSessionStore } from './focusSessionStore'
 import { PendingItemCard } from './PendingItemCard'
-import type { PendingRole } from './types'
-export function FocusSession({ role, returnTo }: { role: PendingRole; returnTo: string }) {
+import type { PendingItemState, PendingRole } from './types'
+type Verification = { status: 'loading' } | { status: 'verified'; id: string; result: PendingItemState } | { status: 'error'; id: string; unavailable: boolean }
+export function FocusSession({ role, returnTo, onNewSession }: { role: PendingRole; returnTo: string; onNewSession: () => void }) {
   const { queue, currentId, skippedIds, skip, resolve, restart } = useFocusSessionStore()
   const mission = queue.find(m => m.item.id === currentId)
-  const user = useAuthStore(state => state.user)
   const qc = useQueryClient()
-  const [notice, setNotice] = useState('')
-  const state = useQuery({ queryKey: ['pending', user?.organizationId, role, 'item', currentId], queryFn: () => getPendingItemState(mission!.item.type, mission!.item.id.slice(mission!.item.type.length + 1)), enabled: Boolean(mission), retry: false, staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: 'always' })
-  /* eslint-disable react-hooks/set-state-in-effect -- announce an exact server-confirmed resolution */
+  const [attempt, setAttempt] = useState(0)
+  const [verification, setVerification] = useState<Verification>({ status: 'loading' })
+  // Fresh verification is independent of the list/cache. Offline cached success
+  // cannot complete a mission, and a resolution notice never advances it.
   useEffect(() => {
-    if (!state.isFetching && state.isSuccess && state.data?.state === 'RESOLVED' && currentId) { setNotice('Pendência resolvida. A origem foi conferida.'); resolve(currentId); void qc.invalidateQueries({ queryKey: ['pending'] }) }
-  }, [state.data, state.isFetching, state.isSuccess, currentId, resolve, qc])
-  /* eslint-enable react-hooks/set-state-in-effect */
-  const unavailable = (state.error as { response?: { status?: number } })?.response?.status === 404
-  return <section className="pending-focus" aria-label="Modo foco"><h2>Uma ação por vez</h2><p>As ações puladas continuam no Radar. {skippedIds.length} pulada(s) nesta sessão.</p><p role="status" aria-live="polite">{notice}</p>
-    {!mission ? <><p>{queue.length ? 'Você percorreu as ações desta sessão.' : 'Nenhuma ação sugerida para este recorte e seu papel.'}</p><button className="pending-button" onClick={restart}>Revisitar ações puladas</button></> : <>
+    if (!mission) return
+    let active = true
+    let controller: AbortController | undefined
+    async function check() {
+      controller?.abort(); controller = new AbortController()
+      const signal = controller.signal
+      setVerification({ status: 'loading' })
+      try {
+        const result = await getPendingItemState(mission!.item.type, mission!.item.id.slice(mission!.item.type.length + 1), signal)
+        if (active && !signal.aborted) {
+          setVerification({ status: 'verified', id: mission!.item.id, result })
+          if (result.state === 'RESOLVED') void qc.invalidateQueries({ queryKey: ['pending'] })
+        }
+      } catch (error) {
+        if (active && !signal.aborted) setVerification({ status: 'error', id: mission!.item.id, unavailable: (error as { response?: { status?: number } })?.response?.status === 404 })
+      }
+    }
+    const visible = () => { if (document.visibilityState === 'visible') void check() }
+    const focused = () => { void check() }
+    void check()
+    window.addEventListener('focus', focused); document.addEventListener('visibilitychange', visible)
+    return () => { active = false; controller?.abort(); window.removeEventListener('focus', focused); document.removeEventListener('visibilitychange', visible) }
+  }, [mission, attempt, qc])
+  return <section className="pending-focus" aria-label="Modo foco"><h2>Uma ação por vez</h2><p>As ações puladas continuam no Radar. {skippedIds.length} pulada(s) nesta sessão.</p>
+    {!mission ? <><p>{queue.length ? 'Você percorreu as ações desta sessão.' : 'Nenhuma ação sugerida nesta sessão.'}</p>{queue.length > 0 && <button className="pending-button" onClick={restart}>Revisitar ações puladas</button>}<button className="pending-button" onClick={onNewSession}>Iniciar nova sessão</button></> : <>
       <h3>{mission.headline}</h3><p>{mission.whyNow}</p><ol>{mission.steps.map(step => <li key={step}>{step}</li>)}</ol>
-      {state.isError ? <p role="alert">{unavailable ? 'Registro indisponível. Isso não confirma resolução.' : 'Não foi possível verificar a origem.'} {!unavailable && <button className="pending-button" onClick={() => void state.refetch()}>Tentar novamente</button>}</p> : state.isFetching ? <p role="status">Conferindo a origem…</p> : state.data?.state === 'OPEN' && <PendingItemCard item={state.data.item} role={role} returnTo={returnTo} />}
+      {verification.status !== 'loading' && verification.id !== currentId ? <p role="status">Conferindo a origem…</p> : verification.status === 'error' ? <p role="alert">{verification.unavailable ? 'Registro indisponível. Isso não confirma resolução.' : 'Não foi possível verificar a origem.'} {!verification.unavailable && <button className="pending-button" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button>}</p> : verification.status === 'loading' ? <p role="status">Conferindo a origem…</p> : verification.result.state === 'OPEN' ? <PendingItemCard item={verification.result.item} role={role} returnTo={returnTo} /> : <><p role="status" aria-live="polite">Pendência resolvida. A origem foi conferida.</p><button className="pending-button pending-button--primary" onClick={() => resolve(mission.item.id)}>Próxima ação</button></>}
       <button className="pending-button" onClick={skip}>Pular por enquanto</button>
     </>}
   </section>

@@ -23,4 +23,13 @@ describe('pending navigation and focus session', () => {
     store.getState().reset(); expect(store.getState().queue).toEqual([])
     expect(nextFocusItem([mission('a')], ['a'])).toBeNull()
   })
+  it('starts an explicit new session with current suggestions after exhaustion', () => {
+    const store = useFocusSessionStore
+    store.getState().reset(); store.getState().start('same', [mission('a')])
+    store.getState().resolve('a')
+    store.getState().start('same', [mission('b')])
+    expect(store.getState().currentId).toBeNull()
+    store.getState().newSession('same', [mission('b')])
+    expect(store.getState().currentId).toBe('b')
+  })
 })
