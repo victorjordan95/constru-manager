@@ -6,6 +6,7 @@ import { isAxiosError } from 'axios'
 import { config } from '@/config/env'
 import { formatCurrency } from '@/lib/format'
 import { PixDialog, type PixDialogData } from '@/components/PixDialog'
+import { BrandFonts, CantrusMark } from '@/components/Brand'
 import { formatWorkFileCategory } from '@/features/works/works.utils'
 import {
   absoluteFileUrl, brDate, changeOrderStatusLabel, getPublicWorkPortal, paymentStatusLabel, stageStatusLabel, workStatusLabel,
@@ -45,15 +46,6 @@ function Lightbox({ photos, index, onIndex, onClose }: { photos: Photo[]; index:
   )
 }
 
-function Mark() {
-  return (
-    <svg className="wp-mark" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 3h5v13h13v5H3z" fill="currentColor" />
-      <path d="M11 3h2v2h-2zM15 3h2v2h-2zM19 3h2v2h-2zM19 7h2v2h-2zM19 11h2v2h-2z" fill="currentColor" opacity=".55" />
-    </svg>
-  )
-}
-
 /** Shell shared by the loaded page and its loading/error states, so the font and theme never flash. */
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -61,13 +53,11 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
       <Helmet>
         <title>{title}</title>
         <meta name="robots" content="noindex" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
       </Helmet>
+      <BrandFonts />
       {children}
       <footer className="wp-footer">
-        <Mark />
+        <CantrusMark className="wp-mark" />
         <span>Acompanhamento da obra pelo Cantrus</span>
       </footer>
     </div>
