@@ -1,0 +1,228 @@
+/* ── Auth screens: brand register, split wall + form ─────────────────────────
+   Tokens and primitives (.b-btn, .b-field, .b-input, .b-alert) live in styles/brand.css. */
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  min-height: 100vh;
+  min-height: 100svh;
+  font-family: var(--brand-font);
+  color: var(--brand-ink);
+  background: var(--brand-paper);
+}
+
+/* ── The wall ──────────────────────────────────────────────────────────────── */
+.auth__wall {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: clamp(24px, 4vw, 56px);
+  overflow: hidden;
+  color: var(--brand-cream);
+  background-color: var(--brand-brick);
+  background-image: var(--brand-joints);
+}
+
+.auth__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  color: var(--brand-cream);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variation-settings: 'wdth' 72;
+  text-decoration: none;
+}
+
+.auth__brand:focus-visible,
+.auth__wall a:focus-visible {
+  outline: 3px solid var(--brand-amber);
+  outline-offset: 3px;
+}
+
+.auth__mark {
+  width: 1.05em;
+  height: 1.05em;
+  color: var(--brand-amber);
+}
+
+.auth__plan {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-height: 46vh;
+  color: oklch(0.97 0.012 60 / 0.42);
+}
+
+.auth__plan-slab {
+  fill: oklch(0.97 0.012 60 / 0.3);
+}
+
+.auth__plan-bricks rect {
+  fill: var(--brand-cream);
+  animation: auth-lay 0.5s var(--brand-ease) both;
+  animation-delay: calc(0.25s + var(--i) * 14ms);
+}
+
+.auth__plan-bricks rect:nth-child(3n) { fill: var(--brand-cream-dim); }
+
+.auth__pitch {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 34rem;
+}
+
+.auth__headline {
+  font-size: clamp(2.75rem, 5.2vw, 5rem);
+  font-weight: 860;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'wdth' 62;
+  text-wrap: balance;
+}
+
+.auth__sub {
+  max-width: 38ch;
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--brand-cream-dim);
+}
+
+/* ── The form ──────────────────────────────────────────────────────────────── */
+.auth__panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 32px;
+  padding: clamp(32px, 5vw, 72px) clamp(16px, 4vw, 56px);
+  background-color: var(--brand-paper);
+}
+
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 400px;
+  animation: auth-rise 0.6s var(--brand-ease) 0.1s both;
+}
+
+.auth__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.auth__head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.auth__title {
+  font-size: clamp(3rem, 5vw, 4rem);
+  font-weight: 860;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'wdth' 64;
+}
+
+.auth__lead {
+  max-width: 44ch;
+  font-size: 1rem;
+  color: var(--brand-muted);
+}
+
+.auth__alt {
+  font-size: 0.9375rem;
+  color: var(--brand-muted);
+  text-align: center;
+}
+
+.auth__forgot {
+  color: var(--brand-ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--brand-line);
+  text-underline-offset: 3px;
+}
+
+.auth__forgot:hover {
+  color: var(--brand-brick-text);
+  text-decoration-color: currentColor;
+}
+
+.auth .b-btn {
+  margin-top: 4px;
+}
+
+.auth__back {
+  color: var(--brand-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth__back::before {
+  content: '← ';
+}
+
+.auth__back:hover {
+  color: var(--brand-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes auth-lay {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes auth-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth__plan-bricks rect,
+  .auth__form {
+    animation: none;
+  }
+}
+
+/* Phones and portrait tablets: the wall becomes a short brick band above the form */
+@media (max-width: 860px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .auth__wall {
+    gap: 18px;
+    padding: 20px 16px 24px;
+  }
+
+  .auth__plan {
+    display: none;
+  }
+
+  .auth__headline {
+    font-size: clamp(2.25rem, 10vw, 3rem);
+  }
+
+  .auth__sub {
+    display: none;
+  }
+
+  .auth__panel {
+    justify-content: flex-start;
+    padding: 32px 16px 40px;
+  }
+}
