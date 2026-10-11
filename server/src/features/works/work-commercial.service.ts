@@ -1,3 +1,4 @@
+import { calculateWorkFinancialSummary } from './work-financial-summary'
 import { createHash, randomBytes } from 'crypto'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
@@ -65,17 +66,11 @@ async function financialState(db: Tx, workId: string, work: Awaited<ReturnType<t
     db.workBudgetRevision.findMany({ where: { workId }, orderBy: { version: 'asc' } }),
     db.workFinancialClosure.findMany({ where: { workId }, orderBy: { createdAt: 'desc' } }),
   ])
-  const groups = new Set([...budgetLines, ...costs].map(row => row.stageId))
   const detailedCosts = costs.map(cost => {
     const paidAmount = total(cost.payments)
     return { ...cost, paidAmount, remainingAmount: cost.status === 'CANCELLED' ? 0 : Math.max(0, cost.amount - paidAmount) }
   })
-  const paid = detailedCosts.reduce((sum, row) => sum + row.paidAmount, 0)
-  const committed = detailedCosts.reduce((sum, row) => sum + row.remainingAmount, 0)
-  const cancelled = total(costs.filter(row => row.status === 'CANCELLED'))
-  const forecast = [...groups].reduce((sum, stageId) => sum + Math.max(total(budgetLines.filter(row => row.stageId === stageId)), total(costs.filter(row => row.stageId === stageId && row.status !== 'CANCELLED'))), 0)
-  const revenue = work.sale?.total ?? null
-  const summary = { revenue, budget: total(budgetLines), paid, committed, cancelled, recorded: paid + committed, forecast, margin: revenue === null ? null : revenue - forecast, marginPercent: revenue ? (revenue - forecast) / revenue * 100 : null }
+  const summary = calculateWorkFinancialSummary(budgetLines, detailedCosts, work.sale?.total ?? null)
   const blockers: Array<{ code: string; count: number; amount?: number }> = []
   if (work.status !== 'COMPLETED') blockers.push({ code: 'WORK_NOT_COMPLETED', count: 1 })
   const pending = detailedCosts.filter(cost => cost.status !== 'CANCELLED' && cost.remainingAmount > 0)
