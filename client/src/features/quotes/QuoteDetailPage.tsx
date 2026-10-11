@@ -205,10 +205,10 @@ export function QuoteDetailPage() {
             {quote.status !== 'PENDING_REVIEW' && (
               <button
                 disabled={updateStatusMutation.isPending}
-                onClick={() => void handleChangeStatus('PENDING_REVIEW', 'Em Análise')}
+                onClick={() => void handleChangeStatus('PENDING_REVIEW', 'Em análise')}
                 style={statusBtnStyle('warning')}
               >
-                Em Análise
+                Em análise
               </button>
             )}
             {quote.status !== 'EXPIRED' && (
@@ -223,10 +223,10 @@ export function QuoteDetailPage() {
             {quote.status !== 'NO_RESPONSE' && (
               <button
                 disabled={updateStatusMutation.isPending}
-                onClick={() => void handleChangeStatus('NO_RESPONSE', 'Sem Retorno')}
+                onClick={() => void handleChangeStatus('NO_RESPONSE', 'Sem retorno')}
                 style={statusBtnStyle('neutral')}
               >
-                Sem Retorno
+                Sem retorno
               </button>
             )}
             {quote.status !== 'REJECTED' && (
@@ -294,7 +294,7 @@ export function QuoteDetailPage() {
                 border: '1px solid var(--color-primary)',
               }}
             >
-              + Nova Versão
+              + Nova versão
             </Link>
           )}
           {(canAccept || canAddVersion) && quote.activeVersion && (

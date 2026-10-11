@@ -1,0 +1,85 @@
+/* ── Financeiro: period ledger ────────────────────────────────────────────────
+   Replaces five identical metric cards with one strip, like an extrato. */
+
+.fin-ledger {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.2fr);
+  margin: 0 0 var(--space-4);
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-ledger > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px 18px;
+  border-left: 1px solid var(--color-neutral-200);
+}
+
+.fin-ledger > div:first-child {
+  border-left: 0;
+}
+
+.fin-ledger dt {
+  color: var(--color-neutral-600);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.fin-ledger dd {
+  margin: 0;
+  color: var(--color-neutral-900);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.fin-ledger small {
+  color: var(--color-neutral-600);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.fin-ledger .is-bad { color: var(--color-danger); }
+.fin-ledger .is-good { color: var(--color-success); }
+
+.fin-ledger__result {
+  background: var(--color-neutral-100);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+}
+
+.fin-ledger__result dd {
+  font-size: 1.625rem;
+  font-weight: 860;
+  font-variation-settings: 'wdth' 75;
+}
+
+@media (max-width: 1023px) {
+  .fin-ledger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fin-ledger > div {
+    border-left: 0;
+    border-top: 1px solid var(--color-neutral-200);
+  }
+
+  .fin-ledger > div:nth-child(-n + 2) {
+    border-top: 0;
+  }
+
+  .fin-ledger > div:nth-child(even) {
+    border-left: 1px solid var(--color-neutral-200);
+  }
+
+  .fin-ledger__result {
+    grid-column: 1 / -1;
+    border-left: 0 !important;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+}

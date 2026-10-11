@@ -15,6 +15,7 @@ import { PixDialog, type PixDialogData } from '@/components/PixDialog';
 import { getReceivablePix } from './api';
 import { useCurrentOrganization } from '@/features/organizations/hooks';
 import { useToast } from '@/stores/toastStore';
+import './finance.css';
 
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -338,57 +339,35 @@ export function FinanceDashboardPage() {
         )}
       </div>
 
-      {/* Summary cards */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: 'var(--space-2)',
-          marginBottom: 'var(--space-4)',
-        }}
-      >
-        <div style={cardBase}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Vendido no período</p>
-          <p style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--color-success, #16a34a)' }}>
-            {formatCurrency(data.metrics.sold)}
-          </p>
-          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Vendas convertidas em caixa comercial</p>
+      {/* Period ledger: one strip read left to right, ending in the result.
+          Color only where it carries meaning (overdue, a loss). */}
+      <dl className="fin-ledger" aria-label="Resumo do período">
+        <div>
+          <dt>Vendido no período</dt>
+          <dd>{formatCurrency(data.metrics.sold)}</dd>
+          <small>Vendas convertidas em caixa comercial</small>
         </div>
-        <div style={cardBase}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Recebido no período</p>
-          <p style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--color-success, #16a34a)' }}>
-            {formatCurrency(data.metrics.received)}
-          </p>
-          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Lançamentos reais de recebimento</p>
+        <div>
+          <dt>Recebido no período</dt>
+          <dd>{formatCurrency(data.metrics.received)}</dd>
+          <small>Lançamentos reais de recebimento</small>
         </div>
-        <div style={cardBase}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>A receber</p>
-          <p
-            style={{
-              fontSize: '1.4rem',
-              fontWeight: 700,
-              color: 'var(--color-neutral-900)',
-            }}
-          >
-            {formatCurrency(data.metrics.toReceive)}
-          </p>
-          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Saldo aberto de todas as vendas</p>
+        <div>
+          <dt>A receber</dt>
+          <dd>{formatCurrency(data.metrics.toReceive)}</dd>
+          <small>Saldo aberto de todas as vendas</small>
         </div>
-        <div style={cardBase}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Vencido</p>
-          <p style={{ fontSize: '1.4rem', fontWeight: 700, color: data.metrics.overdue > 0 ? 'var(--color-danger)' : 'var(--color-success, #16a34a)' }}>
-            {formatCurrency(data.metrics.overdue)}
-          </p>
-          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Parcelas abertas após o vencimento</p>
+        <div>
+          <dt>Vencido</dt>
+          <dd className={data.metrics.overdue > 0 ? 'is-bad' : undefined}>{formatCurrency(data.metrics.overdue)}</dd>
+          <small>Parcelas abertas após o vencimento</small>
         </div>
-        <div style={cardBase}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Lucro estimado</p>
-          <p style={{ fontSize: '1.4rem', fontWeight: 700, color: netProfit >= 0 ? 'var(--color-success, #16a34a)' : 'var(--color-danger)' }}>
-            {formatCurrency(netProfit)}
-          </p>
-          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>Vendido − despesas previstas</p>
+        <div className="fin-ledger__result">
+          <dt>Lucro estimado</dt>
+          <dd className={netProfit >= 0 ? 'is-good' : 'is-bad'}>{formatCurrency(netProfit)}</dd>
+          <small>Vendido menos despesas previstas</small>
         </div>
-      </div>
+      </dl>
 
       <CashFlowChart />
 

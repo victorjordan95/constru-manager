@@ -401,3 +401,37 @@
   .toast { animation: none; }
   .p-btn { transition: none; }
 }
+
+/* ── Sortable column header ────────────────────────────────────────────────── */
+.p-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.p-sort:not(:disabled):hover {
+  filter: none;
+  background: var(--color-neutral-200);
+}
+
+.p-sort:not(:disabled):active {
+  transform: none;
+}
+
+.p-sort__icon {
+  width: 14px;
+  height: 14px;
+  opacity: 0.4;
+}
+
+.p-sort__icon.is-active {
+  opacity: 1;
+}

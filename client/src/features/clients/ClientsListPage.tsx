@@ -58,7 +58,7 @@ export function ClientsListPage() {
         <h1 style={{ fontSize: '1.5rem' }}>Clientes</h1>
         <div className="page-actions">
           <Link to="/clients/new">
-            <button style={btnPrimary}>+ Novo Cliente</button>
+            <button style={btnPrimary}>+ Novo cliente</button>
           </Link>
         </div>
       </div>
@@ -83,7 +83,7 @@ export function ClientsListPage() {
             {paginated.length === 0 && !search && (
               <tr><td colSpan={5}>
                 <EmptyState iconPath={ICON_CLIENTS} title="Nenhum cliente cadastrado" description="Adicione seu primeiro cliente para começar a criar orçamentos."
-                  action={<Link to="/clients/new"><button style={btnPrimary}>+ Novo Cliente</button></Link>} />
+                  action={<Link to="/clients/new"><button style={btnPrimary}>+ Novo cliente</button></Link>} />
               </td></tr>
             )}
             {paginated.length === 0 && search && (

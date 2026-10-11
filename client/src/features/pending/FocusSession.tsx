@@ -4,6 +4,7 @@ import { getPendingItemState } from './api'
 import { useFocusSessionStore } from './focusSessionStore'
 import { PendingItemCard } from './PendingItemCard'
 import type { PendingItemState, PendingRole } from './types'
+import { plural } from '@/lib/format'
 type Verification = { status: 'loading' } | { status: 'verified'; id: string; result: PendingItemState } | { status: 'error'; id: string; unavailable: boolean }
 export function FocusSession({ role, returnTo, onNewSession }: { role: PendingRole; returnTo: string; onNewSession: () => void }) {
   const { queue, currentId, skippedIds, skip, resolve, restart } = useFocusSessionStore()
@@ -37,7 +38,7 @@ export function FocusSession({ role, returnTo, onNewSession }: { role: PendingRo
     window.addEventListener('focus', focused); document.addEventListener('visibilitychange', visible)
     return () => { active = false; controller?.abort(); window.removeEventListener('focus', focused); document.removeEventListener('visibilitychange', visible) }
   }, [mission, attempt, qc])
-  return <section className="pending-focus" aria-label="Modo foco"><h2>Uma ação por vez</h2><p>As ações puladas continuam no Radar. {skippedIds.length} pulada(s) nesta sessão.</p>
+  return <section className="pending-focus" aria-label="Modo foco"><h2>Uma ação por vez</h2><p>As ações puladas continuam no Radar. {plural(skippedIds.length, 'pulada', 'puladas')} nesta sessão.</p>
     {!mission ? <><p>{queue.length ? 'Você percorreu as ações desta sessão.' : 'Nenhuma ação sugerida nesta sessão.'}</p>{queue.length > 0 && <button className="pending-button" onClick={restart}>Revisitar ações puladas</button>}<button className="pending-button" onClick={onNewSession}>Iniciar nova sessão</button></> : <>
       <h3>{mission.headline}</h3><p>{mission.whyNow}</p><ol>{mission.steps.map(step => <li key={step}>{step}</li>)}</ol>
       {verification.status !== 'loading' && verification.id !== currentId ? <p role="status">Conferindo a origem…</p> : verification.status === 'error' ? <p role="alert">{verification.unavailable ? 'Registro indisponível. Isso não confirma resolução.' : 'Não foi possível verificar a origem.'} {!verification.unavailable && <button className="pending-button" onClick={() => setAttempt(value => value + 1)}>Tentar novamente</button>}</p> : verification.status === 'loading' ? <p role="status">Conferindo a origem…</p> : verification.result.state === 'OPEN' ? <PendingItemCard item={verification.result.item} role={role} returnTo={returnTo} /> : <><p role="status" aria-live="polite">Pendência resolvida. A origem foi conferida.</p><button className="pending-button pending-button--primary" onClick={() => resolve(mission.item.id)}>Próxima ação</button></>}

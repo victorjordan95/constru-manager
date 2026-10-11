@@ -2,13 +2,13 @@ import type { QuoteStatus } from './types'
 
 export const STATUS_LABEL: Record<QuoteStatus, string> = {
   DRAFT: 'Rascunho',
-  PENDING_REVIEW: 'Em Análise',
+  PENDING_REVIEW: 'Em análise',
   SENT: 'Enviado',
   VIEWED: 'Visualizado',
-  CLIENT_ACCEPTED: 'Aceito pelo Cliente',
+  CLIENT_ACCEPTED: 'Aceito pelo cliente',
   ACCEPTED: 'Aceito',
   REJECTED: 'Rejeitado',
-  NO_RESPONSE: 'Sem Retorno',
+  NO_RESPONSE: 'Sem retorno',
   EXPIRED: 'Vencido',
   CANCELLED: 'Cancelado',
 }

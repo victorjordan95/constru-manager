@@ -57,7 +57,7 @@ export function ProductsListPage() {
         <h1 style={{ fontSize: '1.5rem' }}>Produtos</h1>
         {user?.role === 'ADMIN' && (
           <div className="page-actions">
-            <Link to="/products/new"><button style={btnPrimary}>+ Novo Produto</button></Link>
+            <Link to="/products/new"><button style={btnPrimary}>+ Novo produto</button></Link>
           </div>
         )}
       </div>
@@ -85,7 +85,7 @@ export function ProductsListPage() {
             {paginated.length === 0 && !search && (
               <tr><td colSpan={colSpan}>
                 <EmptyState iconPath={ICON_PRODUCTS} title="Nenhum produto cadastrado" description="Cadastre produtos para usá-los nos orçamentos."
-                  action={user?.role === 'ADMIN' ? <Link to="/products/new"><button style={btnPrimary}>+ Novo Produto</button></Link> : undefined} />
+                  action={user?.role === 'ADMIN' ? <Link to="/products/new"><button style={btnPrimary}>+ Novo produto</button></Link> : undefined} />
               </td></tr>
             )}
             {paginated.length === 0 && search && (

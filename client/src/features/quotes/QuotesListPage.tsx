@@ -14,6 +14,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import type { QuoteStatus, StockWarning } from './types'
 import { btnRowSuccess } from '@/components/actionStyles'
+import { SortHeader } from '@/components/SortHeader'
 
 type SortKey = 'date' | 'total' | 'status' | 'client'
 type SortDir = 'asc' | 'desc'
@@ -29,10 +30,6 @@ const QUOTE_SORT_OPTIONS: Array<{ key: SortKey; label: string }> = [
   { key: 'date', label: 'Data' },
 ]
 
-function renderSortIndicator(active: boolean, dir: SortDir) {
-  return active ? (dir === 'asc' ? '↑' : '↓') : '↕'
-}
-
 function QuoteSortHeader({
   label,
   sortKey,
@@ -46,13 +43,7 @@ function QuoteSortHeader({
   sortDir: SortDir
   onSort: (key: SortKey) => void
 }) {
-  const active = activeSortKey === sortKey
-
-  return (
-    <th style={{ ...thStyle, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }} onClick={() => onSort(sortKey)}>
-      {label} <span style={{ opacity: active ? 1 : 0.3, fontSize: '0.75rem' }}>{renderSortIndicator(active, sortDir)}</span>
-    </th>
-  )
+  return <SortHeader label={label} active={activeSortKey === sortKey} dir={sortDir} onSort={() => onSort(sortKey)} style={thStyle} />
 }
 
 function QuoteMobileSortControls({
@@ -272,7 +263,7 @@ export function QuotesListPage() {
           <div className="page-actions">
             <Link to="/quotes/new">
               <button style={{ background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: 'pointer', fontWeight: 600 }}>
-                + Novo Orçamento
+                + Novo orçamento
               </button>
             </Link>
           </div>
@@ -341,7 +332,7 @@ export function QuotesListPage() {
             {paginated.length === 0 && !search && !statusFilter && !dateFrom && !dateTo && (
               <tr><td colSpan={7}>
                 <EmptyState iconPath={ICON_QUOTES} title="Nenhum orçamento cadastrado" description="Crie seu primeiro orçamento para começar."
-                  action={(user?.role === 'ADMIN' || user?.role === 'SALES') ? <Link to="/quotes/new"><button style={btnPrimarySmall}>+ Novo Orçamento</button></Link> : undefined} />
+                  action={(user?.role === 'ADMIN' || user?.role === 'SALES') ? <Link to="/quotes/new"><button style={btnPrimarySmall}>+ Novo orçamento</button></Link> : undefined} />
               </td></tr>
             )}
             {paginated.length === 0 && (search || statusFilter || dateFrom || dateTo) && (
@@ -485,8 +476,8 @@ export function QuotesListPage() {
               </button>
             )}
             {mqShowNoResponse && (
-              <button disabled={mqMutating} onClick={() => { closeMenu(); void handleChangeStatus(mq.id, 'NO_RESPONSE', 'Sem Retorno', 'Marcado como sem retorno.') }} style={{ ...menuItem, opacity: mqMutating ? 0.6 : 1 }}>
-                Sem Retorno
+              <button disabled={mqMutating} onClick={() => { closeMenu(); void handleChangeStatus(mq.id, 'NO_RESPONSE', 'Sem retorno', 'Marcado como sem retorno.') }} style={{ ...menuItem, opacity: mqMutating ? 0.6 : 1 }}>
+                Sem retorno
               </button>
             )}
             {mqShowExpired && (

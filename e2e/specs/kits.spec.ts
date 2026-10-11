@@ -4,7 +4,7 @@ test.describe('Kits', () => {
   test('cria e edita um kit', async ({ adminPage: page, createdProduct }) => {
     // ── CREATE ──────────────────────────────────────────────────────────────
     await page.goto('/kits');
-    await page.getByRole('button', { name: '+ Novo Kit' }).first().click();
+    await page.getByRole('button', { name: '+ Novo kit' }).first().click();
     await expect(page).toHaveURL('/kits/new');
 
     await page.getByLabel('Nome do Kit *').fill('E2E Kit Teste');

@@ -48,12 +48,13 @@ const TYPE_LABEL: Record<CashBookTransaction['type'], string> = {
 }
 
 const ORIGIN_TONE: Record<CashBookTransaction['origin'], { bg: string; color: string }> = {
-  // Money in reads green, recurring cost amber, obra cost tijolo; manual entries stay neutral.
+  // Money in reads green, recurring cost amber; obra cost and manual entries stay neutral
+  // (the red amount already says "saída"; obra cost carries the obra icon instead).
   MANUAL: { bg: 'var(--color-neutral-200)', color: 'var(--color-neutral-700)' },
   INSTALLMENT: { bg: 'var(--color-success-bg)', color: 'var(--color-success)' },
   FIXED_EXPENSE: { bg: 'var(--color-warning-bg)', color: 'var(--color-warning-text)' },
   SALE_PAYMENT: { bg: 'var(--color-success-bg)', color: 'var(--color-success)' },
-  WORK_COST: { bg: 'var(--color-accent-bg)', color: 'var(--color-accent)' },
+  WORK_COST: { bg: 'var(--color-neutral-200)', color: 'var(--color-neutral-700)' },
 }
 
 // A coluna `origin` é texto livre no banco: uma origem nova não pode derrubar a página.
@@ -311,6 +312,11 @@ export function CashBookPage() {
                           color: (ORIGIN_TONE[transaction.origin] ?? UNKNOWN_ORIGIN_TONE).color,
                         }}
                       >
+                        {transaction.origin === 'WORK_COST' && (
+                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 4, verticalAlign: '-2px' }}>
+                            <path d="M2 21h20M5 21V9l7-5 7 5v12M9 21v-5h6v5" />
+                          </svg>
+                        )}
                         {ORIGIN_LABEL[transaction.origin] ?? transaction.origin}
                       </span>
                     </div>
@@ -326,10 +332,10 @@ export function CashBookPage() {
                         fontSize: '1.15rem',
                         fontWeight: 700,
                         color: transaction.type === 'INCOME' ? 'var(--color-success)' : 'var(--color-danger)',
+                        whiteSpace: 'nowrap',
                       }}
                     >
-                      {transaction.type === 'INCOME' ? '+' : '-'}
-                      {formatCurrency(transaction.amount)}
+                      {`${transaction.type === 'INCOME' ? '+' : '-'}${formatCurrency(transaction.amount)}`}
                     </div>
                     <div style={{ fontSize: '0.82rem', color: 'var(--color-neutral-500)' }}>
                       {TYPE_LABEL[transaction.type]}
@@ -339,13 +345,11 @@ export function CashBookPage() {
 
                 <div style={metaGridStyle}>
                   <MetaItem label="Criado em" value={new Date(transaction.createdAt).toLocaleDateString('pt-BR')} />
-                  <MetaItem label="Editável" value={manageable ? 'Sim' : 'Não'} />
-                  <MetaItem label="Origem técnica" value={transaction.origin} mono />
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 16, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.82rem', color: manageable ? 'var(--color-neutral-600)' : 'var(--color-warning)' }}>
-                    {manageable ? 'Lançamento manual disponível para ajuste.' : 'Lançamento automático mantido apenas para consulta.'}
+                  <span style={{ fontSize: '0.82rem', color: 'var(--color-neutral-600)' }}>
+                    {manageable ? 'Lançamento manual: pode ser editado.' : 'Gerado automaticamente; edite na origem.'}
                   </span>
 
                   {manageable ? (
@@ -362,9 +366,7 @@ export function CashBookPage() {
                         {isDeleting ? 'Excluindo...' : 'Excluir'}
                       </button>
                     </div>
-                  ) : (
-                    <span style={autoLockStyle}>Sem ações manuais</span>
-                  )}
+                  ) : null}
                 </div>
               </article>
             )
@@ -570,16 +572,6 @@ const secondaryButtonStyle: React.CSSProperties = {
 }
 
 const dangerButtonStyle: React.CSSProperties = { ...btnRowDanger, minHeight: 36 }
-
-const autoLockStyle: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  border: '1px dashed var(--color-neutral-300)',
-  borderRadius: 999,
-  padding: '6px 10px',
-  fontSize: '0.78rem',
-  color: 'var(--color-neutral-600)',
-}
 
 const errorCardStyle: React.CSSProperties = {
   background: 'var(--color-surface)',

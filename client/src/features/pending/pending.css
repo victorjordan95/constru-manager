@@ -4,12 +4,12 @@
 .pending-page h3 { font-size: 1.05rem; margin: 10px 0 6px; }
 .pending-page p { line-height: 1.6; margin: 6px 0; max-width: 78ch; }
 .pending-header, .pending-section-heading, .pending-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.pending-total { font-weight: 700; background: var(--color-primary-bg); padding: 10px 16px; border-radius: 8px; }
+.pending-total { font-weight: 700; color: var(--color-neutral-700); font-variant-numeric: tabular-nums; }
 .pending-update { font-size: .85rem; color: var(--color-neutral-700); margin: 12px 0; }
 .pending-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
 .pending-filters label { display: grid; gap: 6px; font-size: .9rem; flex: 1; min-width: 180px; font-weight: 600; }
 .pending-filters input, .pending-filters select { min-height: 44px; padding: 9px 12px; border: 1px solid var(--color-neutral-400); border-radius: 6px; background: var(--color-surface); color: var(--color-neutral-900); width: 100%; box-sizing: border-box; }
-.pending-button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 9px 14px; box-sizing: border-box; border: 1px solid var(--color-neutral-400); border-radius: 6px; background: var(--color-surface); color: var(--color-primary); font-weight: 600; text-decoration: none; cursor: pointer; text-align: center; }
+.pending-button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 9px 14px; box-sizing: border-box; border: 1px solid var(--color-neutral-300); border-radius: 6px; background: var(--color-surface); color: var(--color-neutral-800); font-weight: 700; text-decoration: none; cursor: pointer; text-align: center; }
 .pending-button--primary, .pending-views [aria-current] { color: var(--color-surface); background: var(--color-primary); border-color: var(--color-primary); }
 .pending-button:disabled { opacity: .55; cursor: default; }
 .pending-page :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
@@ -45,3 +45,4 @@
 [data-source-focus="true"] { outline: 3px solid var(--color-primary); outline-offset: 3px; scroll-margin-top: 24px; }
 @media(max-width: 680px) { .pending-item, .radar-signals li { flex-direction: column; align-items: stretch; } .radar-briefing, .pending-focus { padding: 18px; } .pending-filters label { min-width: 100%; } .radar-indicators { grid-template-columns: 1fr 1fr; gap: 18px 12px; } .radar-indicators dd { font-size: 1.3rem; } .pending-kind { display: block; margin: 10px 0; } }
 @media(prefers-reduced-motion: reduce) { .pending-page * { transition: none !important; scroll-behavior: auto !important; } }
+.pending-button:not(:disabled):hover { filter: none; border-color: var(--color-neutral-500); }

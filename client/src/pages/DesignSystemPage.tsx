@@ -305,8 +305,8 @@ const TOASTS = [
 const DEBT: Array<[string, string, string]> = [
   ['Estilos inline no app', 'Telas antigas ainda declaram botões e campos com style={{}} (cerca de 1.200 ocorrências). Já herdam cor, fonte e foco dos tokens, mas não tamanho nem raio.', 'Ao tocar uma tela, trocar por .p-btn, .p-card e .p-badge (components/ui.css).'],
   ['Escala de texto do app solta', 'Aparecem 0.78, 0.8, 0.82, 0.85, 0.9, 1.1, 1.15 e 1.4rem além da escala.', 'Arredondar para 0.75, 0.875, 1, 1.25 ou 1.5rem.'],
-  ['Painel financeiro em cartões iguais', 'FinanceDashboardPage repete cinco cartões de métrica do mesmo tamanho.', 'Seguir o Painel inicial: primeiro o que precisa de ação, depois os números.'],
-  ['Rótulos de status em caixa de título', 'STATUS_LABEL usa "Em Análise", "Aceito pelo Cliente", "Sem Retorno".', 'Passar para "Em análise", "Aceito pelo cliente", "Sem retorno" junto com os botões que repetem esses textos.'],
+  ['Livro caixa em grade de cartões', 'Cada lançamento é um cartão; numa lista longa a leitura de valores fica lenta.', 'Avaliar tabela no desktop e manter cartões só no celular.'],
+  ['Plural com (s) no servidor', 'Textos montados na API podem trazer "(s)". No app use plural()/pluralWord() de lib/format.', 'Mover a montagem do texto para o cliente ou pluralizar na API.'],
   ['Tokens de marca com apelidos', 'LandingPage.css (--lp-*) e o portal (--wp-*) apontam para --brand-*.', 'Telas novas usam --brand-* direto.'],
 ]
 

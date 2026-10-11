@@ -9,6 +9,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import { usePagedList } from '@/components/usePagedList'
 import { btnRow, btnRowDanger } from '@/components/actionStyles'
+import { SortHeader } from '@/components/SortHeader'
 
 const ICON_EXPENSES = 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'
 
@@ -25,14 +26,14 @@ function SortableHeader({
   currentSort: { key: SortKey; dir: SortDir }
   onSort: (key: SortKey) => void
 }) {
-  const isActive = currentSort.key === sortKey
   return (
-    <th
-      onClick={() => onSort(sortKey)}
-      style={{ padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
-    >
-      {label}{isActive ? (currentSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}
-    </th>
+    <SortHeader
+      label={label}
+      active={currentSort.key === sortKey}
+      dir={currentSort.dir}
+      onSort={() => onSort(sortKey)}
+      style={{ padding: '8px 12px', fontSize: '0.85rem' }}
+    />
   )
 }
 
@@ -213,7 +214,7 @@ export function ExpensesListPage() {
         <div className="page-actions">
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           <Link to={'/expenses/new' as any}>
-            <button style={btnPrimary}>+ Nova Despesa</button>
+            <button style={btnPrimary}>+ Nova despesa</button>
           </Link>
         </div>
       </div>
@@ -221,7 +222,7 @@ export function ExpensesListPage() {
         {expenses?.length === 0 ? (
           <EmptyState iconPath={ICON_EXPENSES} title="Nenhuma despesa cadastrada" description="Registre despesas recorrentes ou avulsas para incluir no balanço."
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            action={<Link to={'/expenses/new' as any}><button style={btnPrimary}>+ Nova Despesa</button></Link>} />
+            action={<Link to={'/expenses/new' as any}><button style={btnPrimary}>+ Nova despesa</button></Link>} />
         ) : (
           <>
             <div className="list-filter-bar" style={{ padding: '10px 12px', borderBottom: '1px solid var(--color-neutral-200)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -237,7 +238,7 @@ export function ExpensesListPage() {
                 <select value={filterYear} onChange={(e) => setFilterYear(e.target.value)} style={selectStyle}>
                   {yearOptions.map((y) => <option key={y} value={y}>{y}</option>)}
                 </select>
-                <button onClick={applyMonthFilter} style={{ ...btnPrimary, padding: '5px 10px', fontSize: '0.8rem' }}>Filtrar</button>
+                <button onClick={applyMonthFilter} style={btnRow}>Filtrar</button>
                 {monthFilter && (
                   <button onClick={clearMonthFilter} style={{ padding: '5px 10px', fontSize: '0.8rem', background: 'var(--color-neutral-200)', color: 'var(--color-neutral-700)', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
                     Limpar

@@ -5,7 +5,7 @@ test.describe('Despesas Fixas', () => {
     // ── CREATE ──────────────────────────────────────────────────────────────
     await page.goto('/expenses');
     // The label repeats in the empty state, so pin it to the header action
-    await page.locator('.page-actions').getByRole('button', { name: '+ Nova Despesa' }).click();
+    await page.locator('.page-actions').getByRole('button', { name: '+ Nova despesa' }).click();
     await expect(page).toHaveURL('/expenses/new');
 
     await page.getByLabel('Nome *').fill('E2E Conta Luz Teste');

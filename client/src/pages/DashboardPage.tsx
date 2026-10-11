@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useQuotes } from '@/features/quotes/hooks'
 import { useOverdueInstallments, useUpcomingInstallments } from '@/features/finance/hooks'
 import { STATUS_LABEL, STATUS_COLOR } from '@/features/quotes/statusLabels'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, plural } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuthStore } from '@/stores/authStore'
 import { PageLoading } from '@/components/PageLoading'
@@ -22,8 +22,6 @@ function greeting(date: Date) {
   const h = date.getHours()
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 function AttentionRow({ to, tone, count, label, detail }: { to: string; tone: 'danger' | 'warn' | 'info'; count: number; label: string; detail?: string }) {
   return (

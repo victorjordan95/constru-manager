@@ -51,7 +51,7 @@ export function KitsListPage() {
         <h1 style={{ fontSize: '1.5rem' }}>Kits</h1>
         {user?.role === 'ADMIN' && (
           <div className="page-actions">
-            <Link to="/kits/new"><button style={btnPrimary}>+ Novo Kit</button></Link>
+            <Link to="/kits/new"><button style={btnPrimary}>+ Novo kit</button></Link>
           </div>
         )}
       </div>
@@ -64,7 +64,7 @@ export function KitsListPage() {
 
       {paginated.length === 0 && !search && (
         <EmptyState iconPath={ICON_KITS} title="Nenhum kit cadastrado" description="Kits agrupam produtos para agilizar a criação de orçamentos."
-          action={user?.role === 'ADMIN' ? <Link to="/kits/new"><button style={btnPrimary}>+ Novo Kit</button></Link> : undefined} />
+          action={user?.role === 'ADMIN' ? <Link to="/kits/new"><button style={btnPrimary}>+ Novo kit</button></Link> : undefined} />
       )}
       {paginated.length === 0 && search && (
         <p style={{ color: 'var(--color-neutral-600)' }}>Nenhum kit encontrado.</p>

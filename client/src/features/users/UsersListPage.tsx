@@ -45,14 +45,14 @@ export function UsersListPage() {
         <h1 style={{ fontSize: '1.5rem' }}>Usuários</h1>
         <div className="page-actions">
           <Link to="/users/new">
-            <button style={btnPrimary}>+ Novo Usuário</button>
+            <button style={btnPrimary}>+ Novo usuário</button>
           </Link>
         </div>
       </div>
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-neutral-300)' }}>
         {users?.length === 0 ? (
           <EmptyState iconPath={ICON_USERS} title="Nenhum usuário cadastrado"
-            action={<Link to="/users/new"><button style={btnPrimary}>+ Novo Usuário</button></Link>} />
+            action={<Link to="/users/new"><button style={btnPrimary}>+ Novo usuário</button></Link>} />
         ) : (
           <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>

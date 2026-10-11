@@ -41,11 +41,11 @@ export function DrePage() {
           <PrintButton className="page-actions" label="Baixar / imprimir" style={{ padding: '7px 10px', border: '1px solid var(--color-neutral-300)', borderRadius: 6, background: 'var(--color-surface)', color: 'var(--color-primary)', fontWeight: 600 }} />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={prevMonth} style={navBtnStyle}>◄</button>
+          <button onClick={prevMonth} style={navBtnStyle} aria-label="Mês anterior"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
           <span style={{ fontWeight: 600, minWidth: 0, textAlign: 'center' }}>
             {MONTH_NAMES[month - 1]} {year}
           </span>
-          <button onClick={nextMonth} style={navBtnStyle}>►</button>
+          <button onClick={nextMonth} style={navBtnStyle} aria-label="Próximo mês"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
         </div>
       </div>
 
@@ -98,14 +98,14 @@ export function DrePage() {
                 </tr>
               ))}
               <tr style={{ borderTop: '1px solid var(--color-neutral-300)', background: 'var(--color-neutral-100)' }}>
-                <td style={{ ...tdLabel, fontWeight: 600 }}>Total Despesas</td>
+                <td style={{ ...tdLabel, fontWeight: 600 }}>Total de despesas</td>
                 <td style={{ ...tdVal, fontWeight: 600 }}>{formatCurrency(data.despesaPrevista)}</td>
                 <td style={{ ...tdVal, fontWeight: 600 }}>{formatCurrency(data.despesaRealizada)}</td>
               </tr>
 
               {/* RESULTADO */}
               <tr style={{ borderTop: '2px solid var(--color-neutral-300)' }}>
-                <td style={{ ...tdLabel, fontWeight: 700 }}>RESULTADO DO MÊS</td>
+                <td style={{ ...tdLabel, fontWeight: 700 }}>Resultado do mês</td>
                 <td style={{ ...tdVal, fontWeight: 700, color: resultColor(data.resultadoPrevisto) }}>
                   {formatCurrency(data.resultadoPrevisto)}
                 </td>
@@ -122,14 +122,15 @@ export function DrePage() {
 }
 
 const navBtnStyle: CSSProperties = {
-  background: 'var(--color-primary-bg)',
-  color: 'var(--color-primary)',
-  border: 'none',
-  borderRadius: 4,
-  padding: '4px 10px',
+  display: 'inline-grid',
+  placeItems: 'center',
+  width: 36,
+  height: 36,
+  background: 'var(--color-surface)',
+  color: 'var(--color-neutral-800)',
+  border: '1px solid var(--color-neutral-300)',
+  borderRadius: 6,
   cursor: 'pointer',
-  fontWeight: 600,
-  fontSize: '0.875rem',
 }
 
 const thStyle: CSSProperties = {
