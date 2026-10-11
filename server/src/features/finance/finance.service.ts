@@ -770,6 +770,11 @@ export function loadSaleForReceivables(where: Prisma.SaleWhereInput) {
   return prisma.sale.findFirst({ where, include: saleReceivablesInclude });
 }
 
+export async function getInstallmentReceivable(organizationId: string, id: string): Promise<ReceivableResponse | null> {
+  const sale = await loadSaleForReceivables({ quote: { organizationId }, installments: { some: { id } } })
+  return sale ? buildSaleReceivables(sale, new Date()).find(row => row.data.kind === 'INSTALLMENT' && row.data.id === id)?.data ?? null : null
+}
+
 export async function getReceivables(
   organizationId: string,
   query: ReceivablesQuery = { status: 'OPEN', limit: 100 },

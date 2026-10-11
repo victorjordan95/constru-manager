@@ -17,7 +17,7 @@ export function WorkReceiptForm({ workId, costId, onSaved }: { workId: string; c
     try {
       let receiptId = existing
       if (file) {
-        if (!uploaded.current) uploaded.current = (await uploadWorkFile(workId, file, 'RECEIPT')).id
+        if (!uploaded.current) uploaded.current = (await uploadWorkFile(workId, file, 'RECEIPT', '')).id
         receiptId = uploaded.current
       }
       if (!receiptId) { setError('Escolha um comprovante ou envie um arquivo.'); return }

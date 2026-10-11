@@ -27,12 +27,14 @@ type Props = {
   summary?: ReactNode
   /** Buttons for the section, hidden while it is collapsed. */
   actions?: ReactNode
+  forceOpen?: boolean
   defaultOpen?: boolean
   children: ReactNode
 }
 
-export function WorkSection({ name, title, description, summary, actions, defaultOpen = true, children }: Props) {
+export function WorkSection({ name, title, description, summary, actions, defaultOpen = true, forceOpen = false, children }: Props) {
   const [open, setOpen] = useState(() => readStore()[name] ?? defaultOpen)
+  const expanded = forceOpen || open
   const bodyId = useId()
   const titleId = useId()
 
@@ -44,9 +46,9 @@ export function WorkSection({ name, title, description, summary, actions, defaul
   }
 
   return (
-    <section className={`works-panel works-section${open ? '' : ' works-section--closed'}`} aria-labelledby={titleId}>
+    <section className={`works-panel works-section${expanded ? '' : ' works-section--closed'}`} aria-labelledby={titleId}>
       <div className="works-section__header">
-        <button type="button" className="works-section__toggle" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
+        <button type="button" className="works-section__toggle" aria-expanded={expanded} aria-controls={bodyId} onClick={toggle}>
           <span className="works-section__chevron" aria-hidden="true" />
           <span className="works-section__heading">
             <span className="works-section__title" id={titleId} role="heading" aria-level={2}>{title}</span>
@@ -55,10 +57,10 @@ export function WorkSection({ name, title, description, summary, actions, defaul
         </button>
         <div className="works-section__aside">
           {summary !== undefined && <span className="works-section__summary">{summary}</span>}
-          {open && actions}
+          {expanded && actions}
         </div>
       </div>
-      <div className="works-section__body" id={bodyId} hidden={!open}>{children}</div>
+      <div className="works-section__body" id={bodyId} hidden={!expanded}>{children}</div>
     </section>
   )
 }

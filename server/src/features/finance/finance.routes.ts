@@ -6,6 +6,7 @@ import {
   handleUpdateBalance,
   handleGetSummary,
   handleGetReceivables,
+  handleGetInstallmentReceivable,
   handleGetReceivablePix,
   handleListAuditEvents,
   handleRecordInstallmentPayment,
@@ -30,6 +31,7 @@ financeRouter.get('/balance', handleGetBalance);
 financeRouter.put('/balance', handleUpdateBalance);
 financeRouter.get('/summary', handleGetSummary);
 financeRouter.get('/receivables', handleGetReceivables);
+financeRouter.get('/receivables/installment/:id', handleGetInstallmentReceivable);
 financeRouter.get('/receivables/:kind/:id/pix', handleGetReceivablePix);
 financeRouter.get('/audit', handleListAuditEvents);
 financeRouter.get('/cashflow', handleGetCashflow);

@@ -70,3 +70,16 @@ it('verifies the owned source independently of list filters and reports actual r
   await prisma.installment.delete({ where: { id: parcel } })
   expect((await get(path)).status).toBe(404)
 })
+
+it('loads a dedicated installment even outside monthly filters and limits', async () => {
+  const client = await prisma.client.create({ data: { organizationId: org, name: 'Old client' } })
+  const quote = await prisma.quote.create({ data: { organizationId: org, clientId: client.id, quoteNumber: 2, status: 'ACCEPTED' } })
+  const sale = await prisma.sale.create({ data: { quoteId: quote.id, total: 3000, paymentType: 'INSTALLMENTS' } })
+  const old = await prisma.installment.create({ data: { saleId: sale.id, amount: 3000, dueDate: new Date('2020-01-01'), paidAmount: 500 } })
+  const path = `/finance/receivables/installment/${old.id}`
+  expect((await get(path)).body).toMatchObject({ id: old.id, kind: 'INSTALLMENT', remainingAmount: 2500, dueDate: '2020-01-01' })
+  expect((await get(path, sales)).status).toBe(403)
+  expect((await get(path, foreign)).status).toBe(404)
+  await prisma.installment.update({ where: { id: old.id }, data: { paidAmount: 3000 } })
+  expect((await get(path, finance)).body.status).toBe('PAID')
+})

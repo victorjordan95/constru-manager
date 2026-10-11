@@ -1,3 +1,4 @@
+import { invalidatePending } from '@/features/pending/invalidation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   addWorkNote,
@@ -45,6 +46,7 @@ export function useCreateWork() {
 }
 
 function invalidateWorkQueries(queryClient: ReturnType<typeof useQueryClient>, id?: string) {
+  void invalidatePending(queryClient)
   void queryClient.invalidateQueries({ queryKey: ['works'] })
   if (id) void queryClient.invalidateQueries({ queryKey: ['works', id] })
 }

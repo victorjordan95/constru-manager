@@ -1,4 +1,5 @@
-import { validatePendingSearch } from '@/features/pending/PendingPage'
+import { validateSourceSearch } from '@/features/pending/source-search'
+import { validatePendingSearch } from '@/features/pending/pending-search'
 import { createRouter, createRoute, createRootRoute, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { refreshSession } from '@/lib/refreshSession'
 import { useAuthStore } from '@/stores/authStore'
@@ -218,6 +219,7 @@ const workDetailRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/works/$id',
   component: lazyRouteComponent(() => import('@/features/works/WorkDetailPage'), 'WorkDetailPage'),
+  validateSearch: validateSourceSearch,
   beforeLoad: () => requireRouteAccess('/works'),
 })
 
@@ -225,6 +227,7 @@ const workCostsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/works/$id/costs',
   component: lazyRouteComponent(() => import('@/features/works/WorkCostsPage'), 'WorkCostsPage'),
+  validateSearch: validateSourceSearch,
   beforeLoad: () => requireRouteAccess('/works'),
 })
 
@@ -260,6 +263,7 @@ const financeDashboardRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/finance',
   component: lazyRouteComponent(() => import('@/features/finance/FinanceDashboardPage'), 'FinanceDashboardPage'),
+  validateSearch: validateSourceSearch,
   beforeLoad: () => requireRouteAccess('/finance'),
 })
 

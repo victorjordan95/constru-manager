@@ -1,5 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
-import { Link, useParams } from '@tanstack/react-router'
+import { PendingReturnLink } from '@/features/pending/SourceLink'
+import { validateSourceSearch } from '@/features/pending/source-search'
+import '@/features/pending/pending.css'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { api } from '@/lib/axios'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { PageLoading } from '@/components/PageLoading'
@@ -131,8 +134,10 @@ function StageDot({ stage }: { stage: WorkStage }) {
 }
 
 export function WorkDetailPage() {
+  const { stageId, returnTo } = useSearch({ strict: false }) as ReturnType<typeof validateSourceSearch>
   const { id } = useParams({ strict: false }) as { id: string }
   const { data: work, isLoading, error } = useWork(id)
+  useEffect(() => { if (stageId && work) { const node = document.getElementById(`stage-${stageId}`); node?.focus(); node?.scrollIntoView({ block: 'center' }) } }, [stageId, work])
   const { user } = useAuthStore()
   const canEdit = user?.role === 'ADMIN' || user?.role === 'SALES'
   const { data: users = [] } = useWorkUsers()
@@ -409,10 +414,13 @@ export function WorkDetailPage() {
 
       <div className="works-detail__layout">
         <main>
+          {returnTo && <PendingReturnLink returnTo={returnTo} />}
+          {stageId && !work.stages.some(stage => stage.id === stageId) && <p role="status">Etapa indisponível nesta obra.</p>}
           <WorkFinancialSummary work={work} />
           {work.saleId && <WorkChangeOrdersPanel workId={work.id} />}
           <WorkSection
             name="stages"
+            forceOpen={Boolean(stageId)}
             title="Cronograma"
             description="Etapas na ordem de execução."
             summary={`${stageCountLabel} · ${work.progress}% concluído`}
@@ -428,7 +436,7 @@ export function WorkDetailPage() {
             ) : (
               <div className="works-timeline">
                 {work.stages.map((stage, index) => (
-                  <article className="works-stage" key={stage.id}>
+                  <article className="works-stage" key={stage.id} id={`stage-${stage.id}`} tabIndex={-1} data-source-focus={stageId === stage.id}>
                     <div className="works-stage__rail"><StageDot stage={stage} /></div>
                     <div className="works-stage__card">
                       {editingStageId === stage.id && canEdit ? (

@@ -14,8 +14,8 @@ export function FocusSession({ role, returnTo }: { role: PendingRole; returnTo: 
   const state = useQuery({ queryKey: ['pending', user?.organizationId, role, 'item', currentId], queryFn: () => getPendingItemState(mission!.item.type, mission!.item.id.slice(mission!.item.type.length + 1)), enabled: Boolean(mission), retry: false, staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: 'always' })
   /* eslint-disable react-hooks/set-state-in-effect -- announce an exact server-confirmed resolution */
   useEffect(() => {
-    if (state.data?.state === 'RESOLVED' && currentId) { setNotice('Pendência resolvida. A origem foi conferida.'); resolve(currentId); void qc.invalidateQueries({ queryKey: ['pending'] }) }
-  }, [state.data, currentId, resolve, qc])
+    if (!state.isFetching && state.isSuccess && state.data?.state === 'RESOLVED' && currentId) { setNotice('Pendência resolvida. A origem foi conferida.'); resolve(currentId); void qc.invalidateQueries({ queryKey: ['pending'] }) }
+  }, [state.data, state.isFetching, state.isSuccess, currentId, resolve, qc])
   /* eslint-enable react-hooks/set-state-in-effect */
   const unavailable = (state.error as { response?: { status?: number } })?.response?.status === 404
   return <section className="pending-focus" aria-label="Modo foco"><h2>Uma ação por vez</h2><p>As ações puladas continuam no Radar. {skippedIds.length} pulada(s) nesta sessão.</p><p role="status" aria-live="polite">{notice}</p>

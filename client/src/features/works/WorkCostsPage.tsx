@@ -1,7 +1,10 @@
+import { PendingReturnLink } from '@/features/pending/SourceLink'
+import { validateSourceSearch } from '@/features/pending/source-search'
+import '@/features/pending/pending.css'
 import { WorkReceiptForm } from './WorkReceiptForm'
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useParams } from '@tanstack/react-router'
+import { useParams, useSearch } from '@tanstack/react-router'
 import { api } from '@/lib/axios'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { PageLoading } from '@/components/PageLoading'
@@ -29,6 +32,7 @@ const costStatusName = (status: Cost['status']) => status === 'PAID' ? 'Pago' : 
 type StatusFilter = 'ALL' | 'OPEN' | 'PAID' | 'CANCELLED'
 
 export function WorkCostsPage() {
+  const { costId, action, returnTo } = useSearch({ strict: false }) as ReturnType<typeof validateSourceSearch>
   const { id } = useParams({ strict: false }) as { id: string }
   const { data: work, isLoading: workLoading } = useWork(id)
   const { data, isLoading, isError, refetch } = useWorkCosts(id)
@@ -105,6 +109,11 @@ export function WorkCostsPage() {
     },
     onError: caught => setError(commercialMessage(caught)),
   })
+
+  useEffect(() => {
+    if (costId) { setStageFilter('ALL'); setStatusFilter('ALL'); setCategoryFilter(''); if (action === 'receipt') setReceiptCostId(costId) }
+  }, [costId, action])
+  useEffect(() => { if (costId && data) { const node = document.getElementById(`cost-${costId}`); node?.focus(); node?.scrollIntoView({ block: 'center' }) } }, [costId, data, stageFilter, statusFilter, categoryFilter])
 
   const stageName = (stageId: string | null) => stages.find(stage => stage.id === stageId)?.name ?? 'Sem etapa'
 
@@ -328,8 +337,11 @@ export function WorkCostsPage() {
             </WorkSection>
           )}
 
+          {returnTo && <PendingReturnLink returnTo={returnTo} />}
+          {costId && !data.costs.some(cost => cost.id === costId) && <p role="status">Custo indisponível nesta obra.</p>}
           <WorkSection
             name="costs-list"
+            forceOpen={Boolean(costId)}
             title="Compromissos e pagamentos"
             description={`Materiais, mão de obra e serviços de ${scopeLabel}.`}
             summary={`${visibleCosts.length} ${visibleCosts.length === 1 ? 'registro' : 'registros'}`}
@@ -339,7 +351,7 @@ export function WorkCostsPage() {
             ) : (
               <ul className="commercial-list commercial-cost-list">
                 {visibleCosts.map(cost => (
-                  <li key={cost.id}>
+                  <li key={cost.id} id={`cost-${cost.id}`} tabIndex={-1} data-source-focus={costId === cost.id}>
                     <div className="commercial-cost">
                       <strong>{cost.description} · {formatCurrency(cost.amount)}</strong>
                       <span>{stageName(cost.stageId)} · {cost.category} · {costStatusName(cost.status)}{cost.supplierName ? ` · ${cost.supplierName}` : ''}</span>

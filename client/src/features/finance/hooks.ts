@@ -1,3 +1,4 @@
+import { invalidatePending } from '@/features/pending/invalidation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getFinanceSummary,
@@ -55,6 +56,7 @@ export function usePayInstallment() {
   return useMutation({
     mutationFn: (id: string) => payInstallment(id),
     onSuccess: () => {
+      void invalidatePending(qc);
       void qc.invalidateQueries({ queryKey: ['finance'] });
       void qc.invalidateQueries({ queryKey: ['quotes'] });
     },
@@ -74,6 +76,7 @@ export function useRecordInstallmentPayment() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: PaymentInput }) => recordInstallmentPayment(id, input),
     onSuccess: () => {
+      void invalidatePending(qc);
       void qc.invalidateQueries({ queryKey: ['finance'] });
       void qc.invalidateQueries({ queryKey: ['quotes'] });
     },
@@ -85,6 +88,7 @@ export function useRecordSalePayment() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: PaymentInput }) => recordSalePayment(id, input),
     onSuccess: () => {
+      void invalidatePending(qc);
       void qc.invalidateQueries({ queryKey: ['finance'] });
       void qc.invalidateQueries({ queryKey: ['quotes'] });
     },

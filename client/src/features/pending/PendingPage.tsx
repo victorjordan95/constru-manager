@@ -1,3 +1,4 @@
+import type { PendingSearch } from './pending-search'
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { PageLoading } from '@/components/PageLoading'
@@ -14,10 +15,6 @@ import { pendingLabels } from './pending.utils'
 import type { PendingPriority, PendingQuery, PendingRole, PendingType } from './types'
 import './pending.css'
 
-export type PendingSearch = { type?: PendingType; priority?: PendingPriority; workId?: string; q?: string; page?: number; view?: 'radar' | 'focus' | 'all' }
-export function validatePendingSearch(search: Record<string, unknown>): PendingSearch {
-  return { type: typeof search.type === 'string' && search.type in pendingLabels ? search.type as PendingType : undefined, priority: search.priority === 'URGENT' || search.priority === 'ATTENTION' ? search.priority : undefined, workId: typeof search.workId === 'string' && search.workId.length <= 100 ? search.workId : undefined, q: typeof search.q === 'string' ? search.q.trim().slice(0, 100) : undefined, page: Number.isInteger(Number(search.page)) && Number(search.page) > 0 && Number(search.page) <= 100000 ? Number(search.page) : 1, view: search.view === 'all' || search.view === 'focus' ? search.view : 'radar' }
-}
 export function PendingPage() {
   usePageTitle('Radar da Obra')
   const search = useSearch({ strict: false }) as PendingSearch
@@ -49,6 +46,6 @@ export function PendingPage() {
     </div>
     <nav className="pending-views" aria-label="Visualização de pendências">{([['radar', 'Radar'], ['focus', 'Foco'], ['all', 'Lista completa']] as const).map(([value, label]) => <button key={value} className="pending-button" aria-current={view === value ? 'page' : undefined} onClick={() => change({ view: value, page: query.page })}>{label}</button>)}</nav>
     <RadarBriefing data={data} role={role} filtered={filtered} />
-    {!data.total ? <section className="pending-empty"><h2>{filtered ? 'Nenhum resultado neste recorte' : 'Tudo conferido por aqui'}</h2><p>{filtered ? 'Ajuste os filtros para encontrar outros registros.' : 'Nenhuma das quatro condições de pendência foi encontrada nos registros disponíveis.'}</p></section> : view === 'radar' ? <><NextMoves missions={data.radar.missions} role={role} returnTo={location.href} onFocus={() => change({ view: 'focus' })} /><WorkSignalsTable radar={data.radar} onWork={workId => change({ workId })} /></> : view === 'focus' ? <FocusSession role={role} returnTo={location.href} /> : <section><h2>Consulta completa</h2><ul className="pending-list" aria-label="Pendências">{data.items.map(item => <li key={item.id}><PendingItemCard item={item} role={role} returnTo={location.href} /></li>)}</ul>{!data.items.length && <p>Esta página não tem registros. Volte à primeira página.</p>}<div className="pending-pagination"><button className="pending-button" disabled={query.page <= 1} onClick={() => change({ page: query.page - 1 })}>Anterior</button><span>Página {query.page} · {data.total} resultado(s)</span><button className="pending-button" disabled={!data.hasMore} onClick={() => change({ page: query.page + 1 })}>Próxima</button></div></section>}
+    {view === 'focus' ? <FocusSession role={role} returnTo={location.href} /> : !data.total ? <section className="pending-empty"><h2>{filtered ? 'Nenhum resultado neste recorte' : 'Tudo conferido por aqui'}</h2><p>{filtered ? 'Ajuste os filtros para encontrar outros registros.' : 'Nenhuma das quatro condições de pendência foi encontrada nos registros disponíveis.'}</p></section> : view === 'radar' ? <><NextMoves missions={data.radar.missions} role={role} returnTo={location.href} onFocus={() => change({ view: 'focus' })} /><WorkSignalsTable radar={data.radar} onWork={workId => change({ workId })} /></> : <section><h2>Consulta completa</h2><ul className="pending-list" aria-label="Pendências">{data.items.map(item => <li key={item.id}><PendingItemCard item={item} role={role} returnTo={location.href} /></li>)}</ul>{!data.items.length && <p>Esta página não tem registros. Volte à primeira página.</p>}<div className="pending-pagination"><button className="pending-button" disabled={query.page <= 1} onClick={() => change({ page: query.page - 1 })}>Anterior</button><span>Página {query.page} · {data.total} resultado(s)</span><button className="pending-button" disabled={!data.hasMore} onClick={() => change({ page: query.page + 1 })}>Próxima</button></div></section>}
   </main>
 }

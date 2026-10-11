@@ -7,6 +7,7 @@ import {
   recordInstallmentPayment,
   recordSalePayment,
   getReceivables,
+  getInstallmentReceivable,
   getReceivablePix,
   listAuditEvents,
   payInstallment,
@@ -152,6 +153,18 @@ export async function handleGetReceivables(req: Request, res: Response, next: Ne
     if (!parsed.success) { res.status(400).json({ error: 'Invalid query params', code: 'VALIDATION_ERROR' }); return; }
     res.json(await getReceivables(organizationId!, parsed.data));
   } catch (err) { next(err); }
+}
+
+export async function handleGetInstallmentReceivable(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const org = (req as AuthenticatedRequest).user.organizationId
+    if (!org) { res.status(403).json({ code: 'NO_ORGANIZATION' }); return }
+    const id = req.params.id
+    if (typeof id !== 'string' || id.length < 1 || id.length > 100) { res.status(400).json({ code: 'VALIDATION_ERROR' }); return }
+    const row = await getInstallmentReceivable(org, id)
+    if (!row) { res.status(404).json({ code: 'NOT_FOUND' }); return }
+    res.set('Cache-Control', 'private, no-store').json(row)
+  } catch (error) { next(error) }
 }
 
 export async function handleListAuditEvents(req: Request, res: Response, next: NextFunction): Promise<void> {

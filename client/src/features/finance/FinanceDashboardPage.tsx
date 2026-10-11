@@ -1,3 +1,6 @@
+import { useSearch } from '@tanstack/react-router'
+import { validateSourceSearch } from '@/features/pending/source-search'
+import { ReceivableSource } from './ReceivableSource'
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useFinanceSummary, useUpdateOpeningBalance, usePayExpenseLog, useOverdueInstallments, useReceivables } from './hooks';
@@ -31,6 +34,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function FinanceDashboardPage() {
+  const { receivableId, returnTo } = useSearch({ strict: false }) as ReturnType<typeof validateSourceSearch>
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
@@ -157,6 +161,7 @@ export function FinanceDashboardPage() {
       {modal}
       <ReceivePaymentModal target={selectedReceivable} onClose={() => setSelectedReceivable(null)} />
       <PixDialog pix={pixDialog} onClose={() => setPixDialog(null)} />
+      {receivableId && <ReceivableSource id={receivableId} returnTo={returnTo} onReceive={setSelectedReceivable} />}
       {/* Header + Month selector */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
