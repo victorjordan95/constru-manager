@@ -102,6 +102,7 @@ a {
 .pix-dialog__amount { font-size: 1.25rem; font-weight: 800; color: var(--color-primary); margin-bottom: 12px; }
 .pix-dialog__qr { display: flex; justify-content: center; margin-bottom: 12px; min-height: 240px; align-items: center; font-size: 0.875rem; text-align: center; }
 .pix-dialog__qr img { max-width: 100%; height: auto; }
+.pix-dialog__qr-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
 .pix-dialog__code { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; font-weight: 500; color: var(--color-neutral-600); }
 .pix-dialog__code textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 8px; border: 1px solid var(--color-neutral-300); border-radius: 6px; resize: none; }
 .pix-dialog__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
