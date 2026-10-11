@@ -27,6 +27,7 @@ export const paymentInput = z.object({ amount: money, paidAt: date.optional().de
 export const budgetRevisionInput = z.object({ note: z.string().trim().max(500).nullable().optional(), requestKey: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/) })
 export const financialClosureInput = z.object({ requestKey: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/) })
 export const linkSaleInput = z.object({ saleId: z.string().min(1).max(100) })
+export const receiptLinkInput = z.object({ receiptFileId: z.string().min(1).max(100) }).strict()
 export const changeInput = z.object({ title: shortText, scope: z.string().trim().min(1).max(5000), amount: money, additionalDays: z.number().int().min(0).max(365).default(0), dueDate: date, validUntil: date })
 export const decisionInput = z.object({ decision: z.enum(['ACCEPTED', 'REJECTED']), name: z.string().trim().min(2).max(160), consent: z.literal(true) })
 type Tx = Prisma.TransactionClient
@@ -85,6 +86,21 @@ export async function getCosts(workId: string, org: string) {
     const work = await owned(db, workId, org)
     return financialState(db, workId, work)
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
+}
+
+export async function linkCostReceipt(workId: string, costId: string, org: string, actor: string, receiptFileId: string) {
+  return prisma.$transaction(async db => {
+    await lockedOpen(db, workId, org)
+    const cost = await db.workCost.findFirst({ where: { id: costId, workId }, select: { id: true, status: true, receiptFileId: true } })
+    if (!cost) commercialError('NOT_FOUND', 404)
+    if (cost.status === 'CANCELLED') commercialError('COST_CANCELLED', 409)
+    const file = await db.workFile.findFirst({ where: { id: receiptFileId, workId, organizationId: org, category: 'RECEIPT' }, select: { id: true } })
+    if (!file) commercialError('INVALID_RECEIPT')
+    if (cost.receiptFileId === receiptFileId) return { id: cost.id, receiptFileId }
+    const result = await db.workCost.update({ where: { id: costId }, data: { receiptFileId }, select: { id: true, receiptFileId: true } })
+    await audit(db, org, actor, 'WORK_COST_RECEIPT_LINKED', workId, { costId, receiptFileId })
+    return result
+  }, { maxWait: 10000, timeout: 15000 })
 }
 
 export async function createBudgetRevision(workId: string, org: string, actor: string, input: z.infer<typeof budgetRevisionInput>) {

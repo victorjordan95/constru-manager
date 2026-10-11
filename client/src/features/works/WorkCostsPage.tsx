@@ -1,3 +1,4 @@
+import { WorkReceiptForm } from './WorkReceiptForm'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
@@ -45,6 +46,7 @@ export function WorkCostsPage() {
     enabled: canBudget && Boolean(work) && !work?.saleId,
   })
 
+  const [receiptCostId, setReceiptCostId] = useState<string | null>(null)
   const [mode, setMode] = useState<'cost' | 'budget' | null>(null)
   const [payingCostId, setPayingCostId] = useState<string | null>(null)
   const [receiptUpload, setReceiptUpload] = useState<File | null>(null)
@@ -99,7 +101,7 @@ export function WorkCostsPage() {
     onSuccess: async () => {
       setError('')
       setNotice('Registro salvo.')
-      await Promise.all([qc.invalidateQueries({ queryKey: key }), qc.invalidateQueries({ queryKey: ['works'] }), qc.invalidateQueries({ queryKey: ['finance'] })])
+      await Promise.all([qc.invalidateQueries({ queryKey: key }), qc.invalidateQueries({ queryKey: ['works'] }), qc.invalidateQueries({ queryKey: ['finance'] }), qc.invalidateQueries({ queryKey: ['pending'] })])
     },
     onError: caught => setError(commercialMessage(caught)),
   })
@@ -369,6 +371,8 @@ export function WorkCostsPage() {
                         {cost.payments.length === 0 && <button className="works-action-button" disabled={mutation.isPending} onClick={() => { if (window.confirm('Cancelar este custo?')) mutation.mutate({ path: `costs/${cost.id}/cancel` }) }}>Cancelar custo</button>}
                       </div>
                     )}
+                    {canBudget && !openClosure && cost.status !== 'CANCELLED' && <button className="works-action-button" onClick={() => setReceiptCostId(receiptCostId === cost.id ? null : cost.id)}>{cost.receiptFileId ? 'Trocar comprovante' : 'Vincular comprovante'}</button>}
+                    {receiptCostId === cost.id && canBudget && !openClosure && cost.status !== 'CANCELLED' && <WorkReceiptForm workId={id} costId={cost.id} onSaved={() => { setReceiptCostId(null); setNotice('Comprovante vinculado.') }} />}
                     {payingCostId === cost.id && (
                       <form className="commercial-payment-form" onSubmit={event => void submitPayment(event, cost)}>
                         <label>Valor<input name="amount" inputMode="decimal" defaultValue={(cost.remainingAmount / 100).toFixed(2).replace('.', ',')} required /></label>

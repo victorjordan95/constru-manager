@@ -125,3 +125,7 @@ export async function updateTemplate(id: string, payload: TemplatePayload): Prom
 export async function deactivateTemplate(id: string): Promise<void> {
   await api.delete(`/works/templates/${id}`)
 }
+
+export async function linkWorkCostReceipt(workId: string, costId: string, receiptFileId: string) {
+  return (await api.patch<{ id: string; receiptFileId: string }>(`/works/${workId}/costs/${costId}/receipt`, { receiptFileId })).data
+}
