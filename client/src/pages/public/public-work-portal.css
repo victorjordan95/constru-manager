@@ -1,28 +1,754 @@
-.work-portal { max-width: 760px; margin: 0 auto; padding: var(--space-2); font-size: var(--font-size-base); color: var(--color-neutral-900); overflow-wrap: anywhere; }
-.work-portal h1 { font-size: 1.5rem; margin: 0 0 var(--space-1); }
-.work-portal h2 { font-size: 1.125rem; margin: 0 0 var(--space-1); }
-.work-portal p { margin: 0 0 var(--space-1); }
-.work-portal__company { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
-.work-portal__company > div { display: flex; flex-direction: column; gap: 4px; }
-.work-portal__logo { max-height: 48px; max-width: 120px; object-fit: contain; }
-.work-portal__card { background: var(--color-surface); border: 1px solid var(--color-neutral-200); border-radius: 8px; padding: var(--space-2); margin-bottom: var(--space-2); }
-.work-portal__progress { height: 12px; background: var(--color-neutral-200); border-radius: 6px; overflow: hidden; margin: var(--space-1) 0; }
-.work-portal__progress > div { height: 100%; background: var(--color-primary); transition: width 0.3s; }
-.work-portal__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.work-portal__list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-1); padding-bottom: var(--space-1); border-bottom: 1px solid var(--color-neutral-200); }
-.work-portal__list li > small { flex-basis: 100%; color: var(--color-neutral-600); }
-.work-portal__badge { font-size: 0.875rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--color-primary-bg); color: var(--color-primary); }
-.work-portal__entry { padding: var(--space-1) 0; border-top: 1px solid var(--color-neutral-200); }
-.work-portal__entry time { font-size: 0.875rem; color: var(--color-neutral-600); }
-.work-portal__body { white-space: pre-line; }
-.work-portal__photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.work-portal__photos button { padding: 0; border: 0; background: none; cursor: pointer; }
-.work-portal__photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
-.work-portal__btn, .work-portal__lightbox-actions button { min-height: 44px; padding: 0 var(--space-2); border: 1px solid var(--color-primary); border-radius: 6px; background: var(--color-primary); color: var(--color-surface); font: inherit; cursor: pointer; }
-.work-portal__lightbox { position: fixed; inset: 0; z-index: 1000; background: rgb(0 0 0 / 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2); }
-.work-portal__lightbox img { max-width: 100%; max-height: calc(100vh - 120px); object-fit: contain; }
-.work-portal__lightbox-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: center; }
-.work-portal :focus-visible { outline: 3px solid var(--color-primary-light); outline-offset: 2px; }
-.work-portal__lightbox :focus-visible { outline-color: var(--color-surface); }
-.work-portal footer { text-align: center; color: var(--color-neutral-600); margin-top: var(--space-3); }
-@media (prefers-reduced-motion: reduce) { .work-portal * { transition: none !important; } }
+/* ── Portal do cliente, scoped via [data-page="portal"] ────────────────────────
+   Same language as the landing: brick drench, navy ink, Archivo condensed.
+   Stages read like the landing's obra: dashed = projeto, solid brick = feito. */
+
+[data-page='portal'] {
+  --wp-paper: oklch(0.972 0.004 250);
+  --wp-concrete: oklch(0.93 0.008 250);
+  --wp-line: oklch(0.86 0.01 250);
+  --wp-ink: oklch(0.24 0.055 258);
+  --wp-ink-2: oklch(0.32 0.06 258);
+  --wp-muted: oklch(0.42 0.03 255);
+  --wp-brick: oklch(0.44 0.13 34);
+  --wp-brick-2: oklch(0.38 0.115 33);
+  --wp-brick-text: oklch(0.47 0.15 36);
+  --wp-cream: oklch(0.97 0.012 60);
+  --wp-cream-dim: oklch(0.9 0.03 55);
+  --wp-amber: oklch(0.83 0.15 78);
+  --wp-good: oklch(0.45 0.11 155);
+  --wp-good-bg: oklch(0.94 0.04 155);
+  --wp-over: oklch(0.47 0.16 30);
+  --wp-over-bg: oklch(0.94 0.035 30);
+  --wp-gutter: clamp(16px, 5vw, 56px);
+  --wp-max: 880px;
+  --wp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* the shared Pix dialog reads app tokens; point them at the portal palette */
+  --color-primary: var(--wp-brick);
+  --color-primary-light: var(--wp-brick-text);
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-variation-settings: 'wdth' 100;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--wp-ink);
+  background-color: var(--wp-concrete);
+  background-image:
+    linear-gradient(oklch(0.24 0.055 258 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.24 0.055 258 / 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+  overflow-wrap: anywhere;
+  overflow-x: clip;
+}
+
+[data-page='portal'] *,
+[data-page='portal'] *::before,
+[data-page='portal'] *::after {
+  box-sizing: border-box;
+}
+
+:where([data-page='portal']) :where(h1, h2, p, dl, dd, ol, ul) {
+  margin: 0;
+}
+
+:where([data-page='portal']) :where(ol, ul) {
+  padding: 0;
+  list-style: none;
+}
+
+[data-page='portal'] :focus-visible {
+  outline: 3px solid var(--wp-ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.wp-hero :focus-visible,
+.wp-lightbox :focus-visible {
+  outline-color: var(--wp-amber);
+}
+
+/* ── Top bar ───────────────────────────────────────────────────────────────── */
+.wp-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 14px var(--wp-gutter);
+  background: var(--wp-paper);
+  border-bottom: 1px solid var(--wp-line);
+}
+
+.wp-top__org {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wp-top__org strong {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variation-settings: 'wdth' 72;
+}
+
+.wp-top__logo {
+  max-height: 40px;
+  max-width: 112px;
+  object-fit: contain;
+}
+
+.wp-top__contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.wp-top__contact a {
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--wp-ink-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.wp-top__contact a:hover {
+  background: var(--wp-concrete);
+  color: var(--wp-ink);
+}
+
+/* ── Hero: the brick wall ──────────────────────────────────────────────────── */
+.wp-hero {
+  color: var(--wp-cream);
+  background-color: var(--wp-brick);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32'%3E%3Cpath d='M0 .5h64M0 16.5h64M.5 0v16M32.5 16v16' stroke='%23fff' stroke-opacity='.07' fill='none'/%3E%3C/svg%3E");
+  padding: clamp(32px, 6vw, 72px) var(--wp-gutter) clamp(28px, 5vw, 56px);
+}
+
+.wp-hero__inner {
+  max-width: var(--wp-max);
+  margin: 0 auto;
+  animation: wp-rise 0.8s var(--wp-ease) both;
+}
+
+.wp-hero__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--wp-cream-dim);
+}
+
+.wp-hero__title {
+  font-size: clamp(2.75rem, 9vw, 5.5rem);
+  font-weight: 860;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'wdth' 62;
+  text-wrap: balance;
+}
+
+.wp-hero__address {
+  margin-top: 14px;
+  max-width: 48ch;
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+  color: var(--wp-cream-dim);
+}
+
+.wp-hero__meter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 16px 28px;
+  margin-top: clamp(28px, 4vw, 44px);
+  padding-top: clamp(20px, 3vw, 28px);
+  border-top: 2px solid oklch(0.97 0.012 60 / 0.35);
+}
+
+.wp-hero__pct {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--wp-cream-dim);
+}
+
+.wp-hero__pct b {
+  font-size: clamp(3.5rem, 10vw, 5.5rem);
+  font-weight: 860;
+  line-height: 0.8;
+  color: var(--wp-cream);
+  font-variation-settings: 'wdth' 62;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One course per stage: solid when done, half-laid while running, dashed when still projeto */
+.wp-courses {
+  display: flex;
+  gap: 4px;
+  height: 22px;
+  margin-bottom: 6px;
+}
+
+.wp-courses i {
+  flex: 1;
+  border-radius: 2px;
+  border: 2px dashed oklch(0.97 0.012 60 / 0.55);
+}
+
+.wp-courses i.is-completed {
+  border: 0;
+  background: var(--wp-cream);
+}
+
+.wp-courses i.is-in_progress {
+  border-style: solid;
+  border-color: var(--wp-cream);
+  background: linear-gradient(90deg, var(--wp-amber) 50%, transparent 50%);
+}
+
+.wp-courses i.is-fill {
+  border-style: solid;
+  background: linear-gradient(90deg, var(--wp-cream) calc(var(--v) * 100%), transparent 0);
+}
+
+.wp-hero__facts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-hero__facts dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--wp-cream-dim);
+}
+
+.wp-hero__facts dd {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+/* ── Pills ─────────────────────────────────────────────────────────────────── */
+.wp-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: var(--wp-concrete);
+  color: var(--wp-ink-2);
+}
+
+.wp-hero .wp-pill {
+  background: var(--wp-cream);
+  color: var(--wp-brick-2);
+}
+
+.wp-pill--paid,
+.wp-pill--accepted,
+.wp-pill--completed {
+  background: var(--wp-good-bg);
+  color: var(--wp-good);
+}
+
+.wp-pill--overdue,
+.wp-pill--rejected {
+  background: var(--wp-over-bg);
+  color: var(--wp-over);
+}
+
+.wp-pill--shared {
+  background: oklch(0.95 0.06 85);
+  color: oklch(0.42 0.09 70);
+}
+
+/* ── Body & sections ───────────────────────────────────────────────────────── */
+.wp-body {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--wp-max) + 2 * var(--wp-gutter));
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 56px) var(--wp-gutter) 24px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 4vw, 44px);
+}
+
+.wp-section__title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: clamp(1.75rem, 4vw, 2.375rem);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variation-settings: 'wdth' 70;
+}
+
+.wp-section__title span {
+  font-size: 0.5em;
+  font-weight: 700;
+  color: var(--wp-brick-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-empty,
+.wp-state {
+  padding: 24px;
+  background: var(--wp-paper);
+  border: 1px solid var(--wp-line);
+  border-radius: 8px;
+  color: var(--wp-ink-2);
+}
+
+.wp-state {
+  flex: 1;
+  width: calc(100% - 2 * var(--wp-gutter));
+  max-width: 560px;
+  margin: clamp(32px, 10vh, 96px) auto;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.wp-state h1 {
+  font-size: 2.25rem;
+  font-weight: 850;
+  line-height: 1;
+  font-variation-settings: 'wdth' 66;
+  color: var(--wp-ink);
+}
+
+.wp-note {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  color: var(--wp-muted);
+}
+
+/* ── Etapas ────────────────────────────────────────────────────────────────── */
+.wp-stages {
+  background: var(--wp-paper);
+  border: 1px solid var(--wp-line);
+  border-radius: 8px;
+}
+
+.wp-stage {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--wp-line);
+}
+
+.wp-stage:first-child {
+  border-top: 0;
+}
+
+.wp-stage__num {
+  font-size: 1.75rem;
+  font-weight: 860;
+  line-height: 1;
+  color: var(--wp-muted);
+  font-variation-settings: 'wdth' 62;
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-stage__brick {
+  width: 30px;
+  height: 14px;
+  border-radius: 2px;
+  border: 2px dashed var(--wp-ink);
+  opacity: 0.55;
+}
+
+.wp-stage.is-completed .wp-stage__brick {
+  border: 0;
+  background: var(--wp-brick-text);
+  opacity: 1;
+}
+
+.wp-stage.is-in_progress .wp-stage__brick {
+  border-style: solid;
+  border-color: var(--wp-brick-text);
+  background: linear-gradient(90deg, var(--wp-brick-text) 50%, transparent 50%);
+  opacity: 1;
+}
+
+.wp-stage.is-completed .wp-stage__num,
+.wp-stage.is-in_progress .wp-stage__num {
+  color: var(--wp-brick-text);
+}
+
+.wp-stage__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wp-stage__text strong {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.wp-stage__text small,
+.wp-rows small {
+  font-size: 0.875rem;
+  color: var(--wp-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-stage__status {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--wp-muted);
+  white-space: nowrap;
+}
+
+.wp-stage.is-completed .wp-stage__status {
+  color: var(--wp-good);
+}
+
+.wp-stage.is-in_progress .wp-stage__status {
+  color: var(--wp-brick-text);
+}
+
+/* ── Pagamentos: receipts ──────────────────────────────────────────────────── */
+.wp-payments {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+
+.wp-payment {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px;
+  background: var(--wp-paper);
+  border: 1px solid var(--wp-line);
+  border-top: 4px solid var(--wp-ink);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-payment.is-overdue {
+  border-top-color: var(--wp-over);
+}
+
+.wp-payment.is-paid {
+  border-top-color: var(--wp-good);
+}
+
+.wp-payment__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wp-payment__label {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.wp-payment__amount {
+  margin-top: 6px;
+  font-size: 1.875rem;
+  font-weight: 850;
+  line-height: 1;
+  font-variation-settings: 'wdth' 72;
+}
+
+.wp-payment.is-paid .wp-payment__amount {
+  color: var(--wp-muted);
+}
+
+.wp-payment__meta {
+  font-size: 0.875rem;
+  color: var(--wp-muted);
+}
+
+.wp-payment .wp-btn {
+  margin-top: 12px;
+}
+
+.wp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--wp-brick);
+  color: var(--wp-cream);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s var(--wp-ease);
+}
+
+.wp-btn:hover {
+  background: var(--wp-ink);
+}
+
+/* ── Diário ────────────────────────────────────────────────────────────────── */
+.wp-diary {
+  display: flex;
+  flex-direction: column;
+}
+
+.wp-entry {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--wp-line);
+}
+
+.wp-entry:first-child {
+  border-top: 2px solid var(--wp-ink);
+}
+
+.wp-entry time {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--wp-brick-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-entry__body {
+  white-space: pre-line;
+  font-size: 1.0625rem;
+  color: var(--wp-ink-2);
+}
+
+.wp-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.wp-photos button {
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.wp-photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  transition: transform 0.3s var(--wp-ease);
+}
+
+.wp-photos button:hover img {
+  transform: scale(1.04);
+}
+
+/* ── Aditivos & documentos ─────────────────────────────────────────────────── */
+.wp-rows {
+  background: var(--wp-paper);
+  border: 1px solid var(--wp-line);
+  border-radius: 8px;
+}
+
+.wp-rows li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--wp-line);
+}
+
+.wp-rows li:first-child {
+  border-top: 0;
+}
+
+.wp-rows li > div {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wp-rows strong {
+  font-weight: 700;
+}
+
+.wp-rows a {
+  color: var(--wp-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* whole row is the link's hit area */
+.wp-rows a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.wp-rows li:has(a):hover {
+  background: var(--wp-concrete);
+}
+
+.wp-rows li:has(a):hover a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wp-rows__icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--wp-brick-text);
+}
+
+/* ── Footer ────────────────────────────────────────────────────────────────── */
+.wp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px var(--wp-gutter) 36px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--wp-muted);
+}
+
+.wp-mark {
+  width: 18px;
+  height: 18px;
+  color: var(--wp-brick-text);
+}
+
+/* ── Lightbox ──────────────────────────────────────────────────────────────── */
+.wp-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  background: oklch(0.16 0.03 258 / 0.94);
+}
+
+.wp-lightbox img {
+  max-width: 100%;
+  max-height: calc(100vh - 120px);
+  object-fit: contain;
+}
+
+.wp-lightbox__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.wp-lightbox__actions button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid oklch(0.97 0.012 60 / 0.55);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wp-cream);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wp-lightbox__actions button:hover {
+  border-color: var(--wp-cream);
+}
+
+/* ── Pix dialog inside the portal ──────────────────────────────────────────── */
+[data-page='portal'] .pix-dialog {
+  background: var(--wp-paper);
+  color: var(--wp-ink);
+  border-radius: 10px;
+}
+
+[data-page='portal'] .pix-dialog__amount {
+  font-variation-settings: 'wdth' 80;
+}
+
+[data-page='portal'] .pix-dialog__btn {
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+/* ── Motion & responsive ───────────────────────────────────────────────────── */
+@keyframes wp-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-page='portal'] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 599px) {
+  .wp-hero__meter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wp-hero__facts {
+    gap: 12px 24px;
+  }
+
+  .wp-stage {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 14px;
+  }
+
+  .wp-stage__num {
+    display: none;
+  }
+
+  .wp-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .wp-payment .wp-btn {
+    width: 100%;
+  }
+}
