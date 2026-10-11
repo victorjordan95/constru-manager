@@ -56,6 +56,13 @@ const publicWorkPortalRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/public/PublicWorkPortalPage'), 'PublicWorkPortalPage'),
 })
 
+// Unlisted internal reference (noindex): tokens, type, components and copy rules.
+const designSystemRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/design-system',
+  component: lazyRouteComponent(() => import('@/pages/DesignSystemPage'), 'DesignSystemPage'),
+})
+
 const accountRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/account',
@@ -315,6 +322,7 @@ const routeTree = rootRoute.addChildren([
   publicQuoteRoute,
   publicChangeOrderRoute,
   publicWorkPortalRoute,
+  designSystemRoute,
   authenticatedRoute.addChildren([
     homeRoute,
     clientsRoute,
