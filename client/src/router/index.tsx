@@ -1,3 +1,4 @@
+import { validatePendingSearch } from '@/features/pending/PendingPage'
 import { createRouter, createRoute, createRootRoute, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { refreshSession } from '@/lib/refreshSession'
 import { useAuthStore } from '@/stores/authStore'
@@ -107,6 +108,12 @@ const homeRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/home',
   component: lazyRouteComponent(() => import('@/pages/DashboardPage'), 'DashboardPage'),
+})
+
+const pendingRoute = createRoute({
+  getParentRoute: () => authenticatedRoute, path: '/pending',
+  component: lazyRouteComponent(() => import('@/features/pending/PendingPage'), 'PendingPage'),
+  beforeLoad: () => requireRouteAccess('/pending'), validateSearch: validatePendingSearch,
 })
 
 const clientsRoute = createRoute({
@@ -317,6 +324,7 @@ const routeTree = rootRoute.addChildren([
   publicWorkPortalRoute,
   authenticatedRoute.addChildren([
     homeRoute,
+    pendingRoute,
     clientsRoute,
     clientCreateRoute,
     clientEditRoute,

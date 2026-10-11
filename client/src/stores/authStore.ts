@@ -1,3 +1,4 @@
+import { useFocusSessionStore } from '@/features/pending/focusSessionStore'
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { AuthUser } from '@/lib/jwt'
@@ -19,11 +20,13 @@ export const useAuthStore = create<AuthState>()(
         const previous = get().user
         if (previous?.userId !== user.userId || previous?.organizationId !== user.organizationId || previous?.role !== user.role) {
           queryClient.clear()
+          useFocusSessionStore.getState().reset()
         }
         set({ accessToken, user })
       },
       clearAuth: () => {
         queryClient.clear()
+          useFocusSessionStore.getState().reset()
         set({ accessToken: null, user: null })
       },
     }),

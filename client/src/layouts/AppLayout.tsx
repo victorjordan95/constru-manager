@@ -153,6 +153,7 @@ export function AppLayout() {
               </>
             ) : (
               <>
+                <NavItem to="/pending" label="Radar da Obra" iconPath={icons.works} onClick={close} currentPath={path} />
                 {(user?.role === 'SALES' || user?.role === 'ADMIN') && <NavGroup id="commercial" label="Comercial" open={openGroup === 'commercial'} toggle={() => toggleGroup('commercial')}>
                   <NavItem to="/clients" label="Clientes" iconPath={icons.clients} onClick={close} currentPath={path} />
                   <NavItem to="/quotes" label="Orçamentos" iconPath={icons.quotes} onClick={close} currentPath={path} />
