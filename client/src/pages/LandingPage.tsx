@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Helmet } from 'react-helmet-async'
+import { BrandFonts, CantrusMark } from '@/components/Brand'
 import { LandingBuild, type Chapter } from './LandingBuild'
 import './LandingPage.css'
 
@@ -35,19 +36,10 @@ const roles = [
   { name: 'Financeiro', text: 'Fluxo de caixa, livro caixa, despesas e DRE, além dos custos de cada obra.' },
 ]
 
-function Mark() {
-  return (
-    <svg className="lp-mark" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 3h5v13h13v5H3z" fill="currentColor" />
-      <path d="M11 3h2v2h-2zM15 3h2v2h-2zM19 3h2v2h-2zM19 7h2v2h-2zM19 11h2v2h-2z" fill="currentColor" opacity=".55" />
-    </svg>
-  )
-}
-
 function Wordmark() {
   return (
     <span className="lp-wordmark">
-      <Mark />
+      <CantrusMark className="lp-mark" />
       Cantrus
     </span>
   )
@@ -255,13 +247,8 @@ export function LandingPage() {
           name="twitter:description"
           content="Sistema de gestão para construtoras, empreiteiros e profissionais da construção civil."
         />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap"
-        />
       </Helmet>
+      <BrandFonts />
 
       <a href="#conteudo" className="lp-skip">Pular para o conteúdo</a>
 
