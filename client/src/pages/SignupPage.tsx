@@ -1,31 +1,25 @@
 import { useState } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useSearch } from '@tanstack/react-router'
 import { signup } from '@/features/billing/api'
+import { AuthAlert, AuthLayout } from '@/features/auth/AuthLayout'
+import { PasswordInput } from '@/features/auth/PasswordInput'
 import type { AxiosError } from 'axios'
-
-const inputStyle: React.CSSProperties = {
-  display: 'block',
-  width: '100%',
-  padding: 'var(--space-1)',
-  borderRadius: 4,
-  border: '1px solid var(--color-neutral-300)',
-  marginTop: 4,
-  boxSizing: 'border-box',
-  fontSize: '1rem',
-}
-
-const errorStyle: React.CSSProperties = {
-  color: 'var(--color-danger)',
-  fontSize: '0.75rem',
-  marginTop: 2,
-}
 
 function validateEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
+type FieldErrors = { companyName?: string; email?: string; password?: string; confirmPassword?: string }
+
+/** aria wiring for a field that may carry an inline error below it */
+const fieldAria = (errors: FieldErrors, key: keyof FieldErrors) =>
+  errors[key] ? { 'aria-invalid': true, 'aria-describedby': `signup-${key}-error` } : {}
+
+function FieldError({ errors, name }: { errors: FieldErrors; name: keyof FieldErrors }) {
+  return errors[name] ? <span className="b-field__error" id={`signup-${name}-error`}>{errors[name]}</span> : null
+}
+
 export function SignupPage() {
-  const navigate = useNavigate()
   const search = useSearch({ from: '/signup' })
 
   const [companyName, setCompanyName] = useState('')
@@ -34,26 +28,21 @@ export function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [globalError, setGlobalError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<{
-    companyName?: string
-    email?: string
-    password?: string
-    confirmPassword?: string
-  }>({})
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
 
   function validate(): boolean {
-    const errors: typeof fieldErrors = {}
+    const errors: FieldErrors = {}
     if (!companyName || companyName.trim().length < 2) {
-      errors.companyName = 'Nome da empresa deve ter pelo menos 2 caracteres.'
+      errors.companyName = 'Escreva o nome da empresa (pelo menos 2 letras).'
     }
     if (!email || !validateEmail(email)) {
-      errors.email = 'Informe um e-mail válido.'
+      errors.email = 'Confira o email. Exemplo: contato@suaempresa.com.br'
     }
     if (!password || password.length < 8) {
-      errors.password = 'A senha deve ter pelo menos 8 caracteres.'
+      errors.password = 'A senha precisa ter pelo menos 8 caracteres.'
     }
     if (password !== confirmPassword) {
-      errors.confirmPassword = 'As senhas não coincidem.'
+      errors.confirmPassword = 'As duas senhas não são iguais.'
     }
     setFieldErrors(errors)
     return Object.keys(errors).length === 0
@@ -75,9 +64,9 @@ export function SignupPage() {
     } catch (err) {
       const axiosError = err as AxiosError<{ code?: string }>
       if (axiosError.response?.data?.code === 'EMAIL_TAKEN') {
-        setGlobalError('Este e-mail já está cadastrado.')
+        setGlobalError('Este email já tem conta. Entre com ele ou recupere a senha.')
       } else {
-        setGlobalError('Erro ao criar conta. Tente novamente.')
+        setGlobalError('Não foi possível criar a conta. Tente de novo.')
       }
     } finally {
       setLoading(false)
@@ -85,182 +74,64 @@ export function SignupPage() {
   }
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--color-neutral-100)',
-      }}
+    <AuthLayout
+      pageTitle="Criar conta"
+      headline="Feche a próxima obra sabendo quanto sobra."
+      sub="7 dias grátis, depois R$ 149/mês. 3 usuários, sem fidelidade."
+      courses={2}
+      title="Criar conta"
+      lead="No próximo passo você confirma o pagamento. A primeira cobrança só acontece no 8º dia."
+      footer={<p className="auth__alt">Já tem conta? <Link to="/login" className="b-link">Entrar</Link></p>}
     >
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          background: 'var(--color-surface)',
-          padding: 'var(--space-4)',
-          borderRadius: 8,
-          width: 400,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-2)',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-        }}
-      >
-        <h1
-          style={{
-            fontSize: '1.25rem',
-            color: 'var(--color-primary)',
-            margin: 0,
-            fontFamily: 'var(--font-family)',
-          }}
-        >
-          Cantrus
-        </h1>
-        <p style={{ margin: 0, color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>
-          Crie sua conta e comece seu período de teste.
-        </p>
-
+      <form className="auth__fields" onSubmit={handleSubmit} noValidate>
         {search?.canceled && (
-          <div
-            style={{
-              background: 'var(--color-warning-bg, #fff8e1)',
-              border: '1px solid var(--color-warning, #f9a825)',
-              borderRadius: 4,
-              padding: 'var(--space-1)',
-              fontSize: '0.875rem',
-              color: 'var(--color-neutral-800)',
-            }}
-          >
-            Cadastro não finalizado. Clique em <strong>Criar conta</strong> para tentar novamente.
-          </div>
+          <AuthAlert tone="wait">Cadastro não finalizado. Revise os dados e clique em Criar conta de novo.</AuthAlert>
         )}
+        {globalError && <AuthAlert tone="error">{globalError}</AuthAlert>}
 
-        {globalError && (
-          <p
-            style={{
-              color: 'var(--color-danger)',
-              background: 'var(--color-danger-bg)',
-              padding: 'var(--space-1)',
-              borderRadius: 4,
-              margin: 0,
-              fontSize: '0.875rem',
-            }}
-          >
-            {globalError}
-          </p>
-        )}
-
-        <label>
-          <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>
-            Nome da empresa
-          </span>
+        <label className="b-field">
+          <span className="b-field__label">Nome da empresa</span>
           <input
+            className="b-input"
             type="text"
             value={companyName}
             onChange={(e) => setCompanyName(e.target.value)}
             autoComplete="organization"
-            style={{
-              ...inputStyle,
-              borderColor: fieldErrors.companyName
-                ? 'var(--color-danger)'
-                : 'var(--color-neutral-300)',
-            }}
+            {...fieldAria(fieldErrors, 'companyName')}
           />
-          {fieldErrors.companyName && <span style={errorStyle}>{fieldErrors.companyName}</span>}
+          <FieldError errors={fieldErrors} name="companyName" />
         </label>
 
-        <label>
-          <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>Email</span>
+        <label className="b-field">
+          <span className="b-field__label">Email</span>
           <input
+            className="b-input"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
-            style={{
-              ...inputStyle,
-              borderColor: fieldErrors.email ? 'var(--color-danger)' : 'var(--color-neutral-300)',
-            }}
+            inputMode="email"
+            {...fieldAria(fieldErrors, 'email')}
           />
-          {fieldErrors.email && <span style={errorStyle}>{fieldErrors.email}</span>}
+          <FieldError errors={fieldErrors} name="email" />
         </label>
 
-        <label>
-          <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>Senha</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-            style={{
-              ...inputStyle,
-              borderColor: fieldErrors.password
-                ? 'var(--color-danger)'
-                : 'var(--color-neutral-300)',
-            }}
-          />
-          {fieldErrors.password && <span style={errorStyle}>{fieldErrors.password}</span>}
-        </label>
+        <div className="b-field">
+          <label htmlFor="signup-password" className="b-field__label">Senha</label>
+          <PasswordInput id="signup-password" value={password} onChange={setPassword} autoComplete="new-password" {...fieldAria(fieldErrors, 'password')} />
+          <FieldError errors={fieldErrors} name="password" />
+        </div>
 
-        <label>
-          <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>
-            Confirmar senha
-          </span>
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            autoComplete="new-password"
-            style={{
-              ...inputStyle,
-              borderColor: fieldErrors.confirmPassword
-                ? 'var(--color-danger)'
-                : 'var(--color-neutral-300)',
-            }}
-          />
-          {fieldErrors.confirmPassword && (
-            <span style={errorStyle}>{fieldErrors.confirmPassword}</span>
-          )}
-        </label>
+        <div className="b-field">
+          <label htmlFor="signup-confirm" className="b-field__label">Confirmar senha</label>
+          <PasswordInput id="signup-confirm" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" {...fieldAria(fieldErrors, 'confirmPassword')} />
+          <FieldError errors={fieldErrors} name="confirmPassword" />
+        </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            background: 'var(--color-primary)',
-            color: 'var(--color-surface)',
-            border: 'none',
-            padding: 'var(--space-1) var(--space-2)',
-            borderRadius: 4,
-            cursor: loading ? 'not-allowed' : 'pointer',
-            fontWeight: 600,
-            fontSize: '1rem',
-            opacity: loading ? 0.7 : 1,
-          }}
-        >
-          {loading ? 'Criando conta...' : 'Criar conta'}
+        <button type="submit" className="b-btn b-btn--brick b-btn--block" disabled={loading}>
+          {loading ? 'Criando conta…' : 'Criar conta'}
         </button>
-
-        <p style={{ margin: 0, textAlign: 'center', fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>
-          Já tem uma conta?{' '}
-          <button
-            type="button"
-            onClick={() => void navigate({ to: '/login' })}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--color-primary)',
-              cursor: 'pointer',
-              padding: 0,
-              fontSize: '0.875rem',
-              fontWeight: 600,
-              textDecoration: 'underline',
-            }}
-          >
-            Entrar
-          </button>
-        </p>
       </form>
-    </div>
+    </AuthLayout>
   )
 }
