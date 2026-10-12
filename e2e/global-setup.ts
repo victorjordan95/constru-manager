@@ -79,7 +79,7 @@ export default async function globalSetup() {
 
   // 1. Start Postgres container
   console.log('[e2e] Starting test Postgres...');
-  execSync(process.env.E2E_LOCAL_POSTGRES === '1' ? 'node e2e/local-postgres.cjs start' : 'docker compose -f e2e/docker-compose.test.yml up -d', {
+  execSync(process.env.E2E_LOCAL_POSTGRES === '1' ? 'node e2e/local-postgres.cjs start' : 'docker compose -f e2e/docker-compose.test.yml up -d --wait', {
     cwd: rootDir,
     stdio: 'inherit',
   });

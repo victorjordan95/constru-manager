@@ -1,4 +1,5 @@
 import Rollbar from 'rollbar'
+import { isAxiosError } from 'axios'
 import { useAuthStore } from '@/stores/authStore'
 
 const accessToken = import.meta.env.VITE_ROLLBAR_CLIENT_TOKEN as string | undefined
@@ -46,3 +47,16 @@ syncPerson(useAuthStore.getState().user?.userId ?? null)
 useAuthStore.subscribe((state, prev) => {
   if (state.user?.userId !== prev.user?.userId) syncPerson(state.user?.userId ?? null)
 })
+
+// Requests that die in the browser (API down, CORS or DNS misconfigured) never reach the server's
+// error handler, so report them here. Offline devices and aborted requests are expected noise.
+export function reportUnreachableApi(error: unknown): Promise<never> {
+  if (isAxiosError(error) && !error.response && error.code !== 'ERR_CANCELED' && navigator.onLine !== false) {
+    rollbar.error('API inacessível', {
+      code: error.code,
+      method: error.config?.method,
+      url: redactUrl(error.config?.url ?? ''),
+    })
+  }
+  return Promise.reject(error)
+}

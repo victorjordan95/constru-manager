@@ -3,6 +3,7 @@ import type { AxiosError } from 'axios'
 import { config } from '@/config/env'
 import { useAuthStore } from '@/stores/authStore'
 import { refreshSession } from './refreshSession'
+import { reportUnreachableApi } from './rollbar'
 
 // Augment Axios config to include _retry sentinel for 401-refresh logic
 declare module 'axios' {
@@ -28,6 +29,8 @@ export const api = axios.create({
   baseURL: config.apiBaseUrl,
   withCredentials: true,
 })
+
+api.interceptors.response.use((r) => r, reportUnreachableApi)
 
 // Attach Bearer token on every request
 api.interceptors.request.use((reqConfig) => {
