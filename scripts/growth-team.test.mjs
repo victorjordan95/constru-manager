@@ -1,9 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve('skills/growth-team');
+
+function walk(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = resolve(directory, entry.name);
+    return entry.isDirectory() ? walk(path) : [path];
+  });
+}
 
 test('global growth team starts with its coordinator contracts', () => {
   for (const relativePath of [
@@ -67,4 +74,16 @@ test('brand migration requires a target domain before execution', () => {
   assert.match(migration, /redirect/i);
   assert.match(migration, /pending_approval/);
   assert.match(migration, /OAuth|CORS|email/i);
+});
+
+test('package contains no credential-shaped literals', () => {
+  const forbidden = /(sk-[A-Za-z0-9]{20,}|-----BEGIN .* PRIVATE KEY-----|password\s*:\s*[^"'\n]+|api[_-]?key\s*:\s*[^"'\n]+)/i;
+  for (const file of walk(root)) assert.doesNotMatch(readFileSync(file, 'utf8'), forbidden, file);
+});
+
+test('installer supports an explicit destination and dry run', () => {
+  const script = readFileSync(resolve('scripts/install-growth-team.ps1'), 'utf8');
+  assert.match(script, /Destination/);
+  assert.match(script, /WhatIf/);
+  assert.match(script, /growth-team/);
 });

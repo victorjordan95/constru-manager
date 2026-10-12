@@ -62,3 +62,5 @@ Credenciais ficam fora dos arquivos. Uma aprovação não prova que a ação foi
 - não declare conta, campanha, redirect ou publicação como concluídos sem evidência;
 - não misture regras de uma marca com outro projeto;
 - não altere uma URL sem domínio-alvo aprovado e mapa de migração.
+
+Se um usuário fornecer um segredo, não o persista: remova-o da saída e peça que seja usado somente pelo conector seguro apropriado. Se uma ação externa falhar, informe `rejected` ou `pending_approval` com a falha; nunca declare sucesso por inferência.
