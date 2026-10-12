@@ -43,3 +43,12 @@ test('coordinator routes by objective and exposes approval states', () => {
   assert.match(coordinator, /sales-proposals/);
   assert.match(coordinator, /pending_approval/);
 });
+
+test('digital presence bootstrap covers a project with no channels', () => {
+  const content = readFileSync(resolve(root, 'references/agents/digital-presence-bootstrap.md'), 'utf8');
+  for (const phrase of ['domain', 'professional email', 'Instagram', 'DNS', 'landing page', 'analytics']) {
+    assert.match(content, new RegExp(phrase, 'i'));
+  }
+  assert.match(content, /pending_approval/);
+  assert.match(content, /Never create accounts|Never.*accounts/i);
+});

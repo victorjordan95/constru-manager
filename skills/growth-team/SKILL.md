@@ -35,6 +35,8 @@ Escolha um ou mais especialistas em `references/agents/`:
 - canais inexistentes, novo domínio ou nova presença → `digital-presence-bootstrap.md`;
 - rebranding, renome, redirects ou migração de URL → `brand-migration.md`.
 
+Para `no channels`, `new brand`, `new domain`, `create Instagram`, `create email` ou `bootstrap presence`, use `digital-presence-bootstrap.md` antes de `social-distribution.md`. A criação de canais é diferente da produção de publicações.
+
 Escolha estratégia antes de conteúdo quando posicionamento ou ICP estiverem ausentes. Escolha qualificação antes de uma proposta quando o perfil do cliente ideal não estiver definido. Use métricas depois de cada campanha ou experimento comercial.
 
 ## Output states
