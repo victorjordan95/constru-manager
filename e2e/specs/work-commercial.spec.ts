@@ -4,7 +4,7 @@ test.describe('Margem e aditivos', () => {
   test('importa orçamento, paga custo, exporta e aprova aditivo no celular', async ({ adminPage: page, acceptedQuote, browser }) => {
     test.setTimeout(120000)
     await page.goto('/works')
-    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click()
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('link').first().click()
     const workUrl = page.url()
     await page.getByRole('link', { name: 'Custos e margem', exact: true }).click()
     await expect(page).toHaveURL(/\/works\/[^/]+\/costs$/)
@@ -66,13 +66,13 @@ test.describe('Margem e aditivos', () => {
 
   test('financeiro consulta e lança custos sem alterar orçamento ou criar aditivos', async ({ financePage: page, acceptedQuote }) => {
     await page.goto('/works')
-    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click()
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('link').first().click()
     await page.getByRole('link', { name: 'Custos e margem', exact: true }).click()
     await expect(page).toHaveURL(/\/works\/[^/]+\/costs$/)
     await expect(page.getByRole('heading', { name: 'Custos e margem' })).toBeVisible()
     await expect(page.getByRole('button', { name: /Registrar custo/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: '+ Orçar custo' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '+ Criar aditivo' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Orçar custo' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Criar aditivo' })).toHaveCount(0)
     const id = page.url().split('/').slice(-2, -1)[0]
     const response = await apiFetch(`/works/${id}/costs`)
     expect((await response.json()).costs).toEqual([])

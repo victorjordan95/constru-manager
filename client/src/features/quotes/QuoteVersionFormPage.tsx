@@ -12,6 +12,7 @@ import { maskCurrency, parseCurrencyInput, centsToMasked } from '@/lib/currencyI
 import { SectionCard } from './SectionCard'
 import type { SectionPayload, QuoteItemPayload } from './types'
 import { PageLoading } from '@/components/PageLoading'
+import { PlusIcon } from '@/components/PlusIcon'
 
 // ── Multi-section schema ───────────────────────────────────────────────────────
 const sectionItemSchema = z.object({
@@ -277,7 +278,7 @@ export function QuoteVersionFormPage() {
             onClick={() => appendSection({ name: '', laborCostStr: '', collapsed: false, items: [{ type: 'product', productId: '', kitId: '', quantity: '1' }] })}
             style={{ background: 'none', border: '1px dashed var(--color-primary)', color: 'var(--color-primary)', padding: '8px var(--space-2)', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}
           >
-            + Adicionar seção
+            <PlusIcon />Adicionar seção
           </button>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -357,7 +358,7 @@ export function QuoteVersionFormPage() {
             })}
           </div>
           <button type="button" onClick={() => appendLegacyItem({ type: 'product', productId: '', kitId: '', quantity: '1' })} style={{ background: 'none', border: '1px dashed var(--color-neutral-300)', padding: '6px var(--space-2)', borderRadius: 4, cursor: 'pointer', color: 'var(--color-primary)', fontSize: '0.875rem', width: '100%' }}>
-            + Adicionar item
+            <PlusIcon />Adicionar item
           </button>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-2)' }}>

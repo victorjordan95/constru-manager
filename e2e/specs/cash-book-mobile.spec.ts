@@ -83,7 +83,7 @@ test.describe('Cash book acceptance', () => {
     await expect(page.locator('.app-shell__sidebar').getByRole('button', { name: 'Baixar / imprimir' })).toHaveCount(0);
     const baseline = await readSummary(page);
 
-    await page.locator('.page-actions').getByRole('button', { name: '+ Novo lançamento' }).click();
+    await page.locator('.page-actions').getByRole('button', { name: 'Novo lançamento' }).click();
     await fillCashBookForm(page, {
       type: 'Entrada',
       amountDigits: '100000',
@@ -98,7 +98,7 @@ test.describe('Cash book acceptance', () => {
     await expectSummaryDelta(page, baseline, 'Entradas', 100000);
     await expectSummaryDelta(page, baseline, 'Saldo do período', 100000);
 
-    await page.locator('.page-actions').getByRole('button', { name: '+ Novo lançamento' }).click();
+    await page.locator('.page-actions').getByRole('button', { name: 'Novo lançamento' }).click();
     await fillCashBookForm(page, {
       type: 'Saída',
       amountDigits: '25000',
@@ -173,7 +173,7 @@ test.describe('Cash book acceptance', () => {
     await page.goto('/cash-book');
     await expect(page.getByRole('heading', { level: 1, name: 'Livro caixa' })).toBeVisible();
 
-    await page.locator('.page-actions').getByRole('button', { name: '+ Novo lançamento' }).click();
+    await page.locator('.page-actions').getByRole('button', { name: 'Novo lançamento' }).click();
     await fillCashBookForm(page, {
       type: 'Entrada',
       amountDigits: '10000',
@@ -182,7 +182,7 @@ test.describe('Cash book acceptance', () => {
     });
     await page.getByRole('button', { name: 'Criar lançamento' }).click();
 
-    const newEntryButton = page.getByRole('button', { name: '+ Novo lançamento' }).first();
+    const newEntryButton = page.getByRole('button', { name: 'Novo lançamento' }).first();
     const fromFilter = page.locator('#cash-book-start-date');
     const toFilter = page.locator('#cash-book-end-date');
     const typeFilter = page.locator('#cash-book-type-filter');

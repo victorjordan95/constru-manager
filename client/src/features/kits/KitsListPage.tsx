@@ -10,6 +10,7 @@ import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import { btnRow, btnRowDanger } from '@/components/actionStyles'
+import { PlusIcon } from '@/components/PlusIcon'
 
 const PAGE_SIZE = 20
 const ICON_KITS = 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'
@@ -51,7 +52,7 @@ export function KitsListPage() {
         <h1 style={{ fontSize: '1.5rem' }}>Kits</h1>
         {user?.role === 'ADMIN' && (
           <div className="page-actions">
-            <Link to="/kits/new"><button style={btnPrimary}>+ Novo kit</button></Link>
+            <Link to="/kits/new"><button style={btnPrimary}><PlusIcon />Novo kit</button></Link>
           </div>
         )}
       </div>
@@ -64,7 +65,7 @@ export function KitsListPage() {
 
       {paginated.length === 0 && !search && (
         <EmptyState iconPath={ICON_KITS} title="Nenhum kit cadastrado" description="Kits agrupam produtos para agilizar a criação de orçamentos."
-          action={user?.role === 'ADMIN' ? <Link to="/kits/new"><button style={btnPrimary}>+ Novo kit</button></Link> : undefined} />
+          action={user?.role === 'ADMIN' ? <Link to="/kits/new"><button style={btnPrimary}><PlusIcon />Novo kit</button></Link> : undefined} />
       )}
       {paginated.length === 0 && search && (
         <p style={{ color: 'var(--color-neutral-600)' }}>Nenhum kit encontrado.</p>

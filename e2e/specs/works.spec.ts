@@ -39,7 +39,7 @@ test.describe('Obras', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Obras' })).toBeVisible();
     const row = page.locator('.works-list__row', { hasText: acceptedQuote.clientName });
     await expect(row).toContainText('0%');
-    await row.getByRole('button', { name: 'Abrir' }).click();
+    await row.getByRole('link').first().click();
 
     await expect(page).toHaveURL(/\/works\/[^/]+$/);
     await expect(page.getByText(acceptedQuote.clientName)).toBeVisible();
@@ -75,7 +75,7 @@ test.describe('Obras', () => {
 
   test('baixa relatório operacional da obra', async ({ adminPage: page, acceptedQuote }) => {
     await page.goto('/works');
-    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('link').first().click();
     await expect(page.getByRole('heading', { level: 1, name: /.+/ })).toBeVisible();
 
     const downloadPromise = page.waitForEvent('download');
@@ -95,7 +95,7 @@ test.describe('Obras', () => {
     await expect(page.getByText(templateName, { exact: true })).toBeVisible();
 
     await page.goto('/works');
-    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('link').first().click();
     await page.getByRole('button', { name: /Aplicar modelo.*Preencha/ }).click();
     await page.getByLabel('Modelo de cronograma').selectOption({ label: `${templateName} · 1 etapas` });
     await page.getByRole('button', { name: 'Aplicar modelo', exact: true }).click();
@@ -107,7 +107,7 @@ test.describe('Obras', () => {
     await page.goto('/works');
     await expect(page.locator('.works-list__row', { hasText: acceptedQuote.clientName })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('link').first().click();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await expect(page.getByRole('heading', { name: 'Cronograma' })).toBeVisible();
@@ -115,16 +115,16 @@ test.describe('Obras', () => {
 
   test('permite consulta ao FINANCE e esconde mutações', async ({ financePage: page, acceptedQuote }) => {
     await page.goto('/works');
-    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('link').first().click();
     await expect(page.getByRole('heading', { name: 'Cronograma' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '+ Adicionar etapa' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Adicionar etapa' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
     await expect(page.getByLabel('Nova observação')).toHaveCount(0);
   });
 
   test('registra uma visita no diário da obra', async ({ adminPage: page, acceptedQuote }) => {
     await page.goto('/works');
-    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('link').first().click();
     await page.getByRole('button', { name: /Diário da obra/ }).click();
     await page.getByLabel('Data do diário').fill(yesterdayIso());
     await page.getByLabel('Texto do diário').fill('Equipe concluiu a vistoria e liberou a próxima etapa.');
@@ -167,7 +167,7 @@ test.describe('Obras', () => {
     });
 
     await page.goto('/works');
-    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click();
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('link').first().click();
     await page.getByRole('button', { name: /Arquivos e fotos/ }).click();
     await page.getByLabel('Categoria do arquivo').selectOption('PROJECT');
     await page.getByLabel('Arquivo da obra').setInputFiles({ name: 'projeto.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test') });

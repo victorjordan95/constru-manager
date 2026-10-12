@@ -11,6 +11,7 @@ import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import { btnRow, btnRowDanger } from '@/components/actionStyles'
+import { PlusIcon } from '@/components/PlusIcon'
 
 const PAGE_SIZE = 20
 const ICON_PRODUCTS = 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'
@@ -57,7 +58,7 @@ export function ProductsListPage() {
         <h1 style={{ fontSize: '1.5rem' }}>Produtos</h1>
         {user?.role === 'ADMIN' && (
           <div className="page-actions">
-            <Link to="/products/new"><button style={btnPrimary}>+ Novo produto</button></Link>
+            <Link to="/products/new"><button style={btnPrimary}><PlusIcon />Novo produto</button></Link>
           </div>
         )}
       </div>
@@ -85,7 +86,7 @@ export function ProductsListPage() {
             {paginated.length === 0 && !search && (
               <tr><td colSpan={colSpan}>
                 <EmptyState iconPath={ICON_PRODUCTS} title="Nenhum produto cadastrado" description="Cadastre produtos para usá-los nos orçamentos."
-                  action={user?.role === 'ADMIN' ? <Link to="/products/new"><button style={btnPrimary}>+ Novo produto</button></Link> : undefined} />
+                  action={user?.role === 'ADMIN' ? <Link to="/products/new"><button style={btnPrimary}><PlusIcon />Novo produto</button></Link> : undefined} />
               </td></tr>
             )}
             {paginated.length === 0 && search && (

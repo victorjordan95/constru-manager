@@ -14,7 +14,7 @@ test('acompanha varios gastos, pagamentos e filtros sem perder a leitura no mobi
   test.setTimeout(90_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/works')
-  await page.getByRole('button', { name: '+ Nova obra', exact: true }).click()
+  await page.getByRole('button', { name: 'Nova obra', exact: true }).click()
   await page.getByRole('textbox', { name: 'Nome da obra', exact: true }).fill('Reforma multi gastos E2E')
   await page.getByLabel('Tipo de imóvel', { exact: true }).selectOption('RESIDENTIAL')
   await page.getByRole('button', { name: 'Criar obra', exact: true }).click()

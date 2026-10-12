@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useOrganizations, useCreateOrganization, useCreateAdmin } from './hooks'
 import { PageLoading } from '@/components/PageLoading'
 import { btnRow } from '@/components/actionStyles'
+import { PlusIcon } from '@/components/PlusIcon'
 
 export function OrganizationsPage() {
   const { data: orgs, isLoading } = useOrganizations()
@@ -69,7 +70,7 @@ export function OrganizationsPage() {
           disabled={createOrgMutation.isPending}
           style={{ background: 'var(--color-primary)', color: '#fff', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: 'pointer', fontWeight: 600 }}
         >
-          + Nova Org
+          <PlusIcon />Nova organização
         </button>
       </form>
       {orgError && <p style={{ color: 'var(--color-danger)', marginBottom: 'var(--space-2)' }}>{orgError}</p>}

@@ -9,6 +9,7 @@ import { useToast } from '@/stores/toastStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import { btnRow, btnRowDanger } from '@/components/actionStyles'
+import { PlusIcon } from '@/components/PlusIcon'
 
 const PAGE_SIZE = 20
 const ICON_CLIENTS = 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'
@@ -58,7 +59,7 @@ export function ClientsListPage() {
         <h1 style={{ fontSize: '1.5rem' }}>Clientes</h1>
         <div className="page-actions">
           <Link to="/clients/new">
-            <button style={btnPrimary}>+ Novo cliente</button>
+            <button style={btnPrimary}><PlusIcon />Novo cliente</button>
           </Link>
         </div>
       </div>
@@ -83,7 +84,7 @@ export function ClientsListPage() {
             {paginated.length === 0 && !search && (
               <tr><td colSpan={5}>
                 <EmptyState iconPath={ICON_CLIENTS} title="Nenhum cliente cadastrado" description="Adicione seu primeiro cliente para começar a criar orçamentos."
-                  action={<Link to="/clients/new"><button style={btnPrimary}>+ Novo cliente</button></Link>} />
+                  action={<Link to="/clients/new"><button style={btnPrimary}><PlusIcon />Novo cliente</button></Link>} />
               </td></tr>
             )}
             {paginated.length === 0 && search && (

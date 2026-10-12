@@ -18,6 +18,7 @@ function makeWork(overrides: Partial<WorkDetail> = {}): WorkDetail {
     total: 125000,
     paidAmount: 50000,
     progress: 40,
+    stageCounts: { done: 2, doing: 1, planned: 2 },
     overdue: false,
     nextStage: null,
     stages: [{

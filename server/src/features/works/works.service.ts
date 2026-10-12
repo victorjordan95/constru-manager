@@ -187,6 +187,15 @@ function workDiaryResponse(entry: WorkDiarySource) {
   }
 }
 
+function countStages(stages: Array<{ status: WorkStageStatus }>) {
+  const active = stages.filter((stage) => stage.status !== 'CANCELLED')
+  return {
+    done: active.filter((stage) => stage.status === 'COMPLETED').length,
+    doing: active.filter((stage) => stage.status === 'IN_PROGRESS').length,
+    planned: active.filter((stage) => stage.status === 'PENDING').length,
+  }
+}
+
 export function toWorkListResponse(work: WorkListSource, now = new Date()) {
   const nextStage = getNextStage(work.stages)
   return {
@@ -208,6 +217,8 @@ export function toWorkListResponse(work: WorkListSource, now = new Date()) {
     total: work.sale?.total ?? null,
     paidAmount: work.sale?.paidAmount ?? 0,
     progress: calculateProgress(work.stages),
+    // Per-state counts let the list draw one course per stage (dashed / half / solid) without the full stage list.
+    stageCounts: countStages(work.stages),
     overdue: isWorkOverdue(work, now),
     nextStage: nextStage
       ? {

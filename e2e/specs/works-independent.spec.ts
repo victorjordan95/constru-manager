@@ -4,7 +4,7 @@ test('cria obra independente, atualiza características e acompanha gastos no de
   test.setTimeout(60_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/works')
-  await page.getByRole('button', { name: '+ Nova obra', exact: true }).click()
+  await page.getByRole('button', { name: 'Nova obra', exact: true }).click()
   await page.getByRole('textbox', { name: 'Nome da obra', exact: true }).fill('Reforma loja independente E2E')
   await page.getByLabel('Tipo de imóvel', { exact: true }).selectOption('COMMERCIAL')
   await page.getByLabel('Metragem (m²)', { exact: true }).fill('120.5')
@@ -80,6 +80,6 @@ test('cria obra independente, atualiza características e acompanha gastos no de
 test('financeiro consulta obras sem receber ação de cadastro', async ({ financePage: page }) => {
   await page.goto('/works')
   await expect(page.getByRole('heading', { level: 1, name: 'Obras', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: '+ Nova obra', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Nova obra', exact: true })).toHaveCount(0)
   await expect(page.locator('nav.sidebar').getByRole('button', { name: 'Comercial', exact: true })).toHaveCount(0)
 })

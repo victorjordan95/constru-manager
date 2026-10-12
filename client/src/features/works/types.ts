@@ -44,6 +44,8 @@ export interface WorkListItem {
   total: number | null
   paidAmount: number
   progress: number
+  /** Active stages by state (cancelled excluded), for the list's per-stage courses. */
+  stageCounts: { done: number; doing: number; planned: number }
   overdue: boolean
   nextStage: NextWorkStage | null
 }

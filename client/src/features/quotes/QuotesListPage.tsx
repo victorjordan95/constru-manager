@@ -15,6 +15,7 @@ import { PageLoading } from '@/components/PageLoading'
 import type { QuoteStatus, StockWarning } from './types'
 import { btnRowSuccess } from '@/components/actionStyles'
 import { SortHeader } from '@/components/SortHeader'
+import { PlusIcon } from '@/components/PlusIcon'
 
 type SortKey = 'date' | 'total' | 'status' | 'client'
 type SortDir = 'asc' | 'desc'
@@ -263,7 +264,7 @@ export function QuotesListPage() {
           <div className="page-actions">
             <Link to="/quotes/new">
               <button style={{ background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: 'pointer', fontWeight: 600 }}>
-                + Novo orçamento
+                <PlusIcon />Novo orçamento
               </button>
             </Link>
           </div>
@@ -332,7 +333,7 @@ export function QuotesListPage() {
             {paginated.length === 0 && !search && !statusFilter && !dateFrom && !dateTo && (
               <tr><td colSpan={7}>
                 <EmptyState iconPath={ICON_QUOTES} title="Nenhum orçamento cadastrado" description="Crie seu primeiro orçamento para começar."
-                  action={(user?.role === 'ADMIN' || user?.role === 'SALES') ? <Link to="/quotes/new"><button style={btnPrimarySmall}>+ Novo orçamento</button></Link> : undefined} />
+                  action={(user?.role === 'ADMIN' || user?.role === 'SALES') ? <Link to="/quotes/new"><button style={btnPrimarySmall}><PlusIcon />Novo orçamento</button></Link> : undefined} />
               </td></tr>
             )}
             {paginated.length === 0 && (search || statusFilter || dateFrom || dateTo) && (

@@ -10,6 +10,7 @@ import { PageLoading } from '@/components/PageLoading'
 import { usePagedList } from '@/components/usePagedList'
 import { btnRow, btnRowDanger } from '@/components/actionStyles'
 import { SortHeader } from '@/components/SortHeader'
+import { PlusIcon } from '@/components/PlusIcon'
 
 const ICON_EXPENSES = 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'
 
@@ -214,7 +215,7 @@ export function ExpensesListPage() {
         <div className="page-actions">
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           <Link to={'/expenses/new' as any}>
-            <button style={btnPrimary}>+ Nova despesa</button>
+            <button style={btnPrimary}><PlusIcon />Nova despesa</button>
           </Link>
         </div>
       </div>
@@ -222,7 +223,7 @@ export function ExpensesListPage() {
         {expenses?.length === 0 ? (
           <EmptyState iconPath={ICON_EXPENSES} title="Nenhuma despesa cadastrada" description="Registre despesas recorrentes ou avulsas para incluir no balanço."
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            action={<Link to={'/expenses/new' as any}><button style={btnPrimary}>+ Nova despesa</button></Link>} />
+            action={<Link to={'/expenses/new' as any}><button style={btnPrimary}><PlusIcon />Nova despesa</button></Link>} />
         ) : (
           <>
             <div className="list-filter-bar" style={{ padding: '10px 12px', borderBottom: '1px solid var(--color-neutral-200)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

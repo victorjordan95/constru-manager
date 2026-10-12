@@ -58,7 +58,7 @@ const GROUPS: NavGroupDef[] = [
     { to: '/kits', label: 'Kits', icon: 'kits' },
   ] },
   { id: 'works', label: 'Obras', links: [
-    { to: '/works', label: 'Acompanhamento de obras', icon: 'works' },
+    { to: '/works', label: 'Obras', icon: 'works' },
     { to: '/works/templates', label: 'Modelos de obra', icon: 'templates' },
   ] },
   { id: 'finance', label: 'Financeiro', links: [

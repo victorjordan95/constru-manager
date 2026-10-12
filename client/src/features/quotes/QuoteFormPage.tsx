@@ -13,6 +13,7 @@ import { formatCurrency, todayInputValue } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
 import { SectionCard } from './SectionCard'
 import type { SectionPayload, QuoteItemPayload } from './types'
+import { PlusIcon } from '@/components/PlusIcon'
 
 const sectionItemSchema = z.object({
   type: z.enum(['product', 'kit']),
@@ -275,7 +276,7 @@ export function QuoteFormPage() {
             fontSize: '0.875rem',
           }}
         >
-          + Adicionar seção
+          <PlusIcon />Adicionar seção
         </button>
 
         {/* Desconto + à vista + parcelas */}

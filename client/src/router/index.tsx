@@ -1,5 +1,6 @@
 import { validateSourceSearch } from '@/features/pending/source-search'
 import { validatePendingSearch } from '@/features/pending/pending-search'
+import { validateWorksSearch } from '@/features/works/works-search'
 import { createRouter, createRoute, createRootRoute, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { refreshSession } from '@/lib/refreshSession'
 import { useAuthStore } from '@/stores/authStore'
@@ -220,6 +221,7 @@ const worksRoute = createRoute({
   path: '/works',
   component: lazyRouteComponent(() => import('@/features/works/WorksListPage'), 'WorksListPage'),
   beforeLoad: () => requireRouteAccess('/works'),
+  validateSearch: validateWorksSearch,
 })
 
 const workDetailRoute = createRoute({

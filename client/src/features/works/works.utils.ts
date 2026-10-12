@@ -50,13 +50,14 @@ export function formatWorkFileSize(bytes: number): string {
   return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value)} ${units[unitIndex]}`
 }
 
-export function filterWorks<T extends { name: string; code?: string; clientName: string; status: WorkStatus; overdue: boolean }>(
+export function filterWorks<T extends { name: string; code?: string; address?: string | null; clientName: string; status: WorkStatus; overdue: boolean }>(
   works: T[],
   filters: { search?: string; status?: WorkStatus; onlyOverdue?: boolean },
 ): T[] {
   const search = filters.search?.trim().toLocaleLowerCase('pt-BR') ?? ''
   return works.filter((work) => {
-    const matchesSearch = !search || `${work.name} ${work.clientName} ${work.code ?? ''}`.toLocaleLowerCase('pt-BR').includes(search)
+    // Builders name a job by its street as often as by its client ("a obra da Rua X").
+    const matchesSearch = !search || `${work.name} ${work.clientName} ${work.code ?? ''} ${work.address ?? ''}`.toLocaleLowerCase('pt-BR').includes(search)
     const matchesStatus = !filters.status || work.status === filters.status
     const matchesOverdue = !filters.onlyOverdue || work.overdue
     return matchesSearch && matchesStatus && matchesOverdue

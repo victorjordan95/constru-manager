@@ -7,6 +7,7 @@ import { useToast } from '@/stores/toastStore'
 import { useCreateTemplate, useDeactivateTemplate, useUpdateTemplate, useWorkTemplates } from './hooks'
 import type { TemplatePayload, WorkTemplate } from './types'
 import './works.css'
+import { PlusIcon } from '@/components/PlusIcon'
 
 type StageDraft = { name: string; defaultDays: string }
 
@@ -96,7 +97,7 @@ export function WorksTemplatesPage() {
             <label>Dias após início<input aria-label={`Dias da etapa ${index + 1}`} type="number" min={0} max={3650} value={stage.defaultDays} onChange={(event) => setStages((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, defaultDays: event.target.value } : item))} placeholder="Sem prazo" /></label>
             <button className="works-action-button works-action-button--danger" type="button" onClick={() => setStages((current) => current.filter((_item, itemIndex) => itemIndex !== index))} disabled={stages.length === 1}>Remover</button>
           </div>)}
-          <div className="works-stage__actions"><button className="works-action-button" type="button" onClick={() => setStages((current) => [...current, blankStage()])}>+ Adicionar etapa</button><button className="works-action-button works-action-button--primary" type="button" onClick={() => void saveTemplate()} disabled={saving || !name.trim() || stages.some((stage) => !stage.name.trim())}>{saving ? 'Salvando…' : editingId ? 'Salvar modelo' : 'Criar modelo'}</button></div>
+          <div className="works-stage__actions"><button className="works-action-button" type="button" onClick={() => setStages((current) => [...current, blankStage()])}><PlusIcon />Adicionar etapa</button><button className="works-action-button works-action-button--primary" type="button" onClick={() => void saveTemplate()} disabled={saving || !name.trim() || stages.some((stage) => !stage.name.trim())}>{saving ? 'Salvando…' : editingId ? 'Salvar modelo' : 'Criar modelo'}</button></div>
         </div>
       </section>
 

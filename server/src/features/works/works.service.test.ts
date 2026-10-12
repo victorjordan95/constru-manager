@@ -32,6 +32,7 @@ describe('toWorkListResponse', () => {
       total: 125000,
       paidAmount: 50000,
       progress: 50,
+      stageCounts: { done: 1, doing: 1, planned: 0 },
       overdue: true,
       nextStage: { name: 'Execução', order: 1 },
       responsibleUser: { id: 'user-1', email: 'obra@cantrus.dev' },

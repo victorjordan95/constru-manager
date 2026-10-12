@@ -22,7 +22,7 @@ test.describe('Pix e portal do cliente', () => {
     await dialog.getByRole('button', { name: 'Fechar' }).click()
 
     await page.goto('/works')
-    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('button', { name: 'Abrir' }).click()
+    await page.locator('.works-list__row', { hasText: acceptedQuote.clientName }).getByRole('link').first().click()
     const diary = page.getByRole('region', { name: 'Diário da obra' })
     await diary.getByRole('button', { name: /Diário da obra/ }).click() // collapsed by default
     await diary.getByLabel('Texto do diário').fill('Contrapiso concluído E2E')

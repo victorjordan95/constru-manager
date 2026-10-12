@@ -277,7 +277,7 @@ test.describe('Orçamentos', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(createdClient.name);
 
     // ── ADD VERSION ──────────────────────────────────────────────────────────
-    await page.getByRole('link', { name: '+ Nova versão' }).click();
+    await page.getByRole('link', { name: 'Nova versão' }).click();
     await expect(page).toHaveURL(/\/quotes\/.+\/versions\/new/);
 
     // Version form is prefilled with active version items

@@ -31,6 +31,7 @@ import {
   getCurrentMonthCashBookFilters,
 } from './cashBook.utils'
 import { btnRowDanger } from '@/components/actionStyles'
+import { PlusIcon } from '@/components/PlusIcon'
 
 const ICON_CASH_BOOK = 'M4 4h16v16H4zM8 2v4M16 2v4M4 10h16M8 14h3M8 18h8'
 
@@ -199,7 +200,7 @@ export function CashBookPage() {
         <div className="page-actions no-print" style={{ gap: 8 }}>
           <PrintButton label="Baixar / imprimir" style={secondaryButtonStyle} />
           <button type="button" onClick={openCreateForm} style={primaryButtonStyle}>
-            + Novo lançamento
+            <PlusIcon />Novo lançamento
           </button>
         </div>
       </div>
@@ -288,7 +289,7 @@ export function CashBookPage() {
             iconPath={ICON_CASH_BOOK}
             title="Nenhum lançamento encontrado"
             description="Ajuste os filtros ou registre um lançamento manual para começar."
-            action={<button className="no-print" type="button" onClick={openCreateForm} style={primaryButtonStyle}>+ Novo lançamento</button>}
+            action={<button className="no-print" type="button" onClick={openCreateForm} style={primaryButtonStyle}><PlusIcon />Novo lançamento</button>}
           />
         </div>
       ) : (

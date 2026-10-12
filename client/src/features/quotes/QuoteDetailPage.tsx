@@ -15,6 +15,7 @@ import { Breadcrumb } from '@/components/Breadcrumb'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import { useConfirm } from '@/components/useConfirm'
+import { PlusIcon } from '@/components/PlusIcon'
 
 export function QuoteDetailPage() {
   const params = useParams({ strict: false }) as { id: string }
@@ -294,7 +295,7 @@ export function QuoteDetailPage() {
                 border: '1px solid var(--color-primary)',
               }}
             >
-              + Nova versão
+              <PlusIcon />Nova versão
             </Link>
           )}
           {(canAccept || canAddVersion) && quote.activeVersion && (

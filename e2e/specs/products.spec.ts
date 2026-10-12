@@ -4,7 +4,7 @@ test.describe('Produtos', () => {
   test('cria, edita e exclui um produto', async ({ adminPage: page }) => {
     // ── CREATE ──────────────────────────────────────────────────────────────
     await page.goto('/products');
-    await page.getByRole('button', { name: '+ Novo produto' }).click();
+    await page.getByRole('button', { name: 'Novo produto' }).click();
     await expect(page).toHaveURL('/products/new');
 
     await page.getByLabel('Nome *').fill('E2E Produto Teste');

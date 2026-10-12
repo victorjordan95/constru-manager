@@ -4,6 +4,7 @@ import { useKit, useCreateKit, useUpdateKit } from './hooks'
 import { useProducts } from '@/features/products/hooks'
 import { formatCurrency } from '@/lib/format'
 import type { KitItemPayload } from './types'
+import { PlusIcon } from '@/components/PlusIcon'
 
 interface ItemRow {
   _key: number      // stable identity for React key (never sent to server)
@@ -215,7 +216,7 @@ export function KitFormPage() {
               width: '100%',
             }}
           >
-            + Adicionar item
+            <PlusIcon />Adicionar item
           </button>
         </div>
 

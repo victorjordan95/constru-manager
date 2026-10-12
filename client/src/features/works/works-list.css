@@ -1,0 +1,566 @@
+/* ── Obras: extrato de obras ──────────────────────────────────────────────────
+   One table already sorted by what needs action. The reason column speaks;
+   tijolo appears only in the stage courses; red/amber/green only on reasons
+   and attention counts. Direction contract: .impeccable/surfaces (brief). */
+
+.wl-page {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The shell's main grows with content and the window scrolls, so its overflow:auto
+   would trap the sticky table head. Nothing here overflows sideways. */
+.app-shell__main:has(.wl-page) {
+  overflow: visible;
+}
+
+.wl-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.wl-head__count {
+  margin-top: 6px;
+  color: var(--color-neutral-600);
+  font-size: 0.9375rem;
+}
+
+/* Attention strip: toggle filters that say what they count */
+.wl-attention {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.wl-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-neutral-800);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.wl-chip b {
+  font-size: 1.125rem;
+  font-weight: 860;
+  line-height: 1;
+  font-variation-settings: 'wdth' 75;
+}
+
+.wl-chip--late b { color: var(--color-danger-text); }
+.wl-chip--soon b { color: var(--color-warning-text); }
+.wl-chip--ready b { color: var(--color-success); }
+
+.wl-chip:not(:disabled):hover {
+  filter: none;
+  border-color: var(--color-neutral-500);
+}
+
+.wl-chip:not(:disabled):active {
+  transform: none;
+}
+
+.wl-chip.is-on {
+  border-color: var(--color-primary);
+  background: var(--color-primary-bg);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.wl-chip.is-zero {
+  color: var(--color-neutral-600);
+  cursor: default;
+}
+
+.wl-chip.is-zero b {
+  color: var(--color-neutral-600);
+}
+
+.wl-chip:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.wl-receivable {
+  margin-left: auto;
+  color: var(--color-neutral-700);
+  font-size: 0.875rem;
+}
+
+.wl-receivable b {
+  color: var(--color-neutral-900);
+  font-size: 1rem;
+}
+
+/* One tool row */
+.wl-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.wl-search {
+  position: relative;
+  flex: 1 1 280px;
+}
+
+.wl-search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--color-neutral-500);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.wl-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px 8px 38px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.wl-select {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.wl-select span {
+  padding: 0 4px 0 12px;
+  color: var(--color-neutral-600);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.wl-select select {
+  min-height: 40px;
+  padding: 0 10px 0 4px;
+  border: 0 !important;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wl-select:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.app-shell__main .wl-select select:focus-visible {
+  outline: none;
+}
+
+/* The extrato */
+.wl-panel {
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.wl-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.wl-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-neutral-300);
+  background: var(--color-primary-bg);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.wl-table thead th:first-child { border-top-left-radius: var(--radius-lg); }
+.wl-table thead th:last-child { border-top-right-radius: var(--radius-lg); }
+
+.wl-num,
+.wl-table thead th.wl-num {
+  text-align: right;
+}
+
+.wl-group__head th {
+  padding: 18px 16px 8px;
+  border-bottom: 1px solid var(--color-neutral-200);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.wl-group__head th > span:first-child {
+  color: var(--color-neutral-900) !important;
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.wl-group__count {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-neutral-200);
+  color: var(--color-neutral-700);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.wl-group__head .p-btn {
+  margin-left: 10px;
+}
+
+.wl-row {
+  cursor: pointer;
+  transition: background-color 0.12s ease-out;
+}
+
+.wl-row:hover {
+  background: var(--color-neutral-100);
+}
+
+.wl-cell {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-neutral-200);
+  vertical-align: middle;
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.wl-table tbody:last-child .wl-row:last-child .wl-cell {
+  border-bottom: 0;
+}
+
+.wl-cell small {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-neutral-600);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.app-shell__main .wl-cell--work {
+  min-width: 220px;
+  color: var(--color-neutral-900) !important;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.wl-name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.wl-why {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-neutral-800);
+  font-weight: 700;
+}
+
+.wl-why svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wl-row--late .wl-why { color: var(--color-danger-text); }
+.wl-row--soon .wl-why { color: var(--color-warning-text); }
+.wl-row--ready .wl-why { color: var(--color-success); }
+.wl-row--active .wl-why,
+.wl-row--paused .wl-why,
+.wl-row--planning .wl-why,
+.wl-row--closed .wl-why { color: var(--color-neutral-700); font-weight: 500; }
+
+/* Stage courses: dashed = projeto, tijolo fills as stages are done */
+.wl-courses {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 120px;
+}
+
+.wl-courses {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.wl-courses__bricks {
+  display: flex;
+  gap: 3px;
+}
+
+.wl-courses__bricks i {
+  width: 14px;
+  height: 9px;
+  border: 1.5px dashed var(--color-neutral-400);
+  border-radius: 2px;
+}
+
+.wl-courses__bricks i.is-done {
+  border: 0;
+  background: var(--color-accent);
+}
+
+.wl-courses__bricks i.is-doing {
+  border: 1.5px solid var(--color-accent);
+  background: linear-gradient(90deg, var(--color-accent) 50%, transparent 50%);
+}
+
+.wl-courses__empty {
+  color: var(--color-neutral-600);
+  font-size: 0.8125rem;
+}
+
+.wl-courses__pct {
+  flex-basis: 100%;
+  color: var(--color-neutral-600);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.wl-head__receivable {
+  display: none;
+}
+
+.wl-cell--date {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.wl-cell--date.is-late {
+  color: var(--color-danger-text);
+  font-weight: 700;
+}
+
+.wl-cell--date.is-empty {
+  color: var(--color-neutral-600);
+  font-weight: 500;
+}
+
+.wl-cell--money {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.wl-cell--money b {
+  font-weight: 700;
+}
+
+.wl-muted {
+  color: var(--color-neutral-600);
+}
+
+.wl-mobile-label {
+  display: none;
+}
+
+/* States */
+.wl-calm,
+.wl-error {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 20px;
+}
+
+.wl-calm svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--color-success-bg);
+  fill: none;
+  stroke: var(--color-success);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wl-calm div {
+  flex: 1;
+  min-width: 220px;
+  color: var(--color-neutral-800);
+}
+
+.wl-error {
+  border: 1px solid var(--color-danger-bg);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.wl-error p {
+  flex: 1;
+  color: var(--color-neutral-800);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-chip,
+  .wl-row {
+    transition: none;
+  }
+}
+
+/* Tablet: the courses give way first; the count stays */
+@media (max-width: 1100px) {
+  .wl-courses { min-width: 0; }
+  .wl-courses__bricks { display: none; }
+}
+
+/* Phone: a three-line card per obra; tools stay compact so the first obra is high on the screen */
+@media (max-width: 767px) {
+  .wl-head {
+    margin-bottom: 12px;
+  }
+
+  .wl-head__receivable {
+    display: inline;
+  }
+
+  .wl-receivable {
+    display: none;
+  }
+
+  .wl-attention {
+    flex-wrap: nowrap;
+    margin: 0 -16px 10px;
+    padding: 0 16px 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .wl-chip {
+    flex: none;
+    min-height: 44px;
+  }
+
+  /* Zero chips are inert, and the count line already says how many need attention */
+  .wl-chip.is-zero {
+    display: none;
+  }
+
+  .wl-tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .wl-search {
+    grid-column: 1 / -1;
+  }
+
+  .wl-select span {
+    display: none;
+  }
+
+  .wl-select select {
+    flex: 1;
+    min-width: 0;
+    padding-left: 10px;
+  }
+
+  .wl-tools .p-btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .app-shell__main .wl-table,
+  .wl-table tbody,
+  .wl-table tr {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .wl-table thead {
+    display: none;
+  }
+
+  .wl-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--color-neutral-200);
+  }
+
+  .wl-cell {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .wl-cell--work { grid-column: 1 / -1; min-width: 0; }
+  .wl-cell--work small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wl-cell--stages { display: none; }
+  .wl-cell--why { grid-column: 1 / -1; }
+  .wl-cell--why small { display: inline; margin-left: 6px; }
+  .wl-cell--date { grid-column: 1; grid-row: 3; align-self: baseline; font-size: 0.875rem; }
+  .wl-cell--money { grid-column: 2; grid-row: 3; align-self: baseline; text-align: right; }
+  .wl-cell--money b,
+  .wl-cell--money small { display: inline; }
+  .wl-cell--money small { margin-left: 6px; }
+
+  .wl-mobile-label {
+    display: inline;
+    color: var(--color-neutral-600);
+    font-weight: 500;
+  }
+
+  .wl-group__head {
+    display: block;
+  }
+
+  .wl-group__head th {
+    display: flex;
+    align-items: center;
+    padding: 14px 14px 6px;
+  }
+
+  .wl-group__head .p-btn {
+    margin-left: auto;
+  }
+}
