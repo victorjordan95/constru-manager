@@ -37,6 +37,8 @@ Escolha um ou mais especialistas em `references/agents/`:
 
 Para `no channels`, `new brand`, `new domain`, `create Instagram`, `create email` ou `bootstrap presence`, use `digital-presence-bootstrap.md` antes de `social-distribution.md`. A criação de canais é diferente da produção de publicações.
 
+Para `rebrand`, `rename`, `old brand`, `new URL`, `redirect`, `domain migration` ou uma transição como `Constru Manager → Cantrus`, use `brand-migration.md` e exija domínio-alvo aprovado antes de qualquer execução.
+
 Escolha estratégia antes de conteúdo quando posicionamento ou ICP estiverem ausentes. Escolha qualificação antes de uma proposta quando o perfil do cliente ideal não estiver definido. Use métricas depois de cada campanha ou experimento comercial.
 
 ## Output states

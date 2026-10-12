@@ -52,3 +52,19 @@ test('digital presence bootstrap covers a project with no channels', () => {
   assert.match(content, /pending_approval/);
   assert.match(content, /Never create accounts|Never.*accounts/i);
 });
+
+test('Cantrus example is brand-specific but secret-free', () => {
+  const profile = readFileSync(resolve(root, 'examples/cantrus-project-profile.yaml'), 'utf8');
+  assert.match(profile, /brand:\s*Cantrus/);
+  assert.match(profile, /previous_brands:/);
+  assert.match(profile, /Constru Manager/);
+  assert.doesNotMatch(profile, /(password|token|secret|api[_-]?key)\s*:/i);
+});
+
+test('brand migration requires a target domain before execution', () => {
+  const migration = readFileSync(resolve(root, 'references/agents/brand-migration.md'), 'utf8');
+  assert.match(migration, /domain.*approved|approved.*domain/i);
+  assert.match(migration, /redirect/i);
+  assert.match(migration, /pending_approval/);
+  assert.match(migration, /OAuth|CORS|email/i);
+});

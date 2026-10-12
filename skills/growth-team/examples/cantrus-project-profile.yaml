@@ -1,0 +1,23 @@
+brand: Cantrus
+previous_brands:
+  - Constru Manager
+product: "Cantrus: gestão comercial, financeira e operacional de obras"
+category: "SaaS de gestão de obras"
+audience: "Profissionais e empresas de construção que precisam controlar orçamento, venda, recebimento, execução e resultado"
+regions:
+  - Brasil
+value_proposition: "Ajudar a transformar orçamento em obra acompanhada, recebimento controlado e resultado visível"
+pricing: "Consultar planos atuais do produto antes de publicar"
+current_domain: null
+desired_domain: null
+channels: []
+goals:
+  - "Reposicionar Constru Manager como Cantrus"
+  - "Criar presença digital inicial com domínio, e-mail e redes sociais aprovados"
+  - "Gerar demanda qualificada para o SaaS"
+constraints:
+  - "Usar a identidade Tinta e Tijolo"
+  - "Não alterar URL sem domínio-alvo aprovado"
+permissions:
+  - "Produzir rascunhos, planos e checklists"
+  - "Manter criação de contas, DNS, publicação e mensagens pendentes de aprovação"
