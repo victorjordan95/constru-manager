@@ -129,7 +129,7 @@ export function UserFormPage() {
             required
           />
           {passwordError && (
-            <span style={{ fontSize: '0.8rem', color: 'var(--color-danger)', marginTop: 2 }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-danger)', marginTop: 2 }}>
               {passwordError}
             </span>
           )}

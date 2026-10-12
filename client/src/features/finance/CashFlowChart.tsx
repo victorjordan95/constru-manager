@@ -46,7 +46,7 @@ export function CashFlowChart() {
         marginBottom: 'var(--space-4)',
       }}
     >
-      <h2 style={{ fontSize: '1.1rem', marginBottom: 'var(--space-3)' }}>Fluxo de Caixa</h2>
+      <h2 style={{ fontSize: '1rem', marginBottom: 'var(--space-3)' }}>Fluxo de Caixa</h2>
       <ResponsiveContainer width="100%" height={240}>
         <BarChart data={chartData} barGap={4} barCategoryGap="30%">
           <XAxis dataKey="label" tick={{ fontSize: 12 }} />

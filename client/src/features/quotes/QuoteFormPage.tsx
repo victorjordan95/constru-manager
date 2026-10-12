@@ -358,7 +358,7 @@ export function QuoteFormPage() {
 
         {/* Cláusulas */}
         <div style={{ border: '1px solid var(--color-neutral-300)', borderRadius: 8, padding: 'var(--space-2)' }}>
-          <h3 style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: 'var(--space-1)', color: 'var(--color-neutral-700)' }}>
+          <h3 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: 'var(--space-1)', color: 'var(--color-neutral-700)' }}>
             Cláusulas do Orçamento
           </h3>
           {!clauses || clauses.length === 0 ? (
@@ -389,7 +389,7 @@ export function QuoteFormPage() {
                       />
                       <span style={{ fontSize: '0.875rem' }}>
                         <strong>{clause.order}. {clause.title}</strong>
-                        <span style={{ color: 'var(--color-neutral-600)', display: 'block', fontSize: '0.8rem', marginTop: 2 }}>
+                        <span style={{ color: 'var(--color-neutral-600)', display: 'block', fontSize: '0.75rem', marginTop: 2 }}>
                           {clause.body.length > 120 ? `${clause.body.slice(0, 120)}…` : clause.body}
                         </span>
                       </span>

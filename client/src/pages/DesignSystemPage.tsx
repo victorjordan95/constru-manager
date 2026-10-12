@@ -303,11 +303,18 @@ const TOASTS = [
 ] as const
 
 const DEBT: Array<[string, string, string]> = [
-  ['Estilos inline no app', 'Telas antigas ainda declaram botões e campos com style={{}} (cerca de 1.200 ocorrências). Já herdam cor, fonte e foco dos tokens, mas não tamanho nem raio.', 'Ao tocar uma tela, trocar por .p-btn, .p-card e .p-badge (components/ui.css).'],
-  ['Escala de texto do app solta', 'Aparecem 0.78, 0.8, 0.82, 0.85, 0.9, 1.1, 1.15 e 1.4rem além da escala.', 'Arredondar para 0.75, 0.875, 1, 1.25 ou 1.5rem.'],
-  ['Livro caixa em grade de cartões', 'Cada lançamento é um cartão; numa lista longa a leitura de valores fica lenta.', 'Avaliar tabela no desktop e manter cartões só no celular.'],
-  ['Plural com (s) no servidor', 'Textos montados na API podem trazer "(s)". No app use plural()/pluralWord() de lib/format.', 'Mover a montagem do texto para o cliente ou pluralizar na API.'],
-  ['Tokens de marca com apelidos', 'LandingPage.css (--lp-*) e o portal (--wp-*) apontam para --brand-*.', 'Telas novas usam --brand-* direto.'],
+  ['Estilos inline no app', 'Cerca de 1.100 style={{}} em telas antigas; metade está em cinco arquivos: QuoteDetailPage (124), PublicQuotePage (119), FinanceDashboardPage (87), OrganizationSettingsPage (69) e QuotesListPage (66). Já herdam cor, fonte e foco dos tokens, mas não tamanho nem raio.', 'Ao tocar uma tela, trocar por .p-btn, .p-card e .p-badge (components/ui.css). Livro caixa e Obras são o modelo.'],
+  ['Ações de linha em objeto de estilo', 'Oito telas ainda importam btnRow/btnRowDanger/btnRowSuccess de components/actionStyles.ts.', 'Trocar por .p-btn--secondary.p-btn--sm e .p-btn--quiet-danger; apagar actionStyles.ts quando o último sair.'],
+  ['Formulário do Livro caixa', 'CashBookForm.tsx ainda monta rótulos, campos e botões com style={{}} (26 ocorrências); a página ao redor já usa as classes.', 'Migrar junto com o próximo ajuste no formulário.'],
+]
+
+// Closed in the 2026-10-11 debt pass; kept so the next reader knows what not to reintroduce.
+const RESOLVED: Array<[string, string]> = [
+  ['Livro caixa em grade de cartões', 'Tabela no desktop (Data, Descrição, Origem, Valor) e um cartão compacto por lançamento só no celular. Estilos em features/finance/cash-book.css.'],
+  ['Escala de texto do app solta', '0.78, 0.8, 0.82, 0.85, 0.9, 1.1, 1.15 e 1.4rem arredondados para 0.75, 0.875, 1, 1.25 ou 1.5rem. 0.8125, 0.9375, 1.0625 e 1.125 ficam: são passos do DESIGN.md.'],
+  ['Plural com (s) no servidor', 'O único caso, "dia(s) de atraso" no radar de pendências, agora pluraliza na API. No app, plural()/pluralWord() de lib/format.'],
+  ['Tokens de marca com apelidos', 'LandingPage.css e o portal usam --brand-* direto; --lp-* e --wp-* ficaram só para gutter e largura máxima de cada página.'],
+  ['Excluir de linha sem classe', 'Nova variante .p-btn--quiet-danger: texto vermelho sem fundo, para ações destrutivas que se repetem por linha.'],
 ]
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -585,12 +592,13 @@ export function DesignSystemPage() {
               <pre className="ds-code">{'<button className="b-btn b-btn--brick">Começar o teste</button>'}</pre>
             </Block>
 
-            <Block title="Botões do produto" note={<>Classes <code>.p-btn</code> em <code>components/ui.css</code>. 40px, raio 6, peso 700. No máximo um botão sólido por tela (a ação do cabeçalho ou o envio do formulário). Ações que se repetem por linha usam contorno pequeno (<code>btnRow</code> em <code>components/actionStyles.ts</code>); excluir é texto vermelho sem fundo.</>}>
+            <Block title="Botões do produto" note={<>Classes <code>.p-btn</code> em <code>components/ui.css</code>. 40px, raio 6, peso 700. No máximo um botão sólido por tela (a ação do cabeçalho ou o envio do formulário). Ações que se repetem por linha usam contorno pequeno (<code>.p-btn--secondary.p-btn--sm</code>); excluir na linha é <code>.p-btn--quiet-danger</code>, texto vermelho sem fundo.</>}>
               <div className="ds-row ds-row--product">
                 <button type="button" className="p-btn p-btn--primary">Salvar orçamento</button>
                 <button type="button" className="p-btn p-btn--secondary">Cancelar</button>
                 <button type="button" className="p-btn p-btn--ghost">Ver todos</button>
                 <button type="button" className="p-btn p-btn--danger">Excluir</button>
+                <button type="button" className="p-btn p-btn--quiet-danger p-btn--sm">Excluir na linha</button>
                 <button type="button" className="p-btn p-btn--primary p-btn--sm">Pequeno</button>
                 <button type="button" className="p-btn p-btn--primary" disabled>Salvando…</button>
               </div>
@@ -797,16 +805,30 @@ export function DesignSystemPage() {
 
           {/* ── 10 Débito ── */}
           <Section id="debito" n="10" title="Débito conhecido" intro="O que ainda não segue este sistema. Corrija quando tocar no arquivo.">
-            <div className="ds-table-wrap">
-              <table className="ds-table">
-                <thead><tr><th>Item</th><th>Situação</th><th>Correção</th></tr></thead>
-                <tbody>
-                  {DEBT.map(([item, now, fix]) => (
-                    <tr key={item}><td><strong>{item}</strong></td><td>{now}</td><td>{fix}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Block title="Em aberto">
+              <div className="ds-table-wrap">
+                <table className="ds-table">
+                  <thead><tr><th>Item</th><th>Situação</th><th>Correção</th></tr></thead>
+                  <tbody>
+                    {DEBT.map(([item, now, fix]) => (
+                      <tr key={item}><td><strong>{item}</strong></td><td>{now}</td><td>{fix}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Block>
+            <Block title="Resolvido em 11/10/2026" note="Não reintroduza.">
+              <div className="ds-table-wrap">
+                <table className="ds-table">
+                  <thead><tr><th>Item</th><th>O que mudou</th></tr></thead>
+                  <tbody>
+                    {RESOLVED.map(([item, change]) => (
+                      <tr key={item}><td><strong>{item}</strong></td><td>{change}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Block>
           </Section>
         </main>
       </div>

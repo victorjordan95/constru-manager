@@ -21,7 +21,7 @@ export function buildPendingRadar(items: PendingItem[], role: PendingRole): Pend
       case 'STAGE_OVERDUE':
         radar.schedule.overdueStages++; radar.schedule.maxDaysOverdue = Math.max(radar.schedule.maxDaysOverdue, item.daysOverdue ?? 0)
         if (signal) signal.overdueStages++
-        headline = `Destrave ${item.title}`; whyNow = `Prazo de ${item.dueDate}: ${item.daysOverdue} dia(s) de atraso.`
+        headline = `Destrave ${item.title}`; whyNow = `Prazo de ${item.dueDate}: ${item.daysOverdue} ${item.daysOverdue === 1 ? 'dia' : 'dias'} de atraso.`
         steps = ['Revise o contexto da etapa no cronograma.', 'Atualize o prazo ou conclua a etapa conforme a situação real.']; break
       case 'RECEIVABLE_OVERDUE':
         if (radar.receivables) { radar.receivables.overdueCount++; radar.receivables.overdueBalanceCents += item.amountCents ?? 0 }

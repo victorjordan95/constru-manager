@@ -104,10 +104,10 @@ export function CashBookForm({
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} style={modalStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <div>
-            <h2 id={titleId} style={{ margin: 0, fontSize: '1.1rem' }}>
+            <h2 id={titleId} style={{ margin: 0, fontSize: '1rem' }}>
               {transaction ? 'Editar lançamento' : 'Novo lançamento'}
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--color-neutral-600)' }}>
+            <p style={{ margin: '4px 0 0', fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>
               Lançamentos automáticos continuam visíveis, mas só os manuais podem ser alterados aqui.
             </p>
           </div>
@@ -231,7 +231,7 @@ const fieldStyle: React.CSSProperties = {
 const labelStyle: React.CSSProperties = {
   display: 'block',
   marginBottom: 6,
-  fontSize: '0.85rem',
+  fontSize: '0.875rem',
   fontWeight: 600,
 }
 
@@ -241,7 +241,7 @@ const inputStyle: React.CSSProperties = {
   border: '1px solid var(--color-neutral-300)',
   borderRadius: 6,
   padding: '10px 12px',
-  fontSize: '0.95rem',
+  fontSize: '1rem',
   background: 'var(--color-surface)',
   color: 'var(--color-neutral-900)',
 }

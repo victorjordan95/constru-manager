@@ -118,7 +118,7 @@ export function OrganizationsPage() {
             onSubmit={handleCreateAdmin}
             style={{ background: 'var(--color-surface)', padding: 'var(--space-4)', borderRadius: 8, width: 'min(380px, calc(100vw - 24px))', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}
           >
-            <h2 style={{ fontSize: '1.1rem', margin: 0 }}>Criar Admin — {adminModal.orgName}</h2>
+            <h2 style={{ fontSize: '1rem', margin: 0 }}>Criar Admin — {adminModal.orgName}</h2>
             {adminError && <p style={{ color: 'var(--color-danger)', margin: 0, fontSize: '0.875rem' }}>{adminError}</p>}
             <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>E-mail</span>

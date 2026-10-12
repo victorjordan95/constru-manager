@@ -60,7 +60,7 @@ export function KitsListPage() {
         placeholder="Buscar por nome..."
         value={search}
         onChange={(e) => handleSearch(e.target.value)}
-        style={{ width: '100%', padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', marginBottom: 'var(--space-2)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+        style={{ width: '100%', padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', marginBottom: 'var(--space-2)', fontSize: '0.875rem', boxSizing: 'border-box' }}
       />
 
       {paginated.length === 0 && !search && (

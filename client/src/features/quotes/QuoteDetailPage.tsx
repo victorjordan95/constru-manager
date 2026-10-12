@@ -200,7 +200,7 @@ export function QuoteDetailPage() {
         {/* Zone 1 — Status transitions */}
         {canChangeStatus && (
           <div className="quote-detail__status-actions no-print" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--color-neutral-500)', fontWeight: 500, flexShrink: 0 }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)', fontWeight: 500, flexShrink: 0 }}>
               Marcar como:
             </span>
             {quote.status !== 'PENDING_REVIEW' && (
@@ -377,19 +377,19 @@ export function QuoteDetailPage() {
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 'var(--space-2)', background: 'var(--color-primary-bg)', cursor: 'pointer', borderRadius: clausesExpanded ? '8px 8px 0 0' : 8 }}
               onClick={() => setClausesExpanded((v) => !v)}
             >
-              <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--color-primary)' }}>
+              <span style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--color-primary)' }}>
                 Cláusulas{quote.selectedClauses.length > 0 ? ` (${quote.selectedClauses.length})` : ''}
               </span>
               <div className="quote-detail__clauses-actions no-print" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {(user?.role === 'ADMIN' || user?.role === 'SALES') && (
                   <button
                     onClick={(e) => { e.stopPropagation(); setShowEditClauses(true) }}
-                    style={{ fontSize: '0.8rem', padding: '3px 10px', borderRadius: 4, border: '1px solid var(--color-primary)', background: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600 }}
+                    style={{ fontSize: '0.75rem', padding: '3px 10px', borderRadius: 4, border: '1px solid var(--color-primary)', background: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontWeight: 600 }}
                   >
                     Editar
                   </button>
                 )}
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-neutral-500)', userSelect: 'none' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)', userSelect: 'none' }}>
                   {clausesExpanded ? '▲' : '▼'}
                 </span>
               </div>
@@ -409,7 +409,7 @@ export function QuoteDetailPage() {
                       .map((sc) => (
                         <li key={sc.id} style={{ fontSize: '0.875rem', color: 'var(--color-neutral-800)' }}>
                           <span style={{ fontWeight: 700 }}>{sc.clause.title}</span>
-                          <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
+                          <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
                             {sc.clause.body}
                           </p>
                         </li>
@@ -426,7 +426,7 @@ export function QuoteDetailPage() {
                         .split('\n')
                         .filter((line) => line.trim() !== '')
                         .map((line, i) => (
-                          <li key={i} style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
+                          <li key={i} style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)', lineHeight: 1.5 }}>
                             {line.trim()}
                           </li>
                         ))}
@@ -452,11 +452,11 @@ export function QuoteDetailPage() {
                         <strong style={{ color: accepted ? 'var(--color-success)' : 'var(--color-danger)' }}>
                           {accepted ? 'Aceite pelo cliente' : 'Recusa pelo cliente'}
                         </strong>
-                        <time dateTime={decision.decidedAt} style={{ color: 'var(--color-neutral-500)', fontSize: '0.8rem' }}>
+                        <time dateTime={decision.decidedAt} style={{ color: 'var(--color-neutral-500)', fontSize: '0.75rem' }}>
                           {new Date(decision.decidedAt).toLocaleString('pt-BR')}
                         </time>
                       </div>
-                      <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--color-neutral-600)' }}>
+                      <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: 'var(--color-neutral-600)' }}>
                         {version ? `Versão ${version.version}` : 'Versão registrada'} · Origem: {decision.source === 'PUBLIC_LINK' ? 'link público' : decision.source}
                       </p>
                       {decision.reason && (
@@ -568,7 +568,7 @@ function statusBtnStyle(variant: 'warning' | 'expired' | 'neutral' | 'danger'): 
     padding: '4px 10px',
     borderRadius: 4,
     cursor: 'pointer',
-    fontSize: '0.8rem',
+    fontSize: '0.75rem',
     fontWeight: 600,
   }
 }
@@ -725,7 +725,7 @@ function MarginCard({ version }: { version: QuoteVersion }) {
       >
         Margem do Orçamento
       </h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.9rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.875rem' }}>
         <MarginRow label="Valor total" value={version.total} />
         <MarginRow label="(-) Custo dos materiais" value={-materialCost} />
         <MarginRow label="(-) Mão de obra" value={-totalLaborCost} />

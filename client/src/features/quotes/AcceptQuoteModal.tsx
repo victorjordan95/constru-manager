@@ -123,7 +123,7 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
             borderRadius: 6,
             padding: 'var(--space-1) var(--space-2)',
             marginBottom: 'var(--space-2)',
-            fontSize: '0.9rem',
+            fontSize: '0.875rem',
           }}
         >
           Valor do pedido:{' '}
@@ -212,7 +212,7 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
                 </label>
               </div>
 
-              <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)' }}>
+              <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)' }}>
                 Saldo a parcelar: <strong>{formatCurrency(remaining)}</strong>
               </p>
 

@@ -236,7 +236,7 @@ export function FinanceDashboardPage() {
         }}
       >
         <div style={{ flex: 1 }}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Saldo em caixa</p>
+          <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Saldo em caixa</p>
           <p style={{ fontSize: '1.75rem', fontWeight: 700, whiteSpace: 'nowrap', overflowWrap: 'normal', color: data.balance < 0 ? 'var(--color-danger)' : 'var(--color-neutral-900)' }}>{formatCurrency(data.balance)}</p>
           <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>
             Saldo inicial: {formatCurrency(data.openingBalance)}
@@ -367,7 +367,7 @@ export function FinanceDashboardPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: 'var(--space-3)' }}>
           <div>
             <p style={{ margin: '0 0 4px', color: 'var(--color-neutral-600)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Controle de recebimentos</p>
-            <h2 id="receivables-title" style={{ margin: 0, fontSize: '1.15rem' }}>Contas a receber</h2>
+            <h2 id="receivables-title" style={{ margin: 0, fontSize: '1.25rem' }}>Contas a receber</h2>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
             <label style={filterLabelStyle}>
@@ -405,7 +405,7 @@ export function FinanceDashboardPage() {
               <thead>
                 <tr style={{ background: 'var(--color-primary-bg)', textAlign: 'left' }}>
                   {['Cliente', 'Saldo restante', 'Vencimento', 'Situação', 'Total', 'Ação'].map((heading) => (
-                    <th key={heading} className={heading === 'Ação' ? 'no-print' : undefined} style={{ padding: '9px 12px', fontSize: '0.8rem', color: 'var(--color-primary)', whiteSpace: 'nowrap' }}>{heading}</th>
+                    <th key={heading} className={heading === 'Ação' ? 'no-print' : undefined} style={{ padding: '9px 12px', fontSize: '0.75rem', color: 'var(--color-primary)', whiteSpace: 'nowrap' }}>{heading}</th>
                   ))}
                 </tr>
               </thead>
@@ -430,7 +430,7 @@ export function FinanceDashboardPage() {
       </section>
 
       {/* Installments table */}
-      <h2 style={{ fontSize: '1.1rem', marginBottom: 'var(--space-2)' }}>Parcelas do Mês</h2>
+      <h2 style={{ fontSize: '1rem', marginBottom: 'var(--space-2)' }}>Parcelas do Mês</h2>
       {data.installments.length === 0 ? (
         <p style={{ color: 'var(--color-neutral-600)', marginBottom: 'var(--space-4)' }}>Nenhuma parcela neste mês.</p>
       ) : (
@@ -439,7 +439,7 @@ export function FinanceDashboardPage() {
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)', textAlign: 'left' }}>
               {['Cliente', 'Vencimento', 'Valor', 'Status', 'Ação'].map((h) => (
-                <th key={h} className={h === 'Ação' ? 'no-print' : undefined} style={{ padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }}>
+                <th key={h} className={h === 'Ação' ? 'no-print' : undefined} style={{ padding: '8px 12px', fontSize: '0.875rem', color: 'var(--color-primary)' }}>
                   {h}
                 </th>
               ))}
@@ -452,7 +452,7 @@ export function FinanceDashboardPage() {
                 <td data-label="Vencimento" style={{ padding: '8px 12px' }}>{inst.dueDate}</td>
                 <td data-label="Valor" data-mobile-summary style={{ padding: '8px 12px' }}>{formatCurrency(inst.amount)}</td>
                 <td data-label="Status" data-mobile-summary style={{ padding: '8px 12px' }}>
-                  <span style={{ color: STATUS_COLOR[inst.status], fontWeight: 600, fontSize: '0.85rem' }}>
+                  <span style={{ color: STATUS_COLOR[inst.status], fontWeight: 600, fontSize: '0.875rem' }}>
                     {STATUS_LABEL[inst.status]}
                   </span>
                 </td>
@@ -476,7 +476,7 @@ export function FinanceDashboardPage() {
       )}
 
       {/* Expense logs table */}
-      <h2 style={{ fontSize: '1.1rem', marginBottom: 'var(--space-2)' }}>Despesas Fixas do Mês</h2>
+      <h2 style={{ fontSize: '1rem', marginBottom: 'var(--space-2)' }}>Despesas Fixas do Mês</h2>
       {data.expenseLogs.length === 0 ? (
         <p style={{ color: 'var(--color-neutral-600)' }}>Nenhuma despesa fixa ativa.</p>
       ) : (
@@ -485,7 +485,7 @@ export function FinanceDashboardPage() {
           <thead>
             <tr style={{ background: 'var(--color-primary-bg)', textAlign: 'left' }}>
               {['Despesa', 'Categoria', 'Dia', 'Valor', 'Status', 'Ação'].map((h) => (
-                <th key={h} className={h === 'Ação' ? 'no-print' : undefined} style={{ padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }}>
+                <th key={h} className={h === 'Ação' ? 'no-print' : undefined} style={{ padding: '8px 12px', fontSize: '0.875rem', color: 'var(--color-primary)' }}>
                   {h}
                 </th>
               ))}
@@ -505,7 +505,7 @@ export function FinanceDashboardPage() {
                 </td>
                 <td data-label="Valor" data-mobile-summary style={{ padding: '8px 12px' }}>{formatCurrency(log.amount)}</td>
                 <td data-label="Status" data-mobile-summary style={{ padding: '8px 12px' }}>
-                  <span style={{ color: STATUS_COLOR[log.status], fontWeight: 600, fontSize: '0.85rem' }}>
+                  <span style={{ color: STATUS_COLOR[log.status], fontWeight: 600, fontSize: '0.875rem' }}>
                     {STATUS_LABEL[log.status]}
                   </span>
                 </td>

@@ -3,29 +3,12 @@
    Stages read like the landing's obra: dashed = projeto, solid brick = feito. */
 
 [data-page='portal'] {
-  --wp-paper: var(--brand-paper);
-  --wp-concrete: var(--brand-concrete);
-  --wp-line: var(--brand-line);
-  --wp-ink: var(--brand-ink);
-  --wp-ink-2: var(--brand-ink-2);
-  --wp-muted: var(--brand-muted);
-  --wp-brick: var(--brand-brick);
-  --wp-brick-2: var(--brand-brick-2);
-  --wp-brick-text: var(--brand-brick-text);
-  --wp-cream: var(--brand-cream);
-  --wp-cream-dim: var(--brand-cream-dim);
-  --wp-amber: var(--brand-amber);
-  --wp-good: var(--brand-good);
-  --wp-good-bg: var(--brand-good-bg);
-  --wp-over: var(--brand-over);
-  --wp-over-bg: var(--brand-over-bg);
   --wp-gutter: clamp(16px, 5vw, 56px);
   --wp-max: 880px;
-  --wp-ease: var(--brand-ease);
 
   /* the shared Pix dialog reads app tokens; point them at the portal palette */
-  --color-primary: var(--wp-brick);
-  --color-primary-light: var(--wp-brick-text);
+  --color-primary: var(--brand-brick);
+  --color-primary-light: var(--brand-brick-text);
 
   min-height: 100vh;
   display: flex;
@@ -34,8 +17,8 @@
   font-variation-settings: 'wdth' 100;
   font-size: 1rem;
   line-height: 1.5;
-  color: var(--wp-ink);
-  background-color: var(--wp-concrete);
+  color: var(--brand-ink);
+  background-color: var(--brand-concrete);
   background-image: var(--brand-blueprint);
   background-size: 32px 32px;
   overflow-wrap: anywhere;
@@ -58,14 +41,14 @@
 }
 
 [data-page='portal'] :focus-visible {
-  outline: 3px solid var(--wp-ink);
+  outline: 3px solid var(--brand-ink);
   outline-offset: 3px;
   border-radius: 2px;
 }
 
 .wp-hero :focus-visible,
 .wp-lightbox :focus-visible {
-  outline-color: var(--wp-amber);
+  outline-color: var(--brand-amber);
 }
 
 /* ── Top bar ───────────────────────────────────────────────────────────────── */
@@ -76,8 +59,8 @@
   justify-content: space-between;
   gap: 8px 24px;
   padding: 14px var(--wp-gutter);
-  background: var(--wp-paper);
-  border-bottom: 1px solid var(--wp-line);
+  background: var(--brand-paper);
+  border-bottom: 1px solid var(--brand-line);
 }
 
 .wp-top__org {
@@ -109,21 +92,21 @@
 .wp-top__contact a {
   padding: 8px 12px;
   border-radius: 6px;
-  color: var(--wp-ink-2);
+  color: var(--brand-ink-2);
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
 }
 
 .wp-top__contact a:hover {
-  background: var(--wp-concrete);
-  color: var(--wp-ink);
+  background: var(--brand-concrete);
+  color: var(--brand-ink);
 }
 
 /* ── Hero: the brick wall ──────────────────────────────────────────────────── */
 .wp-hero {
-  color: var(--wp-cream);
-  background-color: var(--wp-brick);
+  color: var(--brand-cream);
+  background-color: var(--brand-brick);
   background-image: var(--brand-joints);
   padding: clamp(32px, 6vw, 72px) var(--wp-gutter) clamp(28px, 5vw, 56px);
 }
@@ -131,7 +114,7 @@
 .wp-hero__inner {
   max-width: var(--wp-max);
   margin: 0 auto;
-  animation: wp-rise 0.8s var(--wp-ease) both;
+  animation: wp-rise 0.8s var(--brand-ease) both;
 }
 
 .wp-hero__eyebrow {
@@ -142,7 +125,7 @@
   margin-bottom: 14px;
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--wp-cream-dim);
+  color: var(--brand-cream-dim);
 }
 
 .wp-hero__title {
@@ -158,7 +141,7 @@
   margin-top: 14px;
   max-width: 48ch;
   font-size: clamp(1rem, 1.6vw, 1.125rem);
-  color: var(--wp-cream-dim);
+  color: var(--brand-cream-dim);
 }
 
 .wp-hero__meter {
@@ -176,14 +159,14 @@
   align-items: baseline;
   gap: 8px;
   font-weight: 700;
-  color: var(--wp-cream-dim);
+  color: var(--brand-cream-dim);
 }
 
 .wp-hero__pct b {
   font-size: clamp(3.5rem, 10vw, 5.5rem);
   font-weight: 860;
   line-height: 0.8;
-  color: var(--wp-cream);
+  color: var(--brand-cream);
   font-variation-settings: 'wdth' 62;
   font-variant-numeric: tabular-nums;
 }
@@ -204,18 +187,18 @@
 
 .wp-courses i.is-completed {
   border: 0;
-  background: var(--wp-cream);
+  background: var(--brand-cream);
 }
 
 .wp-courses i.is-in_progress {
   border-style: solid;
-  border-color: var(--wp-cream);
-  background: linear-gradient(90deg, var(--wp-amber) 50%, transparent 50%);
+  border-color: var(--brand-cream);
+  background: linear-gradient(90deg, var(--brand-amber) 50%, transparent 50%);
 }
 
 .wp-courses i.is-fill {
   border-style: solid;
-  background: linear-gradient(90deg, var(--wp-cream) calc(var(--v) * 100%), transparent 0);
+  background: linear-gradient(90deg, var(--brand-cream) calc(var(--v) * 100%), transparent 0);
 }
 
 .wp-hero__facts {
@@ -229,7 +212,7 @@
 .wp-hero__facts dt {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--wp-cream-dim);
+  color: var(--brand-cream-dim);
 }
 
 .wp-hero__facts dd {
@@ -247,26 +230,26 @@
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;
-  background: var(--wp-concrete);
-  color: var(--wp-ink-2);
+  background: var(--brand-concrete);
+  color: var(--brand-ink-2);
 }
 
 .wp-hero .wp-pill {
-  background: var(--wp-cream);
-  color: var(--wp-brick-2);
+  background: var(--brand-cream);
+  color: var(--brand-brick-2);
 }
 
 .wp-pill--paid,
 .wp-pill--accepted,
 .wp-pill--completed {
-  background: var(--wp-good-bg);
-  color: var(--wp-good);
+  background: var(--brand-good-bg);
+  color: var(--brand-good);
 }
 
 .wp-pill--overdue,
 .wp-pill--rejected {
-  background: var(--wp-over-bg);
-  color: var(--wp-over);
+  background: var(--brand-over-bg);
+  color: var(--brand-over);
 }
 
 .wp-pill--shared {
@@ -301,17 +284,17 @@
 .wp-section__title span {
   font-size: 0.5em;
   font-weight: 700;
-  color: var(--wp-brick-text);
+  color: var(--brand-brick-text);
   font-variant-numeric: tabular-nums;
 }
 
 .wp-empty,
 .wp-state {
   padding: 24px;
-  background: var(--wp-paper);
-  border: 1px solid var(--wp-line);
+  background: var(--brand-paper);
+  border: 1px solid var(--brand-line);
   border-radius: 8px;
-  color: var(--wp-ink-2);
+  color: var(--brand-ink-2);
 }
 
 .wp-state {
@@ -331,19 +314,19 @@
   font-weight: 850;
   line-height: 1;
   font-variation-settings: 'wdth' 66;
-  color: var(--wp-ink);
+  color: var(--brand-ink);
 }
 
 .wp-note {
   margin-top: 12px;
   font-size: 0.9375rem;
-  color: var(--wp-muted);
+  color: var(--brand-muted);
 }
 
 /* ── Etapas ────────────────────────────────────────────────────────────────── */
 .wp-stages {
-  background: var(--wp-paper);
-  border: 1px solid var(--wp-line);
+  background: var(--brand-paper);
+  border: 1px solid var(--brand-line);
   border-radius: 8px;
 }
 
@@ -353,7 +336,7 @@
   align-items: center;
   gap: 14px;
   padding: 16px 18px;
-  border-top: 1px solid var(--wp-line);
+  border-top: 1px solid var(--brand-line);
 }
 
 .wp-stage:first-child {
@@ -364,7 +347,7 @@
   font-size: 1.75rem;
   font-weight: 860;
   line-height: 1;
-  color: var(--wp-muted);
+  color: var(--brand-muted);
   font-variation-settings: 'wdth' 62;
   font-variant-numeric: tabular-nums;
 }
@@ -373,26 +356,26 @@
   width: 30px;
   height: 14px;
   border-radius: 2px;
-  border: 2px dashed var(--wp-ink);
+  border: 2px dashed var(--brand-ink);
   opacity: 0.55;
 }
 
 .wp-stage.is-completed .wp-stage__brick {
   border: 0;
-  background: var(--wp-brick-text);
+  background: var(--brand-brick-text);
   opacity: 1;
 }
 
 .wp-stage.is-in_progress .wp-stage__brick {
   border-style: solid;
-  border-color: var(--wp-brick-text);
-  background: linear-gradient(90deg, var(--wp-brick-text) 50%, transparent 50%);
+  border-color: var(--brand-brick-text);
+  background: linear-gradient(90deg, var(--brand-brick-text) 50%, transparent 50%);
   opacity: 1;
 }
 
 .wp-stage.is-completed .wp-stage__num,
 .wp-stage.is-in_progress .wp-stage__num {
-  color: var(--wp-brick-text);
+  color: var(--brand-brick-text);
 }
 
 .wp-stage__text {
@@ -411,23 +394,23 @@
 .wp-stage__text small,
 .wp-rows small {
   font-size: 0.875rem;
-  color: var(--wp-muted);
+  color: var(--brand-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .wp-stage__status {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--wp-muted);
+  color: var(--brand-muted);
   white-space: nowrap;
 }
 
 .wp-stage.is-completed .wp-stage__status {
-  color: var(--wp-good);
+  color: var(--brand-good);
 }
 
 .wp-stage.is-in_progress .wp-stage__status {
-  color: var(--wp-brick-text);
+  color: var(--brand-brick-text);
 }
 
 /* ── Pagamentos: receipts ──────────────────────────────────────────────────── */
@@ -442,19 +425,19 @@
   flex-direction: column;
   gap: 4px;
   padding: 18px;
-  background: var(--wp-paper);
-  border: 1px solid var(--wp-line);
-  border-top: 4px solid var(--wp-ink);
+  background: var(--brand-paper);
+  border: 1px solid var(--brand-line);
+  border-top: 4px solid var(--brand-ink);
   border-radius: 8px;
   font-variant-numeric: tabular-nums;
 }
 
 .wp-payment.is-overdue {
-  border-top-color: var(--wp-over);
+  border-top-color: var(--brand-over);
 }
 
 .wp-payment.is-paid {
-  border-top-color: var(--wp-good);
+  border-top-color: var(--brand-good);
 }
 
 .wp-payment__head {
@@ -478,12 +461,12 @@
 }
 
 .wp-payment.is-paid .wp-payment__amount {
-  color: var(--wp-muted);
+  color: var(--brand-muted);
 }
 
 .wp-payment__meta {
   font-size: 0.875rem;
-  color: var(--wp-muted);
+  color: var(--brand-muted);
 }
 
 .wp-payment .wp-btn {
@@ -498,16 +481,16 @@
   padding: 0 22px;
   border: 0;
   border-radius: 6px;
-  background: var(--wp-brick);
-  color: var(--wp-cream);
+  background: var(--brand-brick);
+  color: var(--brand-cream);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s var(--wp-ease);
+  transition: background-color 0.2s var(--brand-ease);
 }
 
 .wp-btn:hover {
-  background: var(--wp-ink);
+  background: var(--brand-ink);
 }
 
 /* ── Diário ────────────────────────────────────────────────────────────────── */
@@ -521,24 +504,24 @@
   grid-template-columns: 104px minmax(0, 1fr);
   gap: 16px;
   padding: 18px 0;
-  border-top: 1px solid var(--wp-line);
+  border-top: 1px solid var(--brand-line);
 }
 
 .wp-entry:first-child {
-  border-top: 2px solid var(--wp-ink);
+  border-top: 2px solid var(--brand-ink);
 }
 
 .wp-entry time {
   font-size: 0.9375rem;
   font-weight: 800;
-  color: var(--wp-brick-text);
+  color: var(--brand-brick-text);
   font-variant-numeric: tabular-nums;
 }
 
 .wp-entry__body {
   white-space: pre-line;
   font-size: 1.0625rem;
-  color: var(--wp-ink-2);
+  color: var(--brand-ink-2);
 }
 
 .wp-photos {
@@ -562,7 +545,7 @@
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  transition: transform 0.3s var(--wp-ease);
+  transition: transform 0.3s var(--brand-ease);
 }
 
 .wp-photos button:hover img {
@@ -571,8 +554,8 @@
 
 /* ── Aditivos & documentos ─────────────────────────────────────────────────── */
 .wp-rows {
-  background: var(--wp-paper);
-  border: 1px solid var(--wp-line);
+  background: var(--brand-paper);
+  border: 1px solid var(--brand-line);
   border-radius: 8px;
 }
 
@@ -584,7 +567,7 @@
   justify-content: space-between;
   gap: 8px 12px;
   padding: 14px 18px;
-  border-top: 1px solid var(--wp-line);
+  border-top: 1px solid var(--brand-line);
 }
 
 .wp-rows li:first-child {
@@ -604,7 +587,7 @@
 }
 
 .wp-rows a {
-  color: var(--wp-ink);
+  color: var(--brand-ink);
   font-weight: 700;
   text-decoration: none;
 }
@@ -617,7 +600,7 @@
 }
 
 .wp-rows li:has(a):hover {
-  background: var(--wp-concrete);
+  background: var(--brand-concrete);
 }
 
 .wp-rows li:has(a):hover a {
@@ -629,7 +612,7 @@
   flex: none;
   width: 20px;
   height: 20px;
-  color: var(--wp-brick-text);
+  color: var(--brand-brick-text);
 }
 
 /* ── Footer ────────────────────────────────────────────────────────────────── */
@@ -641,13 +624,13 @@
   padding: 28px var(--wp-gutter) 36px;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--wp-muted);
+  color: var(--brand-muted);
 }
 
 .wp-mark {
   width: 18px;
   height: 18px;
-  color: var(--wp-brick-text);
+  color: var(--brand-brick-text);
 }
 
 /* ── Lightbox ──────────────────────────────────────────────────────────────── */
@@ -683,20 +666,20 @@
   border: 2px solid oklch(0.97 0.012 60 / 0.55);
   border-radius: 6px;
   background: transparent;
-  color: var(--wp-cream);
+  color: var(--brand-cream);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
 .wp-lightbox__actions button:hover {
-  border-color: var(--wp-cream);
+  border-color: var(--brand-cream);
 }
 
 /* ── Pix dialog inside the portal ──────────────────────────────────────────── */
 [data-page='portal'] .pix-dialog {
-  background: var(--wp-paper);
-  color: var(--wp-ink);
+  background: var(--brand-paper);
+  color: var(--brand-ink);
   border-radius: 10px;
 }
 

@@ -67,7 +67,7 @@ export function ClientsListPage() {
         placeholder="Buscar por nome, CPF/CNPJ ou email..."
         value={search}
         onChange={(e) => handleSearch(e.target.value)}
-        style={{ width: '100%', padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', marginBottom: 'var(--space-2)', fontSize: '0.9rem', boxSizing: 'border-box' }}
+        style={{ width: '100%', padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', marginBottom: 'var(--space-2)', fontSize: '0.875rem', boxSizing: 'border-box' }}
       />
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--color-neutral-300)' }}>
         <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse' }}>

@@ -1,0 +1,241 @@
+/* ── Livro caixa ──────────────────────────────────────────────────────────────
+   A ledger reads down a column of values, so desktop gets a table; the phone
+   keeps one compact card per lançamento. Print uses .cash-book-print-table
+   (index.css), not this table. */
+
+.cb-page {
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-error {
+  padding: 20px;
+}
+
+.cb-error p {
+  margin: 8px 0 16px;
+  color: var(--color-danger-text);
+}
+
+/* Filters */
+.cb-filters {
+  display: grid;
+  /* 140px keeps two filters per line on a 390px phone */
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+}
+
+.cb-filters label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-neutral-700);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.cb-filters input,
+.cb-filters select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: 0.9375rem;
+}
+
+/* Totals */
+.cb-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cb-stat {
+  padding: 16px;
+}
+
+.cb-stat__label {
+  color: var(--color-neutral-600);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.cb-stat__value {
+  margin: 8px 0 4px;
+  color: var(--color-neutral-900);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variation-settings: 'wdth' 75;
+}
+
+.cb-stat__help {
+  color: var(--color-neutral-600);
+  font-size: 0.75rem;
+}
+
+.cb-stat__value.is-in,
+.cb-cell--amount.is-in { color: var(--color-success); }
+.cb-stat__value.is-out,
+.cb-cell--amount.is-out { color: var(--color-danger); }
+
+/* Ledger */
+.cash-book-screen-list {
+  overflow: hidden;
+}
+
+.cb-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cb-table thead th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-neutral-300);
+  background: var(--color-primary-bg);
+  color: var(--color-neutral-700);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cb-table thead th.cb-num,
+.cb-num {
+  text-align: right;
+}
+
+.cb-row:hover {
+  background: var(--color-neutral-100);
+}
+
+.cb-cell {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-neutral-200);
+  font-size: 0.875rem;
+  vertical-align: middle;
+}
+
+.cb-row:last-child .cb-cell {
+  border-bottom: 0;
+}
+
+.cb-cell--date {
+  color: var(--color-neutral-600);
+  white-space: nowrap;
+}
+
+.cb-cell--desc strong {
+  display: block;
+  color: var(--color-neutral-900);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.cb-cell--desc small {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-neutral-600);
+  font-size: 0.8125rem;
+}
+
+.cb-cell--origin .p-badge {
+  gap: 4px;
+}
+
+.cb-cell--amount {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cb-cell--actions {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cb-cell--actions > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cb-cell--actions small {
+  color: var(--color-neutral-500);
+  font-size: 0.8125rem;
+}
+
+.cb-back {
+  margin-top: 16px;
+}
+
+.cash-book-print-only h2 {
+  margin-bottom: 6px;
+  font-size: 1.25rem;
+}
+
+.cash-book-print-only p {
+  margin-bottom: 14px;
+  color: var(--color-neutral-600);
+  font-size: 0.875rem;
+}
+
+/* Phone: one card per lançamento — description and amount on top, date and origin below */
+@media (max-width: 767px) {
+  .app-shell__main .cb-table,
+  .cb-table tbody {
+    display: block;
+    overflow: visible;
+  }
+
+  .cb-table thead {
+    display: none;
+  }
+
+  .cb-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--color-neutral-200);
+  }
+
+  .cb-row:last-child {
+    border-bottom: 0;
+  }
+
+  .cb-cell {
+    padding: 0;
+    border: 0;
+  }
+
+  .cb-cell--desc { grid-column: 1; grid-row: 1; min-width: 0; }
+  .cb-cell--amount { grid-column: 2; grid-row: 1; }
+  .cb-cell--date { grid-column: 1; grid-row: 2; align-self: center; }
+  .cb-cell--origin { grid-column: 2; grid-row: 2; justify-self: end; }
+
+  .cb-cell--actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: auto;
+    text-align: left;
+  }
+
+  .cb-cell--actions > div {
+    justify-content: flex-start;
+    margin-top: 8px;
+  }
+
+  .cb-cell--actions .p-btn {
+    min-height: 40px;
+  }
+
+  /* Automatic rows have nothing to do here; the origin badge already says where they came from */
+  .cb-cell--actions small {
+    display: none;
+  }
+}

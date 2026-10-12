@@ -81,7 +81,7 @@ export function WorksTemplatesPage() {
   return (
     <div className="works-page">
       {modal}
-      <div style={{ marginBottom: 20 }}><Link to="/works" style={{ color: 'var(--color-primary)', fontSize: '0.84rem' }}>‹ Obras</Link></div>
+      <div style={{ marginBottom: 20 }}><Link to="/works" style={{ color: 'var(--color-primary)', fontSize: '0.875rem' }}>‹ Obras</Link></div>
       <header className="works-page__header">
         <div><h1>Modelos de cronograma</h1><p className="works-page__eyebrow">Prepare sequências reutilizáveis para começar uma obra mais rápido.</p></div>
       </header>

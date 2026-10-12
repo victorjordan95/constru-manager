@@ -207,7 +207,7 @@ export function ExpenseFormPage() {
           <div style={fieldStyle}>
             <label htmlFor="exp-endsAt" style={labelStyle}>Válida até (opcional)</label>
             <input id="exp-endsAt" style={inputStyle} type="date" value={form.endsAt} onChange={(e) => set('endsAt', e.target.value)} />
-            <p style={{ fontSize: '0.78rem', color: 'var(--color-neutral-500)', marginTop: 4 }}>
+            <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)', marginTop: 4 }}>
               Deixe em branco para despesa recorrente sem data limite.
             </p>
           </div>

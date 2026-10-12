@@ -100,7 +100,7 @@ export function ReceivePaymentModal({ target, onClose, onSuccess }: ReceivePayme
         <div style={headerStyle}>
           <div>
             <p style={eyebrowStyle}>Recebimento</p>
-            <h2 id={titleId} style={{ margin: 0, fontSize: '1.2rem', color: 'var(--color-neutral-900)' }}>
+            <h2 id={titleId} style={{ margin: 0, fontSize: '1.25rem', color: 'var(--color-neutral-900)' }}>
               Registrar entrada
             </h2>
           </div>
@@ -116,7 +116,7 @@ export function ReceivePaymentModal({ target, onClose, onSuccess }: ReceivePayme
           </div>
           <div style={{ textAlign: 'right' }}>
             <span style={summaryLabelStyle}>Saldo restante</span>
-            <strong style={{ color: 'var(--color-neutral-900)', fontSize: '1.15rem' }}>{formatCurrency(target.remainingAmount)}</strong>
+            <strong style={{ color: 'var(--color-neutral-900)', fontSize: '1.25rem' }}>{formatCurrency(target.remainingAmount)}</strong>
           </div>
         </div>
 
@@ -202,10 +202,10 @@ const eyebrowStyle: React.CSSProperties = { margin: '0 0 4px', color: 'var(--col
 const summaryStyle: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 16, marginBottom: 18, padding: 12, border: '1px solid var(--color-neutral-300)', borderRadius: 8, background: 'var(--color-primary-bg)', color: 'var(--color-neutral-900)' }
 const summaryLabelStyle: React.CSSProperties = { display: 'block', marginBottom: 4, color: 'var(--color-neutral-600)', fontSize: '0.75rem' }
 const fieldStyle: React.CSSProperties = { marginBottom: 16 }
-const labelStyle: React.CSSProperties = { display: 'block', marginBottom: 6, fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-neutral-800)' }
+const labelStyle: React.CSSProperties = { display: 'block', marginBottom: 6, fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-neutral-800)' }
 const helpStyle: React.CSSProperties = { display: 'block', marginTop: 5, color: 'var(--color-neutral-600)', fontSize: '0.75rem' }
-const inputStyle: React.CSSProperties = { boxSizing: 'border-box', width: '100%', border: '1px solid var(--color-neutral-300)', borderRadius: 6, padding: '10px 12px', background: 'var(--color-surface)', color: 'var(--color-neutral-900)', fontSize: '0.95rem' }
-const errorStyle: React.CSSProperties = { margin: '0 0 16px', padding: '10px 12px', border: '1px solid var(--color-danger)', borderRadius: 6, background: 'var(--color-danger-bg)', color: 'var(--color-danger)', fontSize: '0.85rem' }
+const inputStyle: React.CSSProperties = { boxSizing: 'border-box', width: '100%', border: '1px solid var(--color-neutral-300)', borderRadius: 6, padding: '10px 12px', background: 'var(--color-surface)', color: 'var(--color-neutral-900)', fontSize: '1rem' }
+const errorStyle: React.CSSProperties = { margin: '0 0 16px', padding: '10px 12px', border: '1px solid var(--color-danger)', borderRadius: 6, background: 'var(--color-danger-bg)', color: 'var(--color-danger)', fontSize: '0.875rem' }
 const actionsStyle: React.CSSProperties = { display: 'flex', justifyContent: 'flex-end', gap: 8 }
 const primaryButtonStyle: React.CSSProperties = { border: 'none', borderRadius: 6, padding: '10px 14px', background: 'var(--color-primary)', color: 'var(--color-surface)', cursor: 'pointer', fontWeight: 700 }
 const secondaryButtonStyle: React.CSSProperties = { border: '1px solid var(--color-neutral-300)', borderRadius: 6, padding: '10px 14px', background: 'var(--color-neutral-100)', color: 'var(--color-neutral-900)', cursor: 'pointer', fontWeight: 600 }

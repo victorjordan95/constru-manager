@@ -33,7 +33,7 @@ function SortableHeader({
       active={currentSort.key === sortKey}
       dir={currentSort.dir}
       onSort={() => onSort(sortKey)}
-      style={{ padding: '8px 12px', fontSize: '0.85rem' }}
+      style={{ padding: '8px 12px', fontSize: '0.875rem' }}
     />
   )
 }
@@ -79,7 +79,7 @@ function TypeBadge({ isRecurring }: { isRecurring: boolean }) {
     <span style={{
       background: isRecurring ? 'var(--color-neutral-200)' : 'var(--color-warning-bg)',
       color: isRecurring ? 'var(--color-neutral-600)' : 'var(--color-warning)',
-      padding: '1px 6px', borderRadius: 10, fontSize: '0.72rem', fontWeight: 600,
+      padding: '1px 6px', borderRadius: 10, fontSize: '0.75rem', fontWeight: 600,
       marginLeft: 6, whiteSpace: 'nowrap',
     }}>
       {isRecurring ? 'Recorrente' : 'Avulsa'}
@@ -98,7 +98,7 @@ function EndsAtBadge({ endsAt }: { endsAt: string | null }) {
     <span style={{
       background: isUrgent ? 'var(--color-warning-bg)' : 'var(--color-neutral-100)',
       color: isUrgent ? 'var(--color-warning)' : 'var(--color-neutral-500)',
-      padding: '2px 8px', borderRadius: 10, fontSize: '0.78rem', fontWeight: 600, whiteSpace: 'nowrap',
+      padding: '2px 8px', borderRadius: 10, fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap',
     }}>
       até {label}
     </span>
@@ -241,13 +241,13 @@ export function ExpensesListPage() {
                 </select>
                 <button onClick={applyMonthFilter} style={btnRow}>Filtrar</button>
                 {monthFilter && (
-                  <button onClick={clearMonthFilter} style={{ padding: '5px 10px', fontSize: '0.8rem', background: 'var(--color-neutral-200)', color: 'var(--color-neutral-700)', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+                  <button onClick={clearMonthFilter} style={{ padding: '5px 10px', fontSize: '0.75rem', background: 'var(--color-neutral-200)', color: 'var(--color-neutral-700)', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
                     Limpar
                   </button>
                 )}
               </div>
               {monthFilter && (
-                <span style={{ fontSize: '0.8rem', color: 'var(--color-neutral-700)', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-700)', fontWeight: 600 }}>
                   {MONTHS[monthFilter.month - 1]}/{monthFilter.year}
                 </span>
               )}
@@ -310,7 +310,7 @@ export function ExpensesListPage() {
               </tbody>
             </table>
             {filteredExpenses.length > 0 && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px', borderTop: '1px solid var(--color-neutral-200)', fontSize: '0.85rem', color: 'var(--color-neutral-600)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px', borderTop: '1px solid var(--color-neutral-200)', fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>
                 <span>{filteredExpenses.length} resultado{filteredExpenses.length !== 1 ? 's' : ''}</span>
                 {pager}
               </div>
@@ -325,10 +325,10 @@ export function ExpensesListPage() {
 const btnPrimary: React.CSSProperties = { background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: 'var(--space-1) var(--space-2)', borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }
 const btnEdit = btnRow
 const btnDelete = btnRowDanger
-const thStyle: React.CSSProperties = { padding: '8px 12px', fontSize: '0.85rem', color: 'var(--color-primary)' }
-const selectStyle: React.CSSProperties = { padding: '5px 8px', border: '1px solid var(--color-neutral-300)', borderRadius: 4, fontSize: '0.85rem', background: 'var(--color-surface)' }
+const thStyle: React.CSSProperties = { padding: '8px 12px', fontSize: '0.875rem', color: 'var(--color-primary)' }
+const selectStyle: React.CSSProperties = { padding: '5px 8px', border: '1px solid var(--color-neutral-300)', borderRadius: 4, fontSize: '0.875rem', background: 'var(--color-surface)' }
 const mobileSortWrapStyle: React.CSSProperties = { padding: 12, borderBottom: '1px solid var(--color-neutral-200)' }
-const mobileSortLabelStyle: React.CSSProperties = { display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-neutral-600)', marginBottom: 6 }
+const mobileSortLabelStyle: React.CSSProperties = { display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-neutral-600)', marginBottom: 6 }
 const mobileSortControlsStyle: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }
 const mobileSortSelectStyle: React.CSSProperties = { flex: '1 1 180px', minWidth: 180, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-neutral-300)', background: 'var(--color-surface)' }
-const mobileSortButtonStyle: React.CSSProperties = { border: '1px solid var(--color-neutral-300)', background: 'var(--color-neutral-100)', color: 'var(--color-neutral-900)', borderRadius: 6, padding: '8px 12px', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }
+const mobileSortButtonStyle: React.CSSProperties = { border: '1px solid var(--color-neutral-300)', background: 'var(--color-neutral-100)', color: 'var(--color-neutral-900)', borderRadius: 6, padding: '8px 12px', cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }

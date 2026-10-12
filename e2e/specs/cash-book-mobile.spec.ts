@@ -8,7 +8,7 @@ function uniqueLabel(prefix: string) {
 }
 
 function transactionCard(page: Page, description: string): Locator {
-  return page.locator('article').filter({ hasText: description });
+  return page.locator('.cb-row').filter({ hasText: description });
 }
 
 async function fillCashBookForm(

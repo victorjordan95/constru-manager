@@ -41,7 +41,7 @@ export function EditClausesModal({ quote, onClose }: Props) {
       onClick={(e) => { if (e.target === e.currentTarget && !updateMutation.isPending) onClose() }}
     >
       <div style={{ background: 'var(--color-surface)', borderRadius: 8, padding: 'var(--space-3)', width: '100%', maxWidth: 560, maxHeight: '80vh', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
-        <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>Editar cláusulas</h2>
+        <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: 0 }}>Editar cláusulas</h2>
 
         <div style={{ overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {!clauses || clauses.length === 0 ? (
@@ -60,7 +60,7 @@ export function EditClausesModal({ quote, onClose }: Props) {
                 />
                 <div>
                   <strong style={{ fontSize: '0.875rem' }}>{clause.order}. {clause.title}</strong>
-                  <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--color-neutral-600)', lineHeight: 1.4 }}>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: 'var(--color-neutral-600)', lineHeight: 1.4 }}>
                     {clause.body.length > 120 ? `${clause.body.slice(0, 120)}…` : clause.body}
                   </p>
                 </div>

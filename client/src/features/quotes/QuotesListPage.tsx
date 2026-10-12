@@ -275,12 +275,12 @@ export function QuotesListPage() {
           placeholder="Buscar por cliente ou nome..."
           value={search}
           onChange={(e) => handleSearch(e.target.value)}
-          style={{ flex: 1, minWidth: 180, padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.9rem' }}
+          style={{ flex: 1, minWidth: 180, padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.875rem' }}
         />
         <select
           value={statusFilter}
           onChange={(e) => handleStatusFilter(e.target.value as QuoteStatus | '')}
-          style={{ padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.9rem' }}
+          style={{ padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.875rem' }}
         >
           <option value="">Todos os status</option>
           <option value="PENDING_REVIEW">Em análise</option>
@@ -290,20 +290,20 @@ export function QuotesListPage() {
           <option value="EXPIRED">Vencido</option>
         </select>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>De</span>
+          <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>De</span>
           <input
             type="date"
             value={dateFrom}
             onChange={(e) => handleDateFrom(e.target.value)}
-            style={{ padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.85rem' }}
+            style={{ padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.875rem' }}
           />
-          <span style={{ fontSize: '0.85rem', color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>até</span>
+          <span style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', whiteSpace: 'nowrap' }}>até</span>
           <input
             type="date"
             value={dateTo}
             min={dateFrom || undefined}
             onChange={(e) => handleDateTo(e.target.value)}
-            style={{ padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.85rem' }}
+            style={{ padding: 'var(--space-1)', borderRadius: 4, border: '1px solid var(--color-neutral-300)', fontSize: '0.875rem' }}
           />
           {(dateFrom || dateTo) && (
             <button onClick={clearDates} title="Limpar datas" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-neutral-400)', fontSize: '1rem', lineHeight: 1, padding: '0 2px' }}>✕</button>
@@ -347,7 +347,7 @@ export function QuotesListPage() {
 
               return (
                 <tr key={q.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
-                  <td data-label="N°" data-mobile-summary style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.8rem' }}>#{q.quoteNumber}</td>
+                  <td data-label="N°" data-mobile-summary style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.75rem' }}>#{q.quoteNumber}</td>
                   <td data-label="Cliente" data-mobile-title style={tdStyle}>
                     {editingNameId === q.id ? (
                       <input
@@ -374,7 +374,7 @@ export function QuotesListPage() {
                     )}
                   </td>
                   <td data-label="Status" data-mobile-summary style={tdStyle}>
-                    <span style={{ background: colors.bg, color: colors.text, padding: '2px 8px', borderRadius: 12, fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    <span style={{ background: colors.bg, color: colors.text, padding: '2px 8px', borderRadius: 12, fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
                       {STATUS_LABEL[q.status] ?? q.status}
                     </span>
                   </td>
@@ -513,14 +513,14 @@ const tdStyle: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)' 
 const btnSuccess = btnRowSuccess
 const btnKebab: React.CSSProperties = { background: 'var(--color-neutral-100)', color: 'var(--color-neutral-600)', border: '1px solid var(--color-neutral-300)', padding: '3px 10px', borderRadius: 4, cursor: 'pointer', fontSize: '1rem', fontWeight: 700, lineHeight: 1, letterSpacing: 1 }
 const dropdownStyle: React.CSSProperties = { position: 'absolute', right: 0, top: 'calc(100% + 4px)', background: 'var(--color-surface)', border: '1px solid var(--color-neutral-300)', borderRadius: 6, boxShadow: '0 4px 16px rgba(0,0,0,0.12)', zIndex: 400, minWidth: 160, overflow: 'hidden' }
-const menuItem: React.CSSProperties = { display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '8px 14px', cursor: 'pointer', fontSize: '0.85rem', color: 'var(--color-neutral-800)' }
+const menuItem: React.CSSProperties = { display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '8px 14px', cursor: 'pointer', fontSize: '0.875rem', color: 'var(--color-neutral-800)' }
 const menuItemDanger: React.CSSProperties = { color: 'var(--color-danger)' }
 const menuDivider: React.CSSProperties = { height: 1, background: 'var(--color-neutral-200)', margin: '2px 0' }
-const btnEditName: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-neutral-400)', fontSize: '0.85rem', padding: '0 2px', lineHeight: 1, opacity: 0.7 }
+const btnEditName: React.CSSProperties = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-neutral-400)', fontSize: '0.875rem', padding: '0 2px', lineHeight: 1, opacity: 0.7 }
 const inputInlineStyle: React.CSSProperties = { border: '1px solid var(--color-primary)', borderRadius: 4, padding: '2px 6px', fontSize: '0.875rem', width: '100%', outline: 'none' }
 const btnPrimarySmall: React.CSSProperties = { background: 'var(--color-primary)', color: 'var(--color-surface)', border: 'none', padding: '7px 16px', borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }
 const mobileSortWrapStyle: React.CSSProperties = { marginBottom: 'var(--space-2)' }
-const mobileSortLabelStyle: React.CSSProperties = { display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-neutral-600)', marginBottom: 6 }
+const mobileSortLabelStyle: React.CSSProperties = { display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-neutral-600)', marginBottom: 6 }
 const mobileSortControlsStyle: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }
 const mobileSortSelectStyle: React.CSSProperties = { flex: '1 1 180px', minWidth: 180, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--color-neutral-300)', background: 'var(--color-surface)' }
-const mobileSortButtonStyle: React.CSSProperties = { border: '1px solid var(--color-neutral-300)', background: 'var(--color-neutral-100)', color: 'var(--color-neutral-900)', borderRadius: 6, padding: '8px 12px', cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem' }
+const mobileSortButtonStyle: React.CSSProperties = { border: '1px solid var(--color-neutral-300)', background: 'var(--color-neutral-100)', color: 'var(--color-neutral-900)', borderRadius: 6, padding: '8px 12px', cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }

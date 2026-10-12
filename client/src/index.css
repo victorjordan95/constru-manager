@@ -325,7 +325,7 @@ a:focus-visible {
     content: attr(data-label);
     flex: 0 0 42%;
     max-width: 42%;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -356,7 +356,7 @@ a:focus-visible {
 
   .app-shell__main .responsive-table--report {
     table-layout: fixed;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
 
   .app-shell__main .responsive-table--report th,
@@ -421,7 +421,7 @@ a:focus-visible {
 
   .app-shell__main .responsive-table:not(.responsive-table--report) tbody > tr > td[data-label][data-mobile-title] {
     display: block;
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 600;
     line-height: 1.35;
     padding-right: 32px !important;
@@ -436,7 +436,7 @@ a:focus-visible {
     tbody
     > tr:has(> td[data-label][data-mobile-title]):not([data-row-open])
     > td[data-label][data-mobile-summary] {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     padding: 8px 12px !important;
   }
 
@@ -448,7 +448,7 @@ a:focus-visible {
     position: absolute;
     top: 8px;
     right: 12px;
-    font-size: 1.35rem;
+    font-size: 1.25rem;
     line-height: 1;
     color: var(--color-neutral-400);
   }
@@ -512,7 +512,7 @@ a:focus-visible {
     top: 0;
     z-index: 1;
     background: var(--color-surface);
-    font-size: 1.05rem;
+    font-size: 1rem;
     border-bottom: 1px solid var(--color-neutral-200);
     padding: 16px 16px 12px !important;
     padding-right: 60px !important;
@@ -548,7 +548,7 @@ a:focus-visible {
     width: 100%;
     padding: 12px 14px !important;
     border-radius: 8px !important;
-    font-size: 0.9rem !important;
+    font-size: 0.875rem !important;
     font-weight: 600 !important;
   }
 
@@ -654,7 +654,7 @@ a:focus-visible {
     width: 100% !important;
     border-collapse: collapse !important;
     table-layout: fixed;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
   }
 
   .cash-book-print-table thead,

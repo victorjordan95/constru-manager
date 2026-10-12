@@ -74,7 +74,7 @@ export function UsersListPage() {
                     <td data-label="Email" data-mobile-title style={tdStyle}>{u.email}</td>
                     <td data-label="Papel" data-mobile-summary style={tdStyle}>{ROLE_LABEL[u.role] ?? u.role}</td>
                     <td data-label="Status" data-mobile-summary style={tdStyle}>
-                      <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 12, fontSize: '0.8rem', fontWeight: 600, background: u.isActive ? 'var(--color-success-bg, #dcfce7)' : 'var(--color-neutral-200)', color: u.isActive ? 'var(--color-success, #16a34a)' : 'var(--color-neutral-500)' }}>
+                      <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 12, fontSize: '0.75rem', fontWeight: 600, background: u.isActive ? 'var(--color-success-bg, #dcfce7)' : 'var(--color-neutral-200)', color: u.isActive ? 'var(--color-success, #16a34a)' : 'var(--color-neutral-500)' }}>
                         {u.isActive ? 'Ativo' : 'Inativo'}
                       </span>
                     </td>

@@ -41,9 +41,9 @@ async function expectCashBookResponsiveCard(
   page: import('@playwright/test').Page,
   description: string,
 ) {
-  const card = page.locator('article').filter({ hasText: description });
+  const card = page.locator('.cb-row').filter({ hasText: description });
   await expect(card).toHaveCount(1);
-  // The card has several <strong>s (date, origin…); the title is the first
+  // The description is the row's only <strong>
   await expect(card.locator('strong').first()).toContainText(description);
 }
 

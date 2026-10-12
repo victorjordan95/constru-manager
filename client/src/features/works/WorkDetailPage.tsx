@@ -587,7 +587,7 @@ export function WorkDetailPage() {
             <div className="works-inline-form">
               <label>Modelo de cronograma<select aria-label="Modelo de cronograma" value={selectedTemplateId} onChange={(event) => setSelectedTemplateId(event.target.value)}><option value="">Escolha um modelo</option>{templates.map((template) => <option key={template.id} value={template.id}>{template.name} · {template.stages.length} etapas</option>)}</select></label>
               <button className="works-action-button" type="button" onClick={() => void applySelectedTemplate()} disabled={!selectedTemplateId || applyTemplateMutation.isPending}>{applyTemplateMutation.isPending ? 'Aplicando…' : 'Aplicar modelo'}</button>
-              {user?.role === 'ADMIN' && <Link to="/works/templates" style={{ color: 'var(--color-primary)', fontSize: '0.82rem', fontWeight: 650 }}>Gerenciar modelos</Link>}
+              {user?.role === 'ADMIN' && <Link to="/works/templates" style={{ color: 'var(--color-primary)', fontSize: '0.875rem', fontWeight: 650 }}>Gerenciar modelos</Link>}
             </div>
           </WorkSection>}
 
