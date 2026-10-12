@@ -1,4 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
+import { AuthenticatedRequest } from '../features/auth/auth.types';
+import { rollbar } from '../lib/rollbar';
 
 export interface AppError extends Error {
   statusCode?: number;
@@ -7,7 +9,7 @@ export interface AppError extends Error {
 
 export function errorHandler(
   err: AppError,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ): void {
@@ -18,6 +20,15 @@ export function errorHandler(
     console.error(err);
   } else {
     console.error(`[${code}] ${err.message}`);
+  }
+
+  // 4xx are expected operational errors; only unexpected failures are worth an alert.
+  if (statusCode >= 500) {
+    const user = (req as Partial<AuthenticatedRequest>).user;
+    if (user) {
+      (req as Request & { rollbar_person?: { id: string } }).rollbar_person = { id: user.userId };
+    }
+    rollbar.error(err, req, { code, organizationId: user?.organizationId ?? null });
   }
 
   // Only expose the original message for explicit operational errors (4xx);

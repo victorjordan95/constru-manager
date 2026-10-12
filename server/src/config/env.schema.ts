@@ -22,6 +22,7 @@ export const envSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   GMAIL_USER: z.string().email(),
   GMAIL_APP_PASSWORD: z.string().min(1),
+  ROLLBAR_SERVER_TOKEN: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
