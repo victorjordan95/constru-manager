@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve('skills/growth-team');
@@ -17,4 +17,29 @@ test('global growth team starts with its coordinator contracts', () => {
   ]) {
     assert.equal(existsSync(resolve(root, relativePath)), true, relativePath);
   }
+});
+
+test('every core specialist has a complete contract', () => {
+  const names = [
+    'strategy-positioning', 'market-intelligence', 'content-studio',
+    'social-distribution', 'seo-aeo', 'sales-sdr', 'sales-qualification',
+    'sales-proposals', 'lifecycle-success', 'retention-expansion',
+    'growth-analytics',
+  ];
+  for (const name of names) {
+    const content = readFileSync(resolve(root, `references/agents/${name}.md`), 'utf8');
+    for (const heading of ['## Role', '## Inputs', '## Outputs', '## Guardrails', '## Never do']) {
+      assert.match(content, new RegExp(heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    }
+  }
+});
+
+test('coordinator routes by objective and exposes approval states', () => {
+  const coordinator = readFileSync(resolve(root, 'SKILL.md'), 'utf8');
+  assert.match(coordinator, /strategy-positioning/);
+  assert.match(coordinator, /content-studio/);
+  assert.match(coordinator, /sales-sdr/);
+  assert.match(coordinator, /sales-qualification/);
+  assert.match(coordinator, /sales-proposals/);
+  assert.match(coordinator, /pending_approval/);
 });
