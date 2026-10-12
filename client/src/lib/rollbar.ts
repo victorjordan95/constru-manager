@@ -1,5 +1,5 @@
 import Rollbar from 'rollbar'
-import { isAxiosError } from 'axios'
+import axios, { isAxiosError } from 'axios'
 import { useAuthStore } from '@/stores/authStore'
 
 const accessToken = import.meta.env.VITE_ROLLBAR_CLIENT_TOKEN as string | undefined
@@ -24,7 +24,9 @@ export const rollbar = new Rollbar({
   // Forms hold customer PII; keep typed values and console output out of telemetry breadcrumbs.
   scrubTelemetryInputs: true,
   autoInstrument: { log: false },
-  payload: { client: { javascript: { code_version: __APP_VERSION__ } } },
+  payload: {
+    client: { javascript: { code_version: __APP_VERSION__, source_map_enabled: true, guess_uncaught_frames: true } },
+  },
   transform: (data) => {
     const request = data.request as { url?: unknown } | undefined
     if (request && typeof request.url === 'string') request.url = redactUrl(request.url)
@@ -60,3 +62,6 @@ export function reportUnreachableApi(error: unknown): Promise<never> {
   }
   return Promise.reject(error)
 }
+
+// Plain axios carries login, refresh and password reset; the app instances register this themselves.
+axios.interceptors.response.use((r) => r, reportUnreachableApi)

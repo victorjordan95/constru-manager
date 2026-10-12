@@ -1,9 +1,10 @@
 import { validateSourceSearch } from '@/features/pending/source-search'
 import { validatePendingSearch } from '@/features/pending/pending-search'
 import { validateWorksSearch } from '@/features/works/works-search'
-import { createRouter, createRoute, createRootRoute, ErrorComponent, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
+import { createRouter, createRoute, createRootRoute, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { refreshSession } from '@/lib/refreshSession'
 import { rollbar } from '@/lib/rollbar'
+import { RouteError } from '@/components/RouteError'
 import { useAuthStore } from '@/stores/authStore'
 import { isTokenExpired } from '@/lib/jwt'
 import { AppLayout } from '@/layouts/AppLayout'
@@ -382,8 +383,7 @@ const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   // An error component is what makes the router mount a catch boundary; without it onCatch never fires.
-  // ponytail: built-in fallback, swap for a branded pt-BR screen when it matters
-  defaultErrorComponent: ErrorComponent,
+  defaultErrorComponent: RouteError,
   defaultOnCatch: (error) => rollbar.error(error),
 })
 
