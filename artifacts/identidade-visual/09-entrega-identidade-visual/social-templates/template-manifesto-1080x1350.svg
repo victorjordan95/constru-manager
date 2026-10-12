@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs><pattern id="j" width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 .5h64M0 16.5h64M.5 0v16M32.5 16v16" stroke="#FFF" stroke-opacity=".07" fill="none"/></pattern></defs>
+  <rect width="1080" height="1350" fill="#8C2F1B"/><rect width="1080" height="1350" fill="url(#j)"/>
+  <g transform="translate(80 80) scale(3.2)" fill="#FCF3ED"><path d="M3 3h5v13h13v5H3z"/><path d="M11 3h2v2h-2zM15 3h2v2h-2zM19 3h2v2h-2zM19 7h2v2h-2zM19 11h2v2h-2z"/></g>
+  <text x="80" y="440" fill="#FCF3ED" font-family="Archivo, Arial, sans-serif" font-size="126" font-weight="860" letter-spacing="-5">Pare de perder</text>
+  <text x="80" y="570" fill="#FCF3ED" font-family="Archivo, Arial, sans-serif" font-size="126" font-weight="860" letter-spacing="-5">dinheiro no</text>
+  <text x="80" y="700" fill="#FCF3ED" font-family="Archivo, Arial, sans-serif" font-size="126" font-weight="860" letter-spacing="-5">achismo.</text>
+  <path d="M78 716h610" stroke="#FCBA43" stroke-width="14"/>
+  <path d="M720 250l180 65v180H720zM720 495h180v180H720zM720 740h180v180H720z" fill="none" stroke="#EFD9CC" stroke-opacity=".55" stroke-width="3" stroke-dasharray="10 10"/>
+  <text x="80" y="1190" fill="#FCF3ED" font-family="Archivo, Arial, sans-serif" font-size="34" font-weight="500">Orçamento, obra e caixa no mesmo lugar.</text>
+  <text x="80" y="1260" fill="#FCF3ED" font-family="Archivo, Arial, sans-serif" font-size="30" font-weight="700">Teste grátis por 7 dias</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <rect width="1080" height="1350" fill="#F4F6F8"/><rect x="80" y="80" width="920" height="1190" rx="8" fill="#FFF" stroke="#CCD2D7"/>
+  <text x="120" y="160" fill="#8C2F1B" font-family="Archivo, Arial, sans-serif" font-size="32" font-weight="860">01 / 05</text>
+  <text x="120" y="430" fill="#0E1F39" font-family="Archivo, Arial, sans-serif" font-size="88" font-weight="860" letter-spacing="-3">3 sinais de</text>
+  <text x="120" y="525" fill="#0E1F39" font-family="Archivo, Arial, sans-serif" font-size="88" font-weight="860" letter-spacing="-3">que a obra</text>
+  <text x="120" y="620" fill="#8C2F1B" font-family="Archivo, Arial, sans-serif" font-size="88" font-weight="860" letter-spacing="-3">está comendo</text>
+  <text x="120" y="715" fill="#0E1F39" font-family="Archivo, Arial, sans-serif" font-size="88" font-weight="860" letter-spacing="-3">margem.</text>
+  <g transform="translate(120 860)"><rect x="0" y="0" width="210" height="92" fill="none" stroke="#7B8794" stroke-width="4" stroke-dasharray="12 8"/><rect x="250" y="0" width="210" height="92" fill="#8C2F1B"/><rect x="500" y="0" width="210" height="92" fill="#FCBA43"/><rect x="750" y="0" width="92" height="92" fill="#1B3356"/></g>
+  <text x="120" y="1125" fill="#424E5E" font-family="Archivo, Arial, sans-serif" font-size="32" font-weight="500">Passe para ver o que fazer antes do prejuízo.</text>
+  <g transform="translate(120 1170) scale(2)" fill="#8C2F1B"><path d="M3 3h5v13h13v5H3z"/><path d="M11 3h2v2h-2zM15 3h2v2h-2zM19 3h2v2h-2zM19 7h2v2h-2zM19 11h2v2h-2z"/></g>
+</svg>

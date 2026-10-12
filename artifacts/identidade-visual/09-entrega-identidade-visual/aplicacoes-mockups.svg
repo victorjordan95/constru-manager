@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <rect width="1600" height="1000" fill="#E4E8ED"/>
+  <g font-family="Archivo, Arial, sans-serif">
+    <!-- Cartão -->
+    <rect x="70" y="80" width="620" height="340" rx="8" fill="#0E1F39"/>
+    <g transform="translate(120 140) scale(4.5)" fill="#8C2F1B"><path d="M3 3h5v13h13v5H3z"/><path d="M11 3h2v2h-2zM15 3h2v2h-2zM19 3h2v2h-2zM19 7h2v2h-2zM19 11h2v2h-2z"/></g>
+    <text x="320" y="245" fill="#FCF3ED" font-size="66" font-weight="860">Cantrus</text>
+    <text x="120" y="355" fill="#EFD9CC" font-size="26" font-weight="500">A obra sobe. O caixa acompanha.</text>
+    <text x="70" y="465" fill="#0E1F39" font-size="25" font-weight="700">01 · Cartão de visita</text>
+    <!-- Assinatura -->
+    <rect x="820" y="80" width="690" height="340" rx="8" fill="#F4F6F8" stroke="#CCD2D7"/>
+    <g transform="translate(880 135) scale(2.5)" fill="#8C2F1B"><path d="M3 3h5v13h13v5H3z"/><path d="M11 3h2v2h-2zM15 3h2v2h-2zM19 3h2v2h-2zM19 7h2v2h-2zM19 11h2v2h-2z"/></g>
+    <text x="985" y="190" fill="#0E1F39" font-size="42" font-weight="860">Cantrus</text>
+    <line x1="880" y1="250" x2="1450" y2="250" stroke="#8C2F1B" stroke-width="2"/>
+    <text x="880" y="295" fill="#0E1F39" font-size="28" font-weight="700">Paulo Sartori · Gestão de obras</text>
+    <text x="880" y="335" fill="#424E5E" font-size="23">paulo@cantrus.com.br · (12) 0000-0000</text>
+    <text x="880" y="375" fill="#1B3356" font-size="23" font-weight="700">Ver a obra subir →</text>
+    <text x="820" y="465" fill="#0E1F39" font-size="25" font-weight="700">02 · Assinatura de e-mail</text>
+    <!-- Capa orçamento -->
+    <rect x="70" y="560" width="620" height="330" rx="8" fill="#8C2F1B"/>
+    <defs><pattern id="j" width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 .5h64M0 16.5h64M.5 0v16M32.5 16v16" stroke="#FFF" stroke-opacity=".07" fill="none"/></pattern></defs><rect x="70" y="560" width="620" height="330" rx="8" fill="url(#j)"/>
+    <g transform="translate(110 610) scale(2.4)" fill="#FCF3ED"><path d="M3 3h5v13h13v5H3z"/><path d="M11 3h2v2h-2zM15 3h2v2h-2zM19 3h2v2h-2zM19 7h2v2h-2zM19 11h2v2h-2z"/></g>
+    <text x="110" y="760" fill="#FCF3ED" font-size="82" font-weight="860">Orçamento</text>
+    <text x="110" y="820" fill="#EFD9CC" font-size="28">Casa Jardim Satélite · 12/10/2026</text>
+    <text x="70" y="935" fill="#0E1F39" font-size="25" font-weight="700">03 · Capa de orçamento em PDF</text>
+    <!-- Placa -->
+    <rect x="820" y="560" width="690" height="330" rx="8" fill="#0E1F39"/>
+    <g transform="translate(880 620) scale(3.2)" fill="#8C2F1B"><path d="M3 3h5v13h13v5H3z"/><path d="M11 3h2v2h-2zM15 3h2v2h-2zM19 3h2v2h-2zM19 7h2v2h-2zM19 11h2v2h-2z"/></g>
+    <text x="1010" y="730" fill="#FCF3ED" font-size="63" font-weight="860">Cantrus</text>
+    <text x="880" y="810" fill="#EFD9CC" font-size="30">Esta obra sobe com Cantrus.</text>
+    <rect x="1370" y="650" width="84" height="84" fill="#FCF3ED"/><path d="M1382 662h18v18h-18zM1425 662h18v18h-18zM1382 705h18v18h-18zM1425 705h7v7h-7zM1438 718h5v5h-5z" fill="#0E1F39"/>
+    <text x="820" y="935" fill="#0E1F39" font-size="25" font-weight="700">04 · Placa de obra</text>
+  </g>
+</svg>

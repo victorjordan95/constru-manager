@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <rect width="1080" height="1350" fill="#E4E8ED"/><path d="M0 0h24v1350H0z" fill="#8C2F1B"/>
+  <g stroke="#0E1F39" stroke-opacity=".05"><path d="M24 160h1056M24 320h1056M24 480h1056M24 640h1056M24 800h1056M24 960h1056M24 1120h1056"/><path d="M184 0v1350M344 0v1350M504 0v1350M664 0v1350M824 0v1350M984 0v1350"/></g>
+  <text x="80" y="220" fill="#0E1F39" font-family="Archivo, Arial, sans-serif" font-size="32" font-weight="700">O custo do achismo</text>
+  <text x="80" y="610" fill="#8C2F1B" font-family="Archivo, Arial, sans-serif" font-size="164" font-weight="860" letter-spacing="-6">R$ 18.400</text>
+  <text x="84" y="700" fill="#0E1F39" font-family="Archivo, Arial, sans-serif" font-size="48" font-weight="500">perdidos numa obra</text>
+  <text x="84" y="760" fill="#0E1F39" font-family="Archivo, Arial, sans-serif" font-size="48" font-weight="500">por falta de controle.</text>
+  <rect x="80" y="1080" width="920" height="92" rx="6" fill="#1B3356"/><text x="540" y="1140" text-anchor="middle" fill="#FCF3ED" font-family="Archivo, Arial, sans-serif" font-size="34" font-weight="700">Veja o que sua obra vai deixar no caixa</text>
+  <g transform="translate(930 1218) scale(2.3)" fill="#8C2F1B"><path d="M3 3h5v13h13v5H3z"/><path d="M11 3h2v2h-2zM15 3h2v2h-2zM19 3h2v2h-2zM19 7h2v2h-2zM19 11h2v2h-2z"/></g>
+</svg>
