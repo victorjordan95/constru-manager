@@ -526,7 +526,7 @@ export function PublicQuotePage() {
               <span style={{ fontSize: FS_META, color: 'var(--color-doc-faint)' }}>
                 Gerado pelo{' '}
                 <a
-                  href="https://constru-manager-theta.vercel.app"
+                  href="https://cantrus.vercel.app"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: 'var(--color-doc-heading)', textDecoration: 'none' }}

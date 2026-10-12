@@ -1,3 +1,17 @@
 {
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "constru-manager-theta.vercel.app" }],
+      "destination": "https://cantrus.vercel.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "constru-manager-victorjordan95s-projects.vercel.app" }],
+      "destination": "https://cantrus.vercel.app/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
