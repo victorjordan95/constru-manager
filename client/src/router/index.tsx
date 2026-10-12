@@ -78,6 +78,12 @@ const landingRoute = createRoute({
   component: LandingPage,
 })
 
+const linksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/links',
+  component: lazyRouteComponent(() => import('@/pages/LinksPage'), 'LinksPage'),
+})
+
 const signupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/signup',
@@ -330,6 +336,7 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   resetPasswordRoute,
   landingRoute,
+  linksRoute,
   signupRoute,
   subscriptionRequiredRoute,
   publicQuoteRoute,
