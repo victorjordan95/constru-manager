@@ -83,3 +83,41 @@
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   }
 }
+
+/* ── Inadimplência: neutral card, red only on the numbers that matter ───────── */
+.fin-overdue {
+  margin-bottom: var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.fin-overdue__head {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.fin-overdue__head h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.fin-overdue__count {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-overdue__head .p-btn {
+  margin-left: auto;
+}

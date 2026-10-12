@@ -75,9 +75,9 @@ export function ProductsListPage() {
               <th style={thL}>Un.</th>
               <th style={thR}>Custo</th>
               <th style={thR}>Markup</th>
-              <th style={thR}>Preço Final</th>
-              <th style={thR}>Estoque Atual</th>
-              <th style={thR}>Est. Mínimo</th>
+              <th style={thR}>Preço final</th>
+              <th style={thR}>Estoque</th>
+              <th style={thR}>Estoque mínimo</th>
               {user?.role === 'ADMIN' && <th className="no-print" style={thL}>Ações</th>}
             </tr>
           </thead>
@@ -95,16 +95,20 @@ export function ProductsListPage() {
               <tr key={product.id} className="tr-hover" style={{ borderTop: '1px solid var(--color-neutral-300)', background: i % 2 === 1 ? 'var(--color-neutral-100)' : 'transparent' }}>
                 <td data-label="Nome" data-mobile-title style={tdL}>{product.name}</td>
                 <td data-label="Un." style={{ ...tdL, color: 'var(--color-neutral-600)' }}>{product.unit ?? '—'}</td>
-                <td data-label="Custo" style={{ ...tdR, fontFamily: 'monospace' }}>{formatCurrency(product.basePrice)}</td>
+                <td data-label="Custo" style={{ ...tdR, color: 'var(--color-neutral-700)' }}>{formatCurrency(product.basePrice)}</td>
                 <td data-label="Markup" style={tdR}>{product.markupPercent}%</td>
-                <td data-label="Preço Final" data-mobile-summary style={{ ...tdR, fontFamily: 'monospace', fontWeight: 600, color: 'var(--color-success)' }}>{formatCurrency(product.finalPrice)}</td>
-                <td data-label="Estoque Atual" data-mobile-summary style={{ ...tdR, fontWeight: product.minStock > 0 && product.stockQty < product.minStock ? 700 : undefined, color: product.minStock > 0 && product.stockQty < product.minStock ? 'var(--color-danger)' : undefined }}>
+                <td data-label="Preço final" data-mobile-summary style={{ ...tdR, fontWeight: 700, color: 'var(--color-neutral-900)' }}>{formatCurrency(product.finalPrice)}</td>
+                <td data-label="Estoque" data-mobile-summary style={{ ...tdR, fontWeight: stockAlert(product) ? 700 : undefined, color: stockAlert(product) ? 'var(--color-danger)' : undefined }}>
                   {product.stockQty}
-                  {product.minStock > 0 && product.stockQty < product.minStock && (
-                    <Tooltip text="Estoque abaixo do mínimo"><span style={{ marginLeft: 4, fontSize: '0.75rem', cursor: 'default' }}>⚠️</span></Tooltip>
+                  {stockAlert(product) && (
+                    <Tooltip text={stockAlert(product)!}>
+                      <span role="img" tabIndex={0} aria-label={stockAlert(product)!} style={{ marginLeft: 6, display: 'inline-flex', verticalAlign: '-3px', cursor: 'default' }}>
+                        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      </span>
+                    </Tooltip>
                   )}
                 </td>
-                <td data-label="Est. Mínimo" style={{ ...tdR, color: 'var(--color-neutral-600)' }}>{product.minStock}</td>
+                <td data-label="Estoque mínimo" style={{ ...tdR, color: 'var(--color-neutral-600)' }}>{product.minStock}</td>
                 {user?.role === 'ADMIN' && (
                   <td data-label="Ações" className="responsive-table__actions no-print" style={tdL}>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -129,6 +133,13 @@ export function ProductsListPage() {
       {pager}
     </div>
   )
+}
+
+/** Why a stock number needs attention, or null when it is fine. */
+function stockAlert(product: { stockQty: number; minStock: number }): string | null {
+  if (product.stockQty < 0) return 'Estoque negativo: saiu mais do que entrou'
+  if (product.minStock > 0 && product.stockQty < product.minStock) return 'Estoque abaixo do mínimo'
+  return null
 }
 
 const thL: React.CSSProperties = { padding: 'var(--space-1) var(--space-2)', textAlign: 'left', fontSize: '0.875rem', color: 'var(--color-primary)' }

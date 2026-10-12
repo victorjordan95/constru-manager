@@ -74,7 +74,7 @@ export function DrePage() {
                 <td colSpan={3} style={sectionLabelStyle}>RECEITAS</td>
               </tr>
               <tr style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
-                <td style={{ ...tdLabel, paddingLeft: 28 }}>Receita de Vendas</td>
+                <td style={{ ...tdLabel, paddingLeft: 28 }}>Receita de vendas</td>
                 <td style={tdVal}>{formatCurrency(data.receitaPrevista)}</td>
                 <td style={tdVal}>{formatCurrency(data.receitaRealizada)}</td>
               </tr>

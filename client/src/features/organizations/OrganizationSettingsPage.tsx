@@ -4,6 +4,7 @@ import { useCurrentOrganization, useUploadOrgLogo, useUpdateOrgSettings } from '
 import { getBillingPortalUrl } from '@/features/billing/api'
 import { PageLoading } from '@/components/PageLoading'
 import type { PixKeyType, PixSettings } from './types'
+import { btnRowDanger } from '@/components/actionStyles'
 
 const PIX_KEY_TYPES: Array<{ value: PixKeyType; label: string }> = [
   { value: 'CPF', label: 'CPF' },
@@ -343,15 +344,7 @@ export function OrganizationSettingsPage() {
                   type="button"
                   disabled={settingsMutation.isPending}
                   onClick={() => void savePix(null)}
-                  style={{
-                    background: 'var(--color-neutral-100)',
-                    color: 'var(--color-danger)',
-                    border: '1px solid var(--color-neutral-300)',
-                    padding: 'var(--space-1) var(--space-2)',
-                    borderRadius: 4,
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                  }}
+                  style={{ ...btnRowDanger, minHeight: 38 }}
                 >
                   Remover Pix
                 </button>

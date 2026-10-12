@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useFinanceSummary, useUpdateOpeningBalance, usePayExpenseLog, useOverdueInstallments, useReceivables } from './hooks';
 import type { Receivable } from './types';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, plural } from '@/lib/format';
 import { CashFlowChart } from './CashFlowChart';
 import { PageLoading } from '@/components/PageLoading';
 import { PrintButton } from '@/components/PrintButton';
@@ -40,6 +40,7 @@ export function FinanceDashboardPage() {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
   const [editingBalance, setEditingBalance] = useState(false);
+  const [showAllOverdue, setShowAllOverdue] = useState(false);
   const [balanceInput, setBalanceInput] = useState('');
   const [payingExpenseLogId, setPayingExpenseLogId] = useState<string | null>(null);
   const [receivableStatus, setReceivableStatus] = useState<'OPEN' | 'PAID' | 'OVERDUE' | 'ALL'>('OPEN');
@@ -223,60 +224,6 @@ export function FinanceDashboardPage() {
         </div>
       </div>
 
-      {/* Overdue installments */}
-      {overdueData && overdueData.length > 0 && (
-        <div
-          style={{
-            background: 'var(--color-danger-bg, #fef2f2)',
-            border: '1px solid var(--color-danger, #dc2626)',
-            borderRadius: 8,
-            padding: 'var(--space-2) var(--space-3)',
-            marginBottom: 'var(--space-3)',
-          }}
-        >
-          <h2 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-danger)', marginBottom: 'var(--space-2)' }}>
-            ⚠ Inadimplência — {overdueData.length} parcela{overdueData.length > 1 ? 's' : ''} vencida{overdueData.length > 1 ? 's' : ''}
-          </h2>
-          <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-            <thead>
-              <tr style={{ background: 'rgba(220,38,38,0.08)', textAlign: 'left' }}>
-                {['Cliente', 'Vencimento', 'Dias em atraso', 'Valor', 'Ação'].map((h) => (
-                  <th key={h} className={h === 'Ação' ? 'no-print' : undefined} style={{ padding: '6px 10px', color: 'var(--color-danger)' }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {overdueData.map((inst, i) => (
-                <tr
-                  key={inst.id}
-                  style={{
-                    borderTop: '1px solid rgba(220,38,38,0.15)',
-                    background: i % 2 === 1 ? 'rgba(220,38,38,0.04)' : 'transparent',
-                  }}
-                >
-                  <td data-label="Cliente" data-mobile-title style={{ padding: '6px 10px' }}>{inst.clientName}</td>
-                  <td data-label="Vencimento" data-mobile-summary style={{ padding: '6px 10px' }}>{new Date(inst.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}</td>
-                  <td data-label="Dias em atraso" style={{ padding: '6px 10px', color: 'var(--color-danger)', fontWeight: 600 }}>
-                    {inst.daysOverdue} dia{inst.daysOverdue !== 1 ? 's' : ''}
-                  </td>
-                  <td data-label="Valor" data-mobile-summary style={{ padding: '6px 10px', fontWeight: 600 }}>{formatCurrency(inst.amount)}</td>
-                  <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '6px 10px' }}>
-                    <button
-                      onClick={() => openReceivablePayment(inst.id)}
-                      style={{
-                        ...btnStyle,
-                      }}
-                    >
-                      Registrar recebimento
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
       {/* Balance card */}
       <div
         style={{
@@ -289,8 +236,8 @@ export function FinanceDashboardPage() {
         }}
       >
         <div style={{ flex: 1 }}>
-          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Saldo em Caixa</p>
-          <p style={{ fontSize: '1.75rem', fontWeight: 700 }}>{formatCurrency(data.balance)}</p>
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-neutral-600)', marginBottom: 4 }}>Saldo em caixa</p>
+          <p style={{ fontSize: '1.75rem', fontWeight: 700, whiteSpace: 'nowrap', overflowWrap: 'normal', color: data.balance < 0 ? 'var(--color-danger)' : 'var(--color-neutral-900)' }}>{formatCurrency(data.balance)}</p>
           <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>
             Saldo inicial: {formatCurrency(data.openingBalance)}
           </p>
@@ -368,6 +315,50 @@ export function FinanceDashboardPage() {
           <small>Vendido menos despesas previstas</small>
         </div>
       </dl>
+
+      {/* Overdue installments: a neutral card that leads with the count and the money,
+          shows the three oldest and keeps the rest one click away. */}
+      {overdueData && overdueData.length > 0 && (
+        <section className="fin-overdue" aria-labelledby="fin-overdue-title">
+          <header className="fin-overdue__head">
+            <h2 id="fin-overdue-title">Inadimplência</h2>
+            <span className="fin-overdue__count">
+              {plural(overdueData.length, 'parcela vencida', 'parcelas vencidas')} · {formatCurrency(overdueData.reduce((sum, inst) => sum + inst.amount, 0))}
+            </span>
+            {overdueData.length > 3 && (
+              <button type="button" className="p-btn p-btn--ghost p-btn--sm no-print" aria-expanded={showAllOverdue} onClick={() => setShowAllOverdue((v) => !v)}>
+                {showAllOverdue ? 'Mostrar só as 3 primeiras' : `Ver todas (${overdueData.length})`}
+              </button>
+            )}
+          </header>
+          <table className="responsive-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+            <thead>
+              <tr style={{ textAlign: 'left' }}>
+                {['Cliente', 'Vencimento', 'Dias em atraso', 'Valor', 'Ação'].map((h) => (
+                  <th key={h} className={h === 'Ação' ? 'no-print' : undefined} style={{ padding: '8px 12px' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {(showAllOverdue ? overdueData : overdueData.slice(0, 3)).map((inst) => (
+                <tr key={inst.id} style={{ borderTop: '1px solid var(--color-neutral-200)' }}>
+                  <td data-label="Cliente" data-mobile-title style={{ padding: '8px 12px', fontWeight: 600 }}>{inst.clientName}</td>
+                  <td data-label="Vencimento" data-mobile-summary style={{ padding: '8px 12px' }}>{new Date(inst.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}</td>
+                  <td data-label="Dias em atraso" style={{ padding: '8px 12px', color: 'var(--color-danger)', fontWeight: 700 }}>
+                    {plural(inst.daysOverdue, 'dia', 'dias')}
+                  </td>
+                  <td data-label="Valor" data-mobile-summary style={{ padding: '8px 12px', fontWeight: 700 }}>{formatCurrency(inst.amount)}</td>
+                  <td data-label="Ação" className="responsive-table__actions no-print" style={{ padding: '8px 12px' }}>
+                    <button onClick={() => openReceivablePayment(inst.id)} style={btnStyle}>
+                      Registrar recebimento
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <CashFlowChart />
 
