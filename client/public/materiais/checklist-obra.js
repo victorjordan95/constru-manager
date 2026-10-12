@@ -88,4 +88,3 @@ document.querySelectorAll('.js-only').forEach(element => { element.hidden = fals
 save()
 update()
 updateExpandLabel()
-

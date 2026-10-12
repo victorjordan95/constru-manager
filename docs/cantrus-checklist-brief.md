@@ -13,4 +13,3 @@ Interação: caixas nativas, contagem de conferências (sem score de risco ou li
 Pesquisa em 12/10/2026: Sebrae/ASN (fluxo de caixa), DNIT (BDI), CBIC (ciclo da construção), Ministério do Trabalho (página oficial NR-18). Fontes no material. Seleção e exemplos são síntese editorial própria, sem certificação alegada. PDF antigo do Sebrae sobre orçamento redirecionou para catálogo ao abrir; não apresentado como integralmente lido nem como referência final.
 
 Verificação: build/lint/testes existentes; navegador anônimo desktop/celular/largura real; marcar, restaurar ao recarregar, limpar, abrir todos, roteiro, destinos, foco/contraste e impressão sem capítulos omitidos. Revisão independente Impeccable antes de publicar. Drift preexistente: DESIGN.md ausente; não reparar sistema nesta solicitação.
-
