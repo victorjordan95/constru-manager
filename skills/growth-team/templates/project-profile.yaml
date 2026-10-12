@@ -1,0 +1,18 @@
+brand: "Nome da marca"
+previous_brands: []
+product: "Nome e descrição curta do produto"
+category: "SaaS ou categoria do produto"
+audience: "Quem compra e quem usa"
+regions:
+  - "País ou região"
+value_proposition: "Resultado principal que o produto entrega"
+pricing: "Planos, moeda e período; escreva desconhecido quando não houver"
+current_domain: null
+desired_domain: null
+channels: []
+goals:
+  - "Objetivo comercial mensurável"
+constraints:
+  - "Limite legal, de marca, orçamento, equipe ou prazo"
+permissions:
+  - "Ações autorizadas explicitamente"

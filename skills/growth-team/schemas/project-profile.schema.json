@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Global Growth Team project profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["brand", "product", "audience", "value_proposition", "goals", "permissions"],
+  "properties": {
+    "brand": { "type": "string", "minLength": 1 },
+    "previous_brands": { "type": "array", "items": { "type": "string" } },
+    "product": { "type": "string", "minLength": 1 },
+    "category": { "type": "string" },
+    "audience": { "type": "string", "minLength": 1 },
+    "regions": { "type": "array", "items": { "type": "string" } },
+    "value_proposition": { "type": "string", "minLength": 1 },
+    "pricing": { "type": "string" },
+    "current_domain": { "type": ["string", "null"] },
+    "desired_domain": { "type": ["string", "null"] },
+    "channels": { "type": "array", "items": { "type": "string" } },
+    "goals": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "constraints": { "type": "array", "items": { "type": "string" } },
+    "permissions": { "type": "array", "items": { "type": "string" } }
+  }
+}
