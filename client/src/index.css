@@ -180,8 +180,18 @@ a:focus-visible {
   50%       { opacity: 0.35; }
 }
 
+.skeleton-text {
+  display: inline-block;
+  height: 1em;
+  vertical-align: middle;
+  border-radius: 4px;
+  background: var(--color-neutral-200);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .page-loading__bar { animation: none; opacity: 0.55; }
+  .page-loading__bar,
+  .skeleton-text { animation: none; opacity: 0.55; }
 }
 
 /* ── Dashboard responsive 2-col grid ───────────────────────────────────────── */

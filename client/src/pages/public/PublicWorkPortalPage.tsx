@@ -12,6 +12,7 @@ import {
   absoluteFileUrl, brDate, changeOrderStatusLabel, getPublicWorkPortal, paymentStatusLabel, stageStatusLabel, workStatusLabel,
 } from './publicWorkPortal'
 import './public-work-portal.css'
+import { PageLoading } from '@/components/PageLoading'
 
 type Photo = { url: string; name: string }
 const fileUrl = (path: string) => absoluteFileUrl(path, config.apiBaseUrl)
@@ -93,7 +94,7 @@ export function PublicWorkPortalPage() {
   }
 
   if (isLoading) {
-    return <Shell title="Acompanhamento da obra"><main className="wp-state"><p>Carregando acompanhamento…</p></main></Shell>
+    return <Shell title="Acompanhamento da obra"><main className="wp-state"><PageLoading /></main></Shell>
   }
   if (error && !(isAxiosError(error) && error.response?.status === 404)) {
     return (

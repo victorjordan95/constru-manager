@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async'
 import { BrandFonts, CantrusMark } from '@/components/Brand'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { EmptyState } from '@/components/EmptyState'
-import { PageLoading } from '@/components/PageLoading'
+import { PageLoading, SkeletonText } from '@/components/PageLoading'
 import { Pagination } from '@/components/Pagination'
 import { PixDialog, type PixDialogData } from '@/components/PixDialog'
 import { Tooltip } from '@/components/Tooltip'
@@ -712,6 +712,7 @@ export function DesignSystemPage() {
                 <div className="ds-product__cell">
                   <h4>Carregando (skeleton)</h4>
                   <PageLoading />
+                  <p>Valor isolado: <SkeletonText width={96} /></p>
                 </div>
                 <div className="ds-product__cell ds-product__cell--wide">
                   <h4>Estado vazio</h4>

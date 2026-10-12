@@ -166,14 +166,14 @@ export function WorksListPage() {
 
   const filtering = Boolean(search.q || search.situacao || search.foco)
 
-  if (isLoading) return <PageLoading />
+  if (isLoading || (error && isFetching)) return <PageLoading />
   if (error) {
     return (
       <div className="works-page">
         <div className="wl-error" role="alert">
           <p><strong>Não foi possível carregar as obras.</strong> Verifique a conexão e tente de novo.</p>
-          <button className="p-btn p-btn--secondary" type="button" onClick={() => void refetch()} disabled={isFetching}>
-            {isFetching ? 'Carregando…' : 'Tentar novamente'}
+          <button className="p-btn p-btn--secondary" type="button" onClick={() => void refetch()}>
+            Tentar novamente
           </button>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import type { PendingSearch } from './pending-search'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
-import { PageLoading } from '@/components/PageLoading'
+import { PageLoading, SkeletonText } from '@/components/PageLoading'
 import { useAuthStore } from '@/stores/authStore'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { usePending } from './hooks'
@@ -39,8 +39,8 @@ export function PendingPage() {
   function change(values: Partial<PendingSearch>) { void navigate({ to: '/pending', search: { ...search, page: 1, ...values } }) }
   const filtered = Boolean(search.type || search.priority || search.workId || search.q)
   if (!data && isError) return <main className="pending-page"><h1>Radar da Obra</h1><p role="alert">Não foi possível carregar as pendências. {search.type === 'RECEIVABLE_OVERDUE' && role === 'SALES' ? 'Seu papel não permite consultar recebíveis.' : 'Tente novamente.'}</p><button className="pending-button" onClick={() => void refetch()}>Tentar novamente</button><button className="pending-button" onClick={() => change({ type: undefined, priority: undefined, workId: undefined, q: undefined })}>Limpar filtros</button></main>
-  return <main className="pending-page"><header className="pending-header"><div><h1>Radar da Obra</h1><p>Prazos, dinheiro e evidências que precisam da sua atenção.</p></div><span className="pending-total">{data ? plural(data.total, 'pendência', 'pendências') : 'Carregando…'}</span></header>
-    <div role="status" aria-live="polite" className="pending-update">{isFetching ? 'Atualizando Radar…' : data ? `Atualizado às ${new Date(data.generatedAt).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}` : 'Carregando Radar…'}</div>
+  return <main className="pending-page"><header className="pending-header"><div><h1>Radar da Obra</h1><p>Prazos, dinheiro e evidências que precisam da sua atenção.</p></div><span className="pending-total">{data ? plural(data.total, 'pendência', 'pendências') : <SkeletonText width={96} />}</span></header>
+    <div role="status" aria-live="polite" className="pending-update">{isFetching ? 'Atualizando Radar…' : data ? `Atualizado às ${new Date(data.generatedAt).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}` : null}</div>
     {isError && <p className="pending-warning" role="alert">Não foi possível atualizar. Os dados anteriores continuam visíveis. <button className="pending-button" onClick={() => void refetch()}>Tentar novamente</button></p>}
     <div className="pending-filters"><label>Buscar<input type="search" placeholder="Obra, cliente ou pendência" value={draft} maxLength={100} onChange={event => { const q = event.target.value; setDraft(q); clearTimeout(timer.current); timer.current = setTimeout(() => change({ q: q.trim() || undefined }), 300) }} /></label>
       <label>Tipo<select value={search.type ?? ''} onChange={event => change({ type: event.target.value as PendingType || undefined })}><option value="">Todos os tipos</option>{(data?.availableTypes ?? (Object.keys(pendingLabels) as PendingType[]).filter(type => role !== 'SALES' || type !== 'RECEIVABLE_OVERDUE')).map(type => <option key={type} value={type}>{pendingLabels[type]}</option>)}</select></label>

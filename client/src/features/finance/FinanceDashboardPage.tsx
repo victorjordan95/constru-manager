@@ -394,7 +394,7 @@ export function FinanceDashboardPage() {
           </div>
         </div>
         {receivablesLoading ? (
-          <p style={{ margin: '0 var(--space-3) var(--space-3)', color: 'var(--color-neutral-600)' }}>Carregando recebíveis...</p>
+          <div style={{ margin: '0 var(--space-3) var(--space-3)' }}><PageLoading /></div>
         ) : receivablesError ? (
           <p role="alert" style={{ margin: '0 var(--space-3) var(--space-3)', color: 'var(--color-danger)' }}>Não foi possível carregar os recebíveis. Tente novamente.</p>
         ) : !visibleReceivables || visibleReceivables.length === 0 ? (

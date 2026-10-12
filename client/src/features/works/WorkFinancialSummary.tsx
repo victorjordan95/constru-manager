@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { formatCurrency } from '@/lib/format'
 import { useWorkCosts } from './costs.types'
 import type { WorkDetail } from './types'
+import { PageLoading } from '@/components/PageLoading'
 
 /**
  * The money headline on the work overview. Everything operable about costs
@@ -10,7 +11,7 @@ import type { WorkDetail } from './types'
 export function WorkFinancialSummary({ work }: { work: WorkDetail }) {
   const { data, isLoading, isError, refetch } = useWorkCosts(work.id)
 
-  if (isLoading) return <section className="works-money" aria-busy="true"><p className="works-list__muted">Carregando resultado da obra…</p></section>
+  if (isLoading) return <section className="works-money"><PageLoading /></section>
   if (isError || !data) {
     return (
       <section className="works-money">
