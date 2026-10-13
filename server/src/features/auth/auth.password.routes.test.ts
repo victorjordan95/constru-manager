@@ -55,6 +55,8 @@ describe('POST /auth/forgot-password', () => {
       .post('/auth/forgot-password')
       .send({ email: USER_EMAIL });
     expect(res.status).toBe(200);
+    // The reset is issued after the response is sent.
+    for (let i = 0; i < 100 && !spy.mock.calls.length; i++) await new Promise((r) => setTimeout(r, 20));
     expect(spy).toHaveBeenCalledWith(USER_EMAIL, expect.stringContaining('/reset-password?token='));
   });
 

@@ -16,6 +16,7 @@ import {
 import { AuthenticatedRequest } from './auth.types';
 import { sendPasswordResetEmail } from '../../lib/email';
 import { env } from '../../config/env';
+import { rollbar } from '../../lib/rollbar';
 
 // In production the SPA and the API are on different origins, so the refresh
 // cookie is cross-site: SameSite=Strict makes the browser drop it and the user
@@ -360,45 +361,42 @@ export async function register(
   }
 }
 
-export async function forgotPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const parsed = forgotPasswordSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' });
-      return;
-    }
-
-    const { email } = parsed.data;
-    const user = await prisma.user.findUnique({ where: { email } });
-
-    // Always return 200 — never reveal whether email exists
-    if (!user || !user.isActive) {
-      res.json({ message: 'If that email is registered, you will receive a reset link.' });
-      return;
-    }
-
-    // Invalidate any pending tokens for this user
-    await prisma.passwordResetToken.updateMany({
-      where: { userId: user.id, usedAt: null },
-      data: { usedAt: new Date() },
-    });
-
-    const token = crypto.randomBytes(32).toString('hex');
-    await prisma.passwordResetToken.create({
-      data: {
-        token,
-        userId: user.id,
-        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-      },
-    });
-
-    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
-    await sendPasswordResetEmail(email, resetLink);
-
-    res.json({ message: 'If that email is registered, you will receive a reset link.' });
-  } catch (err) {
-    next(err);
+export function forgotPassword(req: Request, res: Response): void {
+  const parsed = forgotPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' });
+    return;
   }
+
+  // Respond before any lookup or SMTP round-trip so response time never reveals whether the
+  // email is registered. Failures surface in Rollbar instead of the response.
+  res.json({ message: 'If that email is registered, you will receive a reset link.' });
+  issuePasswordReset(parsed.data.email).catch((err) => {
+    console.error('[forgot-password]', err);
+    rollbar.error(err);
+  });
+}
+
+export async function issuePasswordReset(email: string): Promise<void> {
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!user || !user.isActive) return;
+
+  // Invalidate any pending tokens for this user
+  await prisma.passwordResetToken.updateMany({
+    where: { userId: user.id, usedAt: null },
+    data: { usedAt: new Date() },
+  });
+
+  const token = crypto.randomBytes(32).toString('hex');
+  await prisma.passwordResetToken.create({
+    data: {
+      token,
+      userId: user.id,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+    },
+  });
+
+  await sendPasswordResetEmail(email, `${env.FRONTEND_URL}/reset-password?token=${token}`);
 }
 
 export async function resetPassword(req: Request, res: Response, next: NextFunction): Promise<void> {

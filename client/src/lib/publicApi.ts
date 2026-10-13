@@ -1,10 +1,12 @@
 import axios from 'axios'
 import { config } from '@/config/env'
 import type { PublicDecisionResponse, PublicQuote, RejectQuotePayload } from '@/features/quotes/types'
+import { reportUnreachableApi } from './rollbar'
 
 export const publicApi = axios.create({
   baseURL: config.apiBaseUrl,
 })
+publicApi.interceptors.response.use((r) => r, reportUnreachableApi)
 
 export async function getPublicQuote(token: string): Promise<PublicQuote> {
   const { data } = await publicApi.get<PublicQuote>(`/public/quotes/${encodeURIComponent(token)}`)

@@ -11,6 +11,9 @@ import pkg from './package.json' with { type: 'json' }
 
 export default defineConfig({
   plugins: [react()],
+  // Maps are uploaded to Rollbar and deleted by scripts/upload-sourcemaps.mjs; 'hidden' omits the
+  // sourceMappingURL comment so browsers never ask for them.
+  build: { sourcemap: 'hidden' },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
