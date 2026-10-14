@@ -7,6 +7,9 @@ export const getIntegration = async () => (await api.get<IntegrationStatus>('/in
 export const getBindings = async () => (await api.get<Binding[]>('/integrations/whatsapp/bindings')).data
 export const getChatChoices = async (q: string) => (await api.get<{ data: ChatChoice[]; limited: boolean }>('/integrations/whatsapp/chats', { params: { q: q || undefined } })).data
 export const getEvidence = async (id: string) => (await api.get<Evidence>('/integrations/whatsapp/messages/' + encodeURIComponent(id))).data
+// Same clock as the Radar: São Paulo time, no seconds.
+export const formatWhen = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
+export const isForbidden = (error: unknown) => (error as { response?: { status?: number } })?.response?.status === 403
 export function errorMessage(error: unknown) {
   const data = (error as { response?: { data?: { code?: string; error?: string } } })?.response?.data
   const messages: Record<string, string> = {

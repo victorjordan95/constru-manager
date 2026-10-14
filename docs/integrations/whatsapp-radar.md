@@ -4,6 +4,8 @@ Implementado na branch codex/whatsapp-radar, partindo de main 2ddb019. A conexã
 
 ## Ativação
 
+Piloto privado: com NODE_ENV=production, somente a conta victorjordan95+admin@gmail.com pode acessar o acompanhamento e as evidências, respeitando também o papel e a empresa. O servidor confere o e-mail persistido do usuário autenticado. Demais contas não veem o menu ou filtros, não recebem sinais no Radar e recebem 403 ao acessar os endpoints diretamente. GET /integrations/whatsapp/access retorna apenas a disponibilidade para a própria sessão. Desenvolvimento/testes mantêm os perfis anteriores para fixtures locais. A regra temporária está em server/src/features/whatsapp/whatsapp.access.ts; não depende de um novo login nem de configuração de ambiente adicional.
+
 1. No dash, aplicar a migration 20261014023000_message_sync e reiniciar o processo próprio server.ts. As alterações correspondentes estão em whatsapp-dash.patch neste diretório e já foram aplicadas ao clone local C:/freela/whatsapp-dash. O patch pode ser verificado com git apply --check em uma cópia ainda sem as mudanças. Não aplicá-lo duas vezes.
 2. No servidor do Cantrus, aplicar prisma migrate deploy com o schema server/src/prisma/schema.prisma. Migration aditiva: 20261014022000_whatsapp_radar. Nenhuma tabela anterior é removida.
 3. Provisionar WHATSAPP_DASH_CONNECTIONS no ambiente do backend. Exemplo ilustrativo, substituindo todos os valores:

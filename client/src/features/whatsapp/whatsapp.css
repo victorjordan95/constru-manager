@@ -1,20 +1,78 @@
-.wa-page { max-width: 1080px; }
-.wa-page > .works-action-button { display: inline-block; margin-bottom: 20px; }
-.wa-section { padding-block: 24px; border-top: 1px solid var(--color-neutral-300); }
-.wa-section h2 { margin: 0 0 12px; font-size: 1.25rem; }
-.wa-section p { max-width: 72ch; line-height: 1.6; }
-.wa-actions, .wa-search { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 16px; }
-.wa-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 16px; margin-top: 20px; }
-.wa-form label, .wa-search label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
-.wa-page input:not([type=checkbox]), .wa-page select { width: 100%; min-height: 44px; border: 1px solid var(--color-neutral-400); border-radius: 6px; background: var(--color-surface); color: var(--color-neutral-900); padding: 10px 12px; font: inherit; }
-.wa-page :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
-.wa-page .wa-check { flex-direction: row; align-items: center; min-height: 44px; }
-.wa-check input { width: 20px; height: 20px; accent-color: var(--color-primary); flex-shrink: 0; }
-.wa-meta { color: var(--color-neutral-700); font-size: .9rem; font-variant-numeric: tabular-nums; }
-.wa-bindings { list-style: none; padding: 0; margin: 0; }
-.wa-bindings li { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--color-neutral-300); }
-.wa-bindings h3 { margin: 0 0 6px; font-size: 1rem; }
-.wa-bindings p { margin: 4px 0; }
-.wa-message { margin: 20px 0; padding: 20px; border: 1px solid var(--color-neutral-300); border-radius: 6px; background: var(--color-neutral-100); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 72ch; line-height: 1.6; }
-.wa-filename { overflow-wrap: anywhere; }
-@media (max-width: 680px) { .wa-form { grid-template-columns: 1fr; } .wa-bindings li { align-items: stretch; flex-direction: column; gap: 12px; } .wa-search > label { width: 100%; } .wa-actions .pending-button { flex: 1 1 180px; } }
+/* WhatsApp sub-pages of the Radar: same container as the Radar (.pending-page),
+   built from the product primitives in components/ui.css (p-card, p-btn, p-badge). */
+.wa-page { font-variant-numeric: tabular-nums; }
+.wa-page .p-card p { margin: 0; }
+.wa-page .p-card__head { flex-wrap: wrap; }
+.wa-page .p-card__title { margin: 0; font-size: 1rem; }
+.wa-page .p-btn { min-height: 44px; }
+.wa-page .p-btn--sm { min-height: 36px; }
+
+/* PendingReturnLink borrows .works-action-button, whose styles live in works.css and
+   are only present after visiting Obras; give it the secondary button look here. */
+.wa-page > .works-action-button { display: inline-flex; align-items: center; min-height: 40px; margin-bottom: 20px; padding: 0 14px; border: 1px solid var(--color-neutral-300); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-neutral-800); font-size: 0.875rem; font-weight: 700; text-decoration: none; }
+.wa-page > .works-action-button:not(:disabled):hover { border-color: var(--color-neutral-500); background: var(--color-surface); color: var(--color-neutral-800); }
+
+.wa-stack { display: grid; gap: 16px; }
+.wa-lead, .wa-connection p { max-width: 72ch; color: var(--color-neutral-800); line-height: 1.55; }
+.wa-meta { color: var(--color-neutral-700); font-size: 0.8125rem; line-height: 1.5; }
+.wa-meta strong { color: var(--color-neutral-900); font-weight: 700; }
+.wa-error { color: var(--color-danger-text); font-weight: 700; }
+.wa-success { color: var(--color-success); font-weight: 700; }
+.wa-feedback { display: grid; gap: 6px; margin-top: 14px; }
+.wa-page .p-card .wa-warning { max-width: 72ch; margin-top: 16px; }
+.wa-problem { display: grid; justify-items: start; gap: 12px; }
+.wa-problem p { color: var(--color-neutral-900); font-weight: 600; }
+
+.wa-connection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+.wa-connection > div:first-child { display: grid; flex: 1 1 360px; gap: 4px; }
+.wa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wa-actions--form { margin-top: 20px; }
+
+/* Forms keep a reading width inside the wide card. */
+.wa-field { display: grid; gap: 6px; color: var(--color-neutral-700); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.01em; }
+.wa-page input:not([type=checkbox]), .wa-page select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-neutral-400); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-neutral-900); font: inherit; font-size: 0.9375rem; font-weight: 500; letter-spacing: 0; }
+.wa-search { display: flex; align-items: flex-end; gap: 8px; max-width: 640px; margin-top: 18px; }
+.wa-search .wa-field { flex: 1; }
+.wa-page .wa-search + .wa-error { margin-top: 10px; }
+.wa-form { max-width: 880px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--color-neutral-200); }
+.wa-form > .wa-meta + .wa-form__grid { margin-top: 12px; }
+.wa-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 16px; }
+.wa-field--hours input { max-width: 180px; }
+.wa-check { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--color-neutral-900); font-size: 0.9375rem; font-weight: 600; }
+.wa-check input { flex-shrink: 0; width: 20px; height: 20px; accent-color: var(--color-primary); }
+
+/* Tracked conversations: one row per chat, dividers instead of nested cards. */
+.wa-bindings { margin: 0; padding: 0; list-style: none; }
+.wa-bindings li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 6px 24px; padding: 14px 18px; }
+.wa-bindings li + li { border-top: 1px solid var(--color-neutral-200); }
+.wa-binding__name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.wa-binding__name h3 { margin: 0; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.wa-binding__work { color: var(--color-neutral-900); font-weight: 500; overflow-wrap: anywhere; }
+.wa-list-feedback { border-top: 1px solid var(--color-neutral-200); }
+.wa-list-feedback .wa-feedback { margin-top: 0; }
+
+/* Evidence: the message and the decision side by side on wide screens. */
+.wa-evidence { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); align-items: start; gap: 16px; }
+.wa-message { max-width: 72ch; margin: 14px 0 0; padding: 16px 18px; border: 1px solid var(--color-neutral-200); border-radius: var(--radius-md); background: var(--color-neutral-100); color: var(--color-neutral-900); font-size: 1rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wa-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 72ch; margin-top: 12px; padding: 8px 8px 8px 12px; border: 1px solid var(--color-neutral-300); border-radius: var(--radius-md); }
+.wa-file svg { flex: none; width: 20px; height: 20px; color: var(--color-neutral-600); }
+.wa-file__name { flex: 1 1 160px; min-width: 0; color: var(--color-neutral-900); font-weight: 600; overflow-wrap: anywhere; }
+.wa-evidence .wa-actions { margin-top: 16px; }
+.wa-evidence .p-card__body > .wa-lead + * { margin-top: 16px; }
+.wa-actions--review { display: grid; grid-template-columns: 1fr 1fr; max-width: 480px; }
+.wa-actions--review .p-btn--primary { grid-column: 1 / -1; }
+.wa-link-cost { display: grid; justify-items: start; gap: 10px; max-width: 480px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--color-neutral-200); }
+.wa-link-cost .wa-field { width: 100%; }
+.wa-evidence .p-card__body > [role=status], .wa-evidence .p-card__body > [role=alert] { margin-top: 12px; }
+
+@media (max-width: 1100px) { .wa-evidence { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .wa-page .p-btn, .wa-page .p-btn--sm { min-height: 44px; white-space: normal; }
+  .wa-actions > .p-btn, .wa-actions > a.p-btn { flex: 1 1 100%; }
+  .wa-search { flex-direction: column; align-items: stretch; }
+  .wa-form__grid, .wa-actions--review { grid-template-columns: minmax(0, 1fr); }
+  .wa-field--hours input { max-width: none; }
+  .wa-bindings li { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
+  .wa-bindings li .p-btn { justify-self: stretch; margin-top: 6px; }
+  .wa-link-cost { justify-items: stretch; }
+}
