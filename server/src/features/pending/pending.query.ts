@@ -1,5 +1,5 @@
 import { z } from 'zod'
-export const pendingTypeSchema = z.enum(['STAGE_OVERDUE', 'RECEIVABLE_OVERDUE', 'WORK_OVER_BUDGET', 'MISSING_RECEIPT'])
+export const pendingTypeSchema = z.enum(['STAGE_OVERDUE', 'RECEIVABLE_OVERDUE', 'WORK_OVER_BUDGET', 'MISSING_RECEIPT', 'WHATSAPP_DOCUMENT', 'WHATSAPP_REPLY'])
 const integer = (max: number, fallback: number) => z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(max)).optional().default(fallback)
 export const pendingQuerySchema = z.object({
   type: pendingTypeSchema.optional(), priority: z.enum(['URGENT', 'ATTENTION']).optional(),

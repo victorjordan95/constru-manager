@@ -126,6 +126,7 @@ model Organization {
   workTemplates        WorkTemplate[]
   workFiles            WorkFile[]
   workDiaryEntries     WorkDiaryEntry[]
+  whatsappIntegration WhatsappIntegration?
 
   @@index([subscriptionStatus])
 }
@@ -373,6 +374,7 @@ model Work {
   portalLinks       WorkPortalLink[]
   budgetRevisions   WorkBudgetRevision[]
   financialClosures WorkFinancialClosure[]
+  whatsappChats     WhatsappChat[]
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
 
@@ -585,6 +587,7 @@ model WorkCost {
   requestKey    String
   transactions  CashTransaction[]
   payments      WorkCostPayment[]
+  whatsappMessages WhatsappMessage[]
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 
@@ -800,4 +803,65 @@ model PasswordResetToken {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+}
+
+model WhatsappIntegration {
+  id String @id @default(cuid())
+  organizationId String @unique
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  connectionKey String
+  enabled Boolean @default(false)
+  startedAt DateTime @default(now())
+  lastSyncedAt DateTime?
+  lastError String?
+  leaseUntil DateTime?
+  chats WhatsappChat[]
+  messages WhatsappMessage[]
+}
+
+model WhatsappChat {
+  id String @id @default(cuid())
+  integrationId String
+  integration WhatsappIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  chatJid String
+  name String
+  workId String
+  work Work @relation(fields: [workId], references: [id], onDelete: Cascade)
+  followUpHours Int @default(24)
+  financialDocuments Boolean @default(true)
+  active Boolean @default(true)
+  startedAt DateTime @default(now())
+  lastOutboundAt DateTime?
+  syncedAt DateTime?
+  messages WhatsappMessage[]
+  @@unique([integrationId, chatJid])
+  @@index([workId, active])
+}
+
+model WhatsappMessage {
+  id String @id @default(cuid())
+  integrationId String
+  integration WhatsappIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  chatId String
+  chat WhatsappChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  keyId String
+  remoteId String
+  remoteUpdatedAt DateTime?
+  sentAt DateTime
+  fromMe Boolean
+  text String?
+  mediaName String?
+  hasMedia Boolean
+  type String
+  remoteStatus String
+  kind String?
+  reviewStatus String @default("OPEN")
+  snoozedUntil DateTime?
+  linkedCostId String?
+  linkedCost WorkCost? @relation(fields: [linkedCostId], references: [id], onDelete: SetNull)
+  reviewedById String?
+  reviewedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([integrationId, keyId])
+  @@index([chatId, reviewStatus, kind])
 }

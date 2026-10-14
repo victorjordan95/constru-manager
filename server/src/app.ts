@@ -21,6 +21,7 @@ import { publicRouter } from './features/public/public.routes';
 import { errorHandler } from './middlewares/errorHandler';
 import { requireActiveSubscription } from './middlewares/requireActiveSubscription';
 import { authenticate } from './middlewares/authenticate';
+import { receiveWhatsappWebhook, whatsappRouter, whatsappWebhookLimiter } from './features/whatsapp/whatsapp.routes';
 
 const app = express();
 
@@ -37,6 +38,7 @@ app.use(cookieParser());
 
 // /billing MUST come before express.json() — webhook needs raw body for Stripe sig verification
 app.use('/billing', billingRouter);
+app.post('/integrations/whatsapp/webhook/:organizationId', whatsappWebhookLimiter, express.raw({ type: 'application/json', limit: '256kb' }), receiveWhatsappWebhook);
 
 app.use(express.json({ limit: '1mb' }));
 
@@ -51,6 +53,7 @@ app.use('/quotes', authenticate, activeSubCheck, quotesRouter);
 app.use('/expenses', authenticate, activeSubCheck, expensesRouter);
 app.use('/finance', authenticate, activeSubCheck, financeRouter);
 app.use('/pending', authenticate, activeSubCheck, pendingRouter);
+app.use('/integrations/whatsapp', authenticate, activeSubCheck, whatsappRouter);
 app.use('/users', authenticate, activeSubCheck, usersRouter);
 app.use('/organizations', authenticate, activeSubCheck, organizationsRouter);
 app.use('/clauses', authenticate, activeSubCheck, clausesRouter);

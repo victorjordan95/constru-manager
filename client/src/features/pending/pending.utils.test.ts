@@ -5,6 +5,11 @@ import { useFocusSessionStore } from './focusSessionStore'
 import type { PendingMission } from './types'
 const mission = (id: string): PendingMission => ({ item: { id, type: 'MISSING_RECEIPT', priority: 'ATTENTION', title: id, description: '', work: null, client: null, dueDate: null, referenceDate: null, daysOverdue: null, amountCents: null, target: { kind: 'WORK_RECEIPT', workId: 'w', costId: id } }, headline: id, whyNow: '', steps: [], relatedCount: 0 })
 describe('pending navigation and focus session', () => {
+  it('abre somente a evidência selecionada para conferência, sem abrir uma inbox', () => {
+    expect(pendingTargetUrl({ kind: 'WHATSAPP_SIGNAL', messageId: 'a/b' })).toBe('/pending/whatsapp/a%2Fb')
+    expect(pendingActionLabel('WHATSAPP_DOCUMENT', 'FINANCE')).toBe('Conferir documento')
+    expect(pendingActionLabel('WHATSAPP_REPLY', 'SALES')).toBe('Conferir solicitação')
+  })
   it('encodes source IDs and preserves role actions', () => {
     expect(pendingTargetUrl({ kind: 'WORK_STAGE', workId: 'a/b', stageId: 's&1' })).toBe('/works/a%2Fb?stageId=s%261')
     expect(pendingActionLabel('MISSING_RECEIPT', 'FINANCE')).toBe('Consultar custo')
