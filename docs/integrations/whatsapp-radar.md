@@ -21,6 +21,8 @@ Implementado na branch codex/whatsapp-radar, partindo de main 2ddb019. A conexã
 
 As credenciais não são retornadas pela API nem incluídas no bundle do navegador. O operador controla origens e linhas; administradores da empresa não podem configurar destinos HTTP arbitrários. Uma combinação origem/linha não pode aparecer em duas empresas. Mudança de origem/linha bloqueia os vínculos antigos até revisão operacional.
 
+Com o mapa vazio (padrão), o worker não agenda timers nem consulta o banco. Assim, uma instalação ainda sem WhatsApp provisionado mantém o comportamento de repouso do servidor.
+
 4. Reiniciar o backend. No Cantrus, abrir Radar da Obra → Acompanhar WhatsApp como ADMIN e habilitar o acompanhamento.
 5. No dash, criar webhook apontando para https://API_DO_CANTRUS/integrations/whatsapp/webhook/ID_DA_EMPRESA. Usar o mesmo segredo provisionado no backend. Selecionar message.received, message.sent e message.updated, ou todos os eventos. Localmente, o dash bloqueia destinos privados por padrão; WEBHOOK_ALLOW_PRIVATE=true deve ser usado somente no ambiente de desenvolvimento.
 6. Buscar conversas e vinculá-las a obras da empresa. Cada conversa pertence a uma obra; para fornecedor compartilhado por várias obras, usar conversas/grupos específicos. Nenhuma mensagem de conversa não escolhida é persistida.

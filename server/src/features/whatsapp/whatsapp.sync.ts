@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { prisma } from '../../lib/prisma'
+import { env } from '../../config/env'
+import { parseConnections } from './whatsapp.rules'
 import { connectionFor, waError } from './whatsapp.config'
 import { dashJson } from './whatsapp.remote'
 import { ingestMessage, integrationFor, messageSchema } from './whatsapp.service'
@@ -52,6 +54,8 @@ export async function syncOrganization(org: string) {
   }
 }
 export function startWhatsappSync() {
+  // Keep an unprovisioned integration inert, including on hosts that sleep at idle.
+  if (!Object.keys(parseConnections(env.WHATSAPP_DASH_CONNECTIONS)).length) return () => {}
   let running = false
   const run = async () => {
     if (running) return
