@@ -11,12 +11,21 @@ import { AppLayout } from '@/layouts/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { canAccessRoute } from './permissions'
+import { whatsappAccessOptions } from '@/features/whatsapp/access'
+import { queryClient } from '@/lib/queryClient'
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> })
 
 function requireRouteAccess(route: string): void {
   const { user } = useAuthStore.getState()
   if (!canAccessRoute(route, user?.role)) throw redirect({ to: '/home' })
+}
+
+async function requireWhatsappAccess(route: string) {
+  requireRouteAccess(route)
+  const { user } = useAuthStore.getState()
+  const access = await queryClient.fetchQuery(whatsappAccessOptions(user?.userId))
+  if (!access.allowed) throw redirect({ to: '/pending' })
 }
 
 const loginRoute = createRoute({
@@ -136,12 +145,12 @@ const pendingRoute = createRoute({
 const whatsappSettingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute, path: '/pending/whatsapp',
   component: lazyRouteComponent(() => import('@/features/whatsapp/WhatsappSettingsPage'), 'WhatsappSettingsPage'),
-  beforeLoad: () => requireRouteAccess('/pending/whatsapp'),
+  beforeLoad: () => requireWhatsappAccess('/pending/whatsapp'),
 })
 const whatsappEvidenceRoute = createRoute({
   getParentRoute: () => authenticatedRoute, path: '/pending/whatsapp/$id',
   component: lazyRouteComponent(() => import('@/features/whatsapp/WhatsappEvidencePage'), 'WhatsappEvidencePage'),
-  beforeLoad: () => requireRouteAccess('/pending'),
+  beforeLoad: () => requireWhatsappAccess('/pending'),
   validateSearch: (search: Record<string, unknown>) => ({ returnTo: typeof search.returnTo === 'string' && /^\/pending(?:\?|$)/.test(search.returnTo) ? search.returnTo : undefined }),
 })
 

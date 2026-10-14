@@ -11,7 +11,10 @@
     "financial evidence denied to SALES",
     "recovery without webhook",
     "visible recovery failure",
-    "desktop/mobile overflow"
+    "desktop/mobile overflow",
+    "production pilot owner menu and route allowed",
+    "other ADMIN menu and filters hidden",
+    "other ADMIN direct settings and evidence redirected"
   ],
   "sourceCalls": 6
 }

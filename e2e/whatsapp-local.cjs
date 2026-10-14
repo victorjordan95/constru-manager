@@ -126,7 +126,27 @@ async function main() {
   await page.screenshot({ animations: 'disabled', path: path.join(evidenceDir, 'settings-mobile.png'), fullPage: true })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(pageErrors).toEqual([])
-  const report = { result: 'PASS', source: 'simulated local source; no real WhatsApp messages', checked: ['configuration', 'chat binding', 'webhook to Radar', 'download', 'link to cost without payment', 'SALES request review', 'financial evidence denied to SALES', 'recovery without webhook', 'visible recovery failure', 'desktop/mobile overflow'], sourceCalls }
+  // Exercise the production policy against local fixtures only.
+  const ownerId = await page.evaluate(() => JSON.parse(localStorage.getItem('constru-auth')).state.user.userId)
+  await prisma.user.update({ where: { id: ownerId }, data: { email: 'victorjordan95+admin@gmail.com' } })
+  env.NODE_ENV = 'production'
+  await page.goto(front + '/pending')
+  await expect(page.getByRole('link', { name: 'Acompanhar WhatsApp' })).toBeVisible()
+  await page.getByRole('link', { name: 'Acompanhar WhatsApp' }).click()
+  await expect(page.getByRole('heading', { name: 'WhatsApp nas obras' })).toBeVisible()
+  const deniedContext = await makeContext('ADMIN', true)
+  const deniedPage = await deniedContext.newPage()
+  await deniedPage.goto(front + '/pending')
+  await expect(deniedPage.getByRole('heading', { name: 'Radar da Obra' })).toBeVisible()
+  await expect(deniedPage.getByRole('link', { name: 'Acompanhar WhatsApp' })).toHaveCount(0)
+  await expect(deniedPage.getByLabel('Tipo', { exact: true }).locator('option').filter({ hasText: 'WhatsApp' })).toHaveCount(0)
+  for (const route of ['/pending/whatsapp', '/pending/whatsapp/' + bill.id]) {
+    await deniedPage.goto(front + route)
+    await expect(deniedPage).toHaveURL(url => url.pathname === '/pending')
+    await expect(deniedPage.getByRole('heading', { name: 'Radar da Obra' })).toBeVisible()
+  }
+  await deniedPage.screenshot({ animations: 'disabled', path: path.join(evidenceDir, 'pilot-denied-mobile.png'), fullPage: true })
+  const report = { result: 'PASS', source: 'simulated local source; no real WhatsApp messages', checked: ['configuration', 'chat binding', 'webhook to Radar', 'download', 'link to cost without payment', 'SALES request review', 'financial evidence denied to SALES', 'recovery without webhook', 'visible recovery failure', 'desktop/mobile overflow', 'production pilot owner menu and route allowed', 'other ADMIN menu and filters hidden', 'other ADMIN direct settings and evidence redirected'], sourceCalls }
   fs.writeFileSync(path.join(evidenceDir, 'acceptance.json'), JSON.stringify(report, null, 2) + '\n')
   console.log(JSON.stringify(report))
 }

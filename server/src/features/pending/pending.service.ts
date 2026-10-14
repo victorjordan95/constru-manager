@@ -28,19 +28,20 @@ async function installmentSources(db: Prisma.TransactionClient, organizationId: 
   const rows = await db.installment.findMany({ where: { AND: [{ sale: { quote: { organizationId } } }, where] }, select: { id: true, amount: true, paidAmount: true, dueDate: true, sale: { select: { quote: { select: { client: { select: { id: true, name: true, organizationId: true } } } }, work: { select: { id: true, name: true, workNumber: true, organizationId: true } } } } } })
   return rows.filter(row => row.sale.quote.client.organizationId === organizationId).map(row => ({ id: row.id, amount: row.amount, paidAmount: row.paidAmount, dueDate: row.dueDate, client: { id: row.sale.quote.client.id, name: row.sale.quote.client.name }, work: row.sale.work?.organizationId === organizationId ? { id: row.sale.work.id, name: row.sale.work.name, code: `OBR-${String(row.sale.work.workNumber).padStart(6, '0')}` } : null }))
 }
-export async function getPending(org: string, role: PendingRole, query: PendingQuery, now = new Date()) {
-  const allowed = allowedPendingTypes(role)
+export async function getPending(org: string, role: PendingRole, query: PendingQuery, now = new Date(), whatsappAccess = false) {
+  const allowed = allowedPendingTypes(role).filter(type => whatsappAccess || !type.startsWith('WHATSAPP_'))
   if (query.type && !allowed.includes(query.type)) throw Object.assign(new Error('FORBIDDEN'), { code: 'FORBIDDEN', statusCode: 403 })
   return prisma.$transaction(async db => {
     const works = await workSources(db, org, { status: { not: 'CANCELLED' } })
     const installments = allowed.includes('RECEIVABLE_OVERDUE') ? await installmentSources(db, org, { dueDate: { lt: businessDay(now) } }) : []
-    const whatsapp = await whatsappPending(db, org, role, now)
+    const whatsapp = whatsappAccess ? await whatsappPending(db, org, role, now) : []
     return paginatePendingItems([...buildPendingItems(works, installments, now), ...whatsapp], query, allowed, now, role)
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
 }
-export async function getPendingItemState(org: string, role: PendingRole, type: PendingType, sourceId: string, now = new Date()): Promise<PendingItemState | null> {
+export async function getPendingItemState(org: string, role: PendingRole, type: PendingType, sourceId: string, now = new Date(), whatsappAccess = false): Promise<PendingItemState | null> {
   if (!allowedPendingTypes(role).includes(type)) throw Object.assign(new Error('FORBIDDEN'), { code: 'FORBIDDEN', statusCode: 403 })
   if (type === 'WHATSAPP_DOCUMENT' || type === 'WHATSAPP_REPLY') {
+    if (!whatsappAccess) throw Object.assign(new Error('FORBIDDEN'), { code: 'FORBIDDEN', statusCode: 403 })
     const message = await getEvidence(org, sourceId, role)
     if (!message || (message.kind === 'REQUEST') !== (type === 'WHATSAPP_REPLY')) return null
     const item = evidencePending(message, now)

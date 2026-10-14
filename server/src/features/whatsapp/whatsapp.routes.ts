@@ -11,6 +11,7 @@ import { verifyWebhookSignature } from './whatsapp.rules'
 import { getEvidence, ingestMessage, integrationFor, integrationStatus, messageSchema, reviewEvidence, setIntegration } from './whatsapp.service'
 import { dashJson, dashResponse, limitedBody } from './whatsapp.remote'
 import { syncOrganization } from './whatsapp.sync'
+import { hasWhatsappAccess } from './whatsapp.access'
 
 const run = (handler: RequestHandler): RequestHandler => (req, res, next) => { Promise.resolve(handler(req, res, next)).catch(next) }
 const user = (req: Request) => (req as unknown as AuthenticatedRequest).user
@@ -42,6 +43,11 @@ whatsappRouter.use((req, res, next) => {
   if (!org(req)) { res.status(403).json({ code: 'NO_ORGANIZATION' }); return }
   next()
 })
+whatsappRouter.get('/access', run(async (req, res) => { res.json({ allowed: await hasWhatsappAccess(user(req).userId) }) }))
+whatsappRouter.use(run(async (req, _res, next) => {
+  if (!await hasWhatsappAccess(user(req).userId)) throw waError(403, 'FORBIDDEN', 'Recurso indisponível para esta conta.')
+  next()
+}))
 whatsappRouter.get('/', run(async (req, res) => { res.json(await integrationStatus(org(req))) }))
 whatsappRouter.put('/', authorize('ADMIN'), run(async (req, res) => {
   const body = z.object({ enabled: z.boolean() }).strict().safeParse(req.body)

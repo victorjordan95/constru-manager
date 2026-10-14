@@ -16,6 +16,7 @@ import { pendingLabels } from './pending.utils'
 import type { PendingPriority, PendingQuery, PendingRole, PendingType } from './types'
 import { plural } from '@/lib/format'
 import './pending.css'
+import { useWhatsappAccess } from '@/features/whatsapp/access'
 
 export function PendingPage() {
   usePageTitle('Radar da Obra')
@@ -24,6 +25,7 @@ export function PendingPage() {
   const location = useLocation()
   const user = useAuthStore(state => state.user)
   const role = user!.role as PendingRole
+  const whatsappAccess = useWhatsappAccess()
   const view = search.view ?? 'radar'
   const query: PendingQuery = { type: search.type, priority: search.priority, workId: search.workId, q: search.q, page: search.page ?? 1, pageSize: 25 }
   const { data, isError, isFetching, refetch } = usePending(query)
@@ -44,12 +46,12 @@ export function PendingPage() {
     <div role="status" aria-live="polite" className="pending-update">{isFetching ? 'Atualizando Radar…' : data ? `Atualizado às ${new Date(data.generatedAt).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}` : null}</div>
     {isError && <p className="pending-warning" role="alert">Não foi possível atualizar. Os dados anteriores continuam visíveis. <button className="pending-button" onClick={() => void refetch()}>Tentar novamente</button></p>}
     <div className="pending-filters"><label>Buscar<input type="search" placeholder="Obra, cliente ou pendência" value={draft} maxLength={100} onChange={event => { const q = event.target.value; setDraft(q); clearTimeout(timer.current); timer.current = setTimeout(() => change({ q: q.trim() || undefined }), 300) }} /></label>
-      <label>Tipo<select value={search.type ?? ''} onChange={event => change({ type: event.target.value as PendingType || undefined })}><option value="">Todos os tipos</option>{(data?.availableTypes ?? (Object.keys(pendingLabels) as PendingType[]).filter(type => role === 'SALES' ? !['RECEIVABLE_OVERDUE', 'WHATSAPP_DOCUMENT'].includes(type) : role === 'FINANCE' ? type !== 'WHATSAPP_REPLY' : true)).map(type => <option key={type} value={type}>{pendingLabels[type]}</option>)}</select></label>
+      <label>Tipo<select value={search.type ?? ''} onChange={event => change({ type: event.target.value as PendingType || undefined })}><option value="">Todos os tipos</option>{(data?.availableTypes ?? (Object.keys(pendingLabels) as PendingType[]).filter(type => role === 'SALES' ? !['RECEIVABLE_OVERDUE', 'WHATSAPP_DOCUMENT'].includes(type) : role === 'FINANCE' ? type !== 'WHATSAPP_REPLY' : true)).filter(type => whatsappAccess || !type.startsWith('WHATSAPP_')).map(type => <option key={type} value={type}>{pendingLabels[type]}</option>)}</select></label>
       <label>Prioridade<select value={search.priority ?? ''} onChange={event => change({ priority: event.target.value as PendingPriority || undefined })}><option value="">Todas</option><option value="URGENT">Urgente</option><option value="ATTENTION">Atenção</option></select></label>
       {filtered && <button className="pending-button" onClick={() => change({ type: undefined, priority: undefined, workId: undefined, q: undefined })}>Limpar filtros</button>}
       {search.workId && <button className="pending-button" onClick={() => change({ workId: undefined })}>Obra selecionada ×</button>}
     </div>
-    <div className="pending-actions"><button className="pending-button" disabled={isFetching} onClick={() => void refetch()}>Atualizar</button>{role === 'ADMIN' && <SourceLink className="pending-button" href="/pending/whatsapp">Acompanhar WhatsApp</SourceLink>}</div>
+    <div className="pending-actions"><button className="pending-button" disabled={isFetching} onClick={() => void refetch()}>Atualizar</button>{role === 'ADMIN' && whatsappAccess && <SourceLink className="pending-button" href="/pending/whatsapp">Acompanhar WhatsApp</SourceLink>}</div>
     <nav className="pending-views" aria-label="Visualização de pendências">{([['radar', 'Radar'], ['focus', 'Foco'], ['all', 'Lista completa']] as const).map(([value, label]) => <button key={value} className="pending-button" aria-current={view === value ? 'page' : undefined} onClick={() => change({ view: value, page: query.page })}>{label}</button>)}</nav>
     {data ? <>
     <RadarBriefing data={data} role={role} filtered={filtered} />
