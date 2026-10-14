@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma'
 import { businessDay } from '../../lib/business-date'
 import { allowedPendingTypes, buildPendingItems, type PendingWorkSource, type PendingInstallmentSource } from './pending.rules'
 import { paginatePendingItems } from './pending.feed'
+import { whatsappPending, getEvidence, evidencePending } from '../whatsapp/whatsapp.service'
 import type { PendingItemState, PendingQuery, PendingRole, PendingType } from './pending.types'
 
 async function workSources(db: Prisma.TransactionClient, organizationId: string, where: Prisma.WorkWhereInput): Promise<PendingWorkSource[]> {
@@ -33,11 +34,18 @@ export async function getPending(org: string, role: PendingRole, query: PendingQ
   return prisma.$transaction(async db => {
     const works = await workSources(db, org, { status: { not: 'CANCELLED' } })
     const installments = allowed.includes('RECEIVABLE_OVERDUE') ? await installmentSources(db, org, { dueDate: { lt: businessDay(now) } }) : []
-    return paginatePendingItems(buildPendingItems(works, installments, now), query, allowed, now, role)
+    const whatsapp = await whatsappPending(db, org, role, now)
+    return paginatePendingItems([...buildPendingItems(works, installments, now), ...whatsapp], query, allowed, now, role)
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
 }
 export async function getPendingItemState(org: string, role: PendingRole, type: PendingType, sourceId: string, now = new Date()): Promise<PendingItemState | null> {
   if (!allowedPendingTypes(role).includes(type)) throw Object.assign(new Error('FORBIDDEN'), { code: 'FORBIDDEN', statusCode: 403 })
+  if (type === 'WHATSAPP_DOCUMENT' || type === 'WHATSAPP_REPLY') {
+    const message = await getEvidence(org, sourceId, role)
+    if (!message || (message.kind === 'REQUEST') !== (type === 'WHATSAPP_REPLY')) return null
+    const item = evidencePending(message, now)
+    return item ? { state: 'OPEN', item } : { state: 'RESOLVED', item: null }
+  }
   return prisma.$transaction(async db => {
     let works: PendingWorkSource[] = [], installments: PendingInstallmentSource[] = []
     if (type === 'RECEIVABLE_OVERDUE') installments = await installmentSources(db, org, { id: sourceId })

@@ -1,0 +1,17 @@
+{
+  "result": "PASS",
+  "source": "simulated local source; no real WhatsApp messages",
+  "checked": [
+    "configuration",
+    "chat binding",
+    "webhook to Radar",
+    "download",
+    "link to cost without payment",
+    "SALES request review",
+    "financial evidence denied to SALES",
+    "recovery without webhook",
+    "visible recovery failure",
+    "desktop/mobile overflow"
+  ],
+  "sourceCalls": 6
+}

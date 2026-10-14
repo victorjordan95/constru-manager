@@ -16,8 +16,8 @@ export type PendingInstallmentSource = {
   client: { id: string; name: string }; work: { id: string; name: string; code: string } | null
 }
 export function allowedPendingTypes(role: PendingRole): PendingType[] {
-  const types: PendingType[] = ['STAGE_OVERDUE', 'RECEIVABLE_OVERDUE', 'WORK_OVER_BUDGET', 'MISSING_RECEIPT']
-  return role === 'SALES' ? types.filter(type => type !== 'RECEIVABLE_OVERDUE') : types
+  const types: PendingType[] = ['STAGE_OVERDUE', 'RECEIVABLE_OVERDUE', 'WORK_OVER_BUDGET', 'MISSING_RECEIPT', 'WHATSAPP_DOCUMENT', 'WHATSAPP_REPLY']
+  return types.filter(type => role === 'SALES' ? !['RECEIVABLE_OVERDUE', 'WHATSAPP_DOCUMENT'].includes(type) : role === 'FINANCE' ? type !== 'WHATSAPP_REPLY' : true)
 }
 export function buildPendingItems(works: PendingWorkSource[], installments: PendingInstallmentSource[], now: Date): PendingItem[] {
   const items = new Map<string, PendingItem>()

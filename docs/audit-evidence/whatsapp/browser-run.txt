@@ -1,0 +1,27 @@
+◇ injected env (0) from .env.test // tip: ⌘ override existing { override: true }
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+Error: Seu papel não permite consultar esta evidência.
+    at waError (C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.config.ts:6:24)
+    at getEvidence (C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.service.ts:119:54)
+    at async C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.routes.ts:102:19 {
+  statusCode: 403,
+  code: 'FORBIDDEN'
+}
+Error: Seu papel não permite consultar esta evidência.
+    at waError (C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.config.ts:6:24)
+    at getEvidence (C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.service.ts:119:54)
+    at async C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.routes.ts:102:19 {
+  statusCode: 403,
+  code: 'FORBIDDEN'
+}
+Error: Não foi possível consultar a conexão. Tente sincronizar novamente.
+    at waError (C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.config.ts:6:24)
+    at dashResponse (C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.remote.ts:11:26)
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async dashJson (C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.remote.ts:30:20)
+    at async syncOrganization (C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.sync.ts:27:24)
+    at async C:\Users\PAULO CESAR\.codex\worktrees\cantrus-whatsapp-radar\constru-manager\server\src\features\whatsapp\whatsapp.routes.ts:100:85 {
+  statusCode: 502,
+  code: 'WHATSAPP_SOURCE_UNAVAILABLE'
+}
+{"result":"PASS","source":"simulated local source; no real WhatsApp messages","checked":["configuration","chat binding","webhook to Radar","download","link to cost without payment","SALES request review","financial evidence denied to SALES","recovery without webhook","visible recovery failure","desktop/mobile overflow"],"sourceCalls":6}

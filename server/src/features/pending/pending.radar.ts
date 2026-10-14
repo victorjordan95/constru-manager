@@ -1,7 +1,7 @@
 import type { PendingItem, PendingRadar, PendingRole, PendingType, PendingWorkSignal } from './pending.types'
 
 export function isPendingActionable(type: PendingType, role: PendingRole) {
-  return role === 'ADMIN' || (role === 'SALES' ? type !== 'RECEIVABLE_OVERDUE' : type === 'RECEIVABLE_OVERDUE')
+  return role === 'ADMIN' || (role === 'SALES' ? !['RECEIVABLE_OVERDUE', 'WHATSAPP_DOCUMENT'].includes(type) : ['RECEIVABLE_OVERDUE', 'WHATSAPP_DOCUMENT'].includes(type))
 }
 const context = (item: PendingItem) => item.work ? `work:${item.work.id}` : item.client ? `client:${item.client.id}` : `item:${item.id}`
 export function buildPendingRadar(items: PendingItem[], role: PendingRole): PendingRadar {
@@ -18,6 +18,10 @@ export function buildPendingRadar(items: PendingItem[], role: PendingRole): Pend
     if (signal) { signal[item.priority === 'URGENT' ? 'urgent' : 'attention']++; signal.maxDaysOverdue = Math.max(signal.maxDaysOverdue, item.daysOverdue ?? 0) }
     let headline: string, whyNow: string, steps: string[]
     switch (item.type) {
+      case 'WHATSAPP_DOCUMENT':
+      case 'WHATSAPP_REPLY':
+        headline = item.title; whyNow = item.description
+        steps = ['Confira a mensagem original e a obra vinculada.', item.type === 'WHATSAPP_DOCUMENT' ? 'Vincule a um custo existente ou registre sua conferência, sem baixa automática.' : 'Responda pelo WhatsApp ou registre que já conferiu a solicitação.']; break
       case 'STAGE_OVERDUE':
         radar.schedule.overdueStages++; radar.schedule.maxDaysOverdue = Math.max(radar.schedule.maxDaysOverdue, item.daysOverdue ?? 0)
         if (signal) signal.overdueStages++

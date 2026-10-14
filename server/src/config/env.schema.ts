@@ -23,6 +23,7 @@ export const envSchema = z.object({
   GMAIL_USER: z.string().email(),
   GMAIL_APP_PASSWORD: z.string().min(1),
   ROLLBAR_SERVER_TOKEN: z.string().min(1).optional(),
+  WHATSAPP_DASH_CONNECTIONS: z.string().default('{}'),
 });
 
 export type Env = z.infer<typeof envSchema>;

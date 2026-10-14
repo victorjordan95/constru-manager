@@ -133,6 +133,18 @@ const pendingRoute = createRoute({
   beforeLoad: () => requireRouteAccess('/pending'), validateSearch: validatePendingSearch,
 })
 
+const whatsappSettingsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute, path: '/pending/whatsapp',
+  component: lazyRouteComponent(() => import('@/features/whatsapp/WhatsappSettingsPage'), 'WhatsappSettingsPage'),
+  beforeLoad: () => requireRouteAccess('/pending/whatsapp'),
+})
+const whatsappEvidenceRoute = createRoute({
+  getParentRoute: () => authenticatedRoute, path: '/pending/whatsapp/$id',
+  component: lazyRouteComponent(() => import('@/features/whatsapp/WhatsappEvidencePage'), 'WhatsappEvidencePage'),
+  beforeLoad: () => requireRouteAccess('/pending'),
+  validateSearch: (search: Record<string, unknown>) => ({ returnTo: typeof search.returnTo === 'string' && /^\/pending(?:\?|$)/.test(search.returnTo) ? search.returnTo : undefined }),
+})
+
 const clientsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/clients',
@@ -348,6 +360,8 @@ const routeTree = rootRoute.addChildren([
   authenticatedRoute.addChildren([
     homeRoute,
     pendingRoute,
+    whatsappSettingsRoute,
+    whatsappEvidenceRoute,
     clientsRoute,
     clientCreateRoute,
     clientEditRoute,

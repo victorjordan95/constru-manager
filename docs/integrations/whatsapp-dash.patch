@@ -1,0 +1,236 @@
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -122,10 +122,12 @@
+   raw       Json?
+   status    String    @default("PENDING") // PENDING SENT DELIVERED READ FAILED DELETED
+   timestamp DateTime
++  updatedAt DateTime @default(now()) @updatedAt
+   session   WaSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+ 
+   @@unique([sessionId, keyId])
+   @@index([sessionId, chatJid, timestamp(sort: Desc)])
++  @@index([sessionId, chatJid, updatedAt, id])
+ }
+ 
+ model Webhook {
+--- a/src/lib/dto.ts
++++ b/src/lib/dto.ts
+@@ -1,13 +1,21 @@
+ import type { Chat, Message } from "@/generated/prisma/client";
+ 
+ // Shapes sent to browsers / API clients. Never includes raw WA payloads (media keys).
+-export type MessageDTO = Omit<Message, "raw" | "timestamp"> & { timestamp: string; hasMedia: boolean };
++export type MessageDTO = Omit<Message, "raw" | "timestamp" | "updatedAt"> & { timestamp: string; updatedAt: string; hasMedia: boolean };
+ export type ChatDTO = Omit<Chat, "lastMessageAt"> & { lastMessageAt: string | null };
+ 
+-export const messageDTO = ({ raw, timestamp, ...m }: Message): MessageDTO => ({
++export const messageDTO = ({ raw, timestamp, updatedAt, ...m }: Message): MessageDTO => ({
+   ...m,
+   timestamp: timestamp.toISOString(),
++  updatedAt: updatedAt.toISOString(),
+   hasMedia: raw != null,
++});
++
++// Integration payloads are bounded without truncating the existing inbox.
++export const integrationMessageDTO = (message: Message): MessageDTO => ({
++  ...messageDTO(message),
++  text: message.text?.slice(0, 12000) ?? null,
++  mediaName: message.mediaName?.slice(0, 1000) ?? null,
+ });
+ 
+ export const chatDTO = ({ lastMessageAt, ...c }: Chat): ChatDTO => ({
+--- a/src/server/wa/store.ts
++++ b/src/server/wa/store.ts
+@@ -11,7 +11,7 @@
+ import type { Server } from "socket.io";
+ import { Prisma } from "@/generated/prisma/client";
+ import { db } from "@/lib/db";
+-import { chatDTO, messageDTO } from "@/lib/dto";
++import { chatDTO, messageDTO, integrationMessageDTO } from "@/lib/dto";
+ import { isGroupJid } from "@/lib/jid";
+ import { dispatch } from "./webhooks";
+ 
+@@ -139,10 +139,9 @@
+         const dto = messageDTO(saved);
+         io.to("users").emit("wa:message", { sessionId, message: dto, chat: chatDTO(chat) });
+ 
++        void dispatch(sessionId, row.fromMe ? "message.sent" : "message.received", integrationMessageDTO(saved));
+         const live = Date.now() - row.timestamp.getTime() < 2 * 60_000;
+-        if (!live) continue;
+-        void dispatch(sessionId, row.fromMe ? "message.sent" : "message.received", dto);
+-        if (unread && parsed.type === "TEXT" && parsed.text) void autoReply(msg, row.chatJid, parsed.text);
++        if (live && unread && parsed.type === "TEXT" && parsed.text) void autoReply(msg, row.chatJid, parsed.text);
+       } catch (e) {
+         console.error(`[wa:${sessionId}] failed to store message`, e);
+       }
+@@ -156,14 +155,17 @@
+     let data: { status?: string; text?: string | null } | null = null;
+     if (p.type === proto.Message.ProtocolMessage.Type.REVOKE) data = { status: "DELETED", text: null };
+     if (p.type === proto.Message.ProtocolMessage.Type.MESSAGE_EDIT) {
+-      const edited = normalizeMessageContent(p.editedMessage);
+-      data = { text: edited?.conversation ?? edited?.extendedTextMessage?.text ?? null };
++      const edited = parseContent({ key: msg.key, message: p.editedMessage });
++      data = { text: edited?.text ?? null };
+     }
+     if (!data) return;
+     const { count } = await db.message.updateMany({ where: { sessionId, keyId }, data });
+     if (!count) return;
+     const m = await db.message.findUnique({ where: { sessionId_keyId: { sessionId, keyId } } });
+-    if (m) io.to("users").emit("wa:message-update", { sessionId, message: messageDTO(m) });
++    if (m) {
++      io.to("users").emit("wa:message-update", { sessionId, message: messageDTO(m) });
++      void dispatch(sessionId, "message.updated", integrationMessageDTO(m));
++    }
+   }
+ 
+   sock.ev.on("messages.update", async (updates) => {
+@@ -259,8 +261,8 @@
+     await db.$transaction([
+       ...(lids.length
+         ? [
+-            db.$executeRaw`UPDATE "Message" x SET "chatJid" = m.pn FROM ${m} m WHERE x."sessionId" = ${s} AND x."chatJid" = m.lid`,
+-            db.$executeRaw`UPDATE "Message" x SET "senderJid" = m.pn FROM ${m} m WHERE x."sessionId" = ${s} AND x."senderJid" = m.lid`,
++            db.$executeRaw`UPDATE "Message" x SET "chatJid" = m.pn, "updatedAt" = CURRENT_TIMESTAMP FROM ${m} m WHERE x."sessionId" = ${s} AND x."chatJid" = m.lid`,
++            db.$executeRaw`UPDATE "Message" x SET "senderJid" = m.pn, "updatedAt" = CURRENT_TIMESTAMP FROM ${m} m WHERE x."sessionId" = ${s} AND x."senderJid" = m.lid`,
+             db.$executeRaw`
+               UPDATE "Chat" p SET name = COALESCE(p.name, l.name), "unreadCount" = p."unreadCount" + l."unreadCount",
+                 "lastMessageAt" = GREATEST(p."lastMessageAt", l."lastMessageAt"),
+--- a/src/server/wa/webhooks.ts
++++ b/src/server/wa/webhooks.ts
+@@ -3,7 +3,7 @@
+ import { decryptString } from "@/lib/crypto";
+ import { safeRequest } from "@/lib/safe-fetch";
+ 
+-export const WEBHOOK_EVENTS = ["message.received", "message.sent", "message.status", "session.status"] as const;
++export const WEBHOOK_EVENTS = ["message.received", "message.sent", "message.updated", "message.status", "session.status"] as const;
+ export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number] | "test";
+ 
+ const RETRY_DELAYS_MS = [5_000, 30_000, 120_000];
+--- /dev/null
++++ b/prisma/migrations/20261014023000_message_sync/migration.sql
+@@ -0,0 +1,2 @@
++ALTER TABLE "Message" ADD COLUMN "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
++CREATE INDEX "Message_sessionId_chatJid_updatedAt_id_idx" ON "Message"("sessionId", "chatJid", "updatedAt", "id");
+--- /dev/null
++++ b/src/server/wa/sync-query.ts
+@@ -0,0 +1,20 @@
++import { z } from 'zod'
++
++const cursorSchema = z.object({ updatedAt: z.string().datetime(), id: z.string().min(1).max(100) }).strict()
++const schema = z.object({
++  chatJid: z.string().regex(/^\d+(?:-\d+)?@(s\.whatsapp\.net|g\.us)$/).max(150),
++  since: z.string().datetime(), until: z.string().datetime(),
++  limit: z.coerce.number().int().min(1).max(200).default(200),
++  after: z.string().max(1000).optional(),
++}).strict()
++export function parseSyncQuery(query: Record<string, string>) {
++  const parsed = schema.parse(query)
++  const since = new Date(parsed.since), until = new Date(parsed.until)
++  if (since > until) throw new Error('Invalid synchronization window')
++  const after = parsed.after ? cursorSchema.parse(JSON.parse(Buffer.from(parsed.after, 'base64url').toString('utf8'))) : undefined
++  if (after && (new Date(after.updatedAt) < since || new Date(after.updatedAt) > until)) throw new Error('Cursor outside synchronization window')
++  return { chatJid: parsed.chatJid, since, until, limit: parsed.limit, after }
++}
++export function encodeSyncCursor(updatedAt: Date, id: string) {
++  return Buffer.from(JSON.stringify({ updatedAt: updatedAt.toISOString(), id })).toString('base64url')
++}
+--- /dev/null
++++ b/src/server/wa/sync-messages.ts
+@@ -0,0 +1,20 @@
++import { db } from '@/lib/db'
++import { integrationMessageDTO } from '@/lib/dto'
++import { encodeSyncCursor, type parseSyncQuery } from './sync-query'
++
++export async function readSyncPage(sessionId: string, query: ReturnType<typeof parseSyncQuery>) {
++  const { chatJid, since, until, limit, after } = query
++  const rows = await db.message.findMany({
++    where: {
++      sessionId, chatJid, updatedAt: { gte: since, lte: until },
++      ...(after && { OR: [{ updatedAt: { gt: new Date(after.updatedAt) } }, { updatedAt: new Date(after.updatedAt), id: { gt: after.id } }] }),
++    },
++    orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }], take: limit + 1,
++  })
++  const data = rows.slice(0, limit), last = data[data.length - 1]
++  return {
++    data: data.map(integrationMessageDTO),
++    nextCursor: rows.length > limit && last ? encodeSyncCursor(last.updatedAt, last.id) : null,
++    until: until.toISOString(),
++  }
++}
+--- /dev/null
++++ b/src/app/api/v1/sessions/[id]/sync/route.ts
+@@ -0,0 +1,13 @@
++import { api, sessionOr404 } from '@/lib/api'
++import { HttpError } from '@/lib/http'
++import { parseSyncQuery } from '@/server/wa/sync-query'
++import { readSyncPage } from '@/server/wa/sync-messages'
++
++// Ordered by source update time, including history arriving with old send times.
++export const GET = api<{ id: string }>(async (req, { params }) => {
++  await sessionOr404(params.id)
++  let query
++  try { query = parseSyncQuery(Object.fromEntries(new URL(req.url).searchParams)) }
++  catch { throw new HttpError(400, 'Janela ou cursor de sincronização inválido') }
++  return Response.json(await readSyncPage(params.id, query), { headers: { 'Cache-Control': 'private, no-store' } })
++})
+--- /dev/null
++++ b/scripts/sync-check.ts
+@@ -0,0 +1,14 @@
++import assert from 'node:assert/strict'
++import { parseSyncQuery, encodeSyncCursor } from '../src/server/wa/sync-query'
++const params = { chatJid: '5511999999999@s.whatsapp.net', since: '2026-10-01T10:00:00.000Z', until: '2026-10-02T10:00:00.000Z', limit: '200' }
++const cursor = encodeSyncCursor(new Date('2026-10-01T11:00:00.000Z'), 'message-b')
++const parsed = parseSyncQuery({ ...params, after: cursor })
++assert.equal(parsed.chatJid, params.chatJid)
++assert.equal(parsed.limit, 200)
++assert.deepEqual(parsed.after, { updatedAt: '2026-10-01T11:00:00.000Z', id: 'message-b' })
++assert.throws(() => parseSyncQuery({ ...params, after: 'bad' }))
++assert.throws(() => parseSyncQuery({ ...params, since: 'bad' }))
++assert.throws(() => parseSyncQuery({ ...params, limit: '201' }))
++assert.throws(() => parseSyncQuery({ ...params, until: '2026-09-01T00:00:00Z' }))
++assert.throws(() => parseSyncQuery({ ...params, after: encodeSyncCursor(new Date('2026-09-01'), 'old') }))
++console.log('Sync cursor checks passed')
+--- /dev/null
++++ b/scripts/sync-db-check.ts
+@@ -0,0 +1,41 @@
++import assert from 'node:assert/strict'
++import { proto, type WASocket } from 'baileys'
++import { db } from '../src/lib/db'
++import { readSyncPage } from '../src/server/wa/sync-messages'
++import { parseSyncQuery } from '../src/server/wa/sync-query'
++import { bindStore } from '../src/server/wa/store'
++import { env } from '../src/lib/env'
++
++if (new URL(env.DATABASE_URL).pathname !== '/whatsapp_dash_test') throw new Error('Use only the isolated whatsapp_dash_test database')
++const line = await db.waSession.create({ data: { name: 'Sync test only' } })
++const jid = '5511999999999@s.whatsapp.net'
++const updatedAt = new Date('2026-10-01T11:00:00.000Z')
++try {
++  await db.chat.create({ data: { sessionId: line.id, jid, name: 'Fornecedor', isGroup: false } })
++  for (const keyId of ['a', 'b', 'c']) await db.message.create({ data: {
++    id: 'sync-check-' + keyId, sessionId: line.id, chatJid: jid, keyId, fromMe: false, type: 'DOCUMENT',
++    text: 'x'.repeat(64000), mediaName: 'boleto.pdf', status: 'DELIVERED', timestamp: new Date('2026-09-01'), updatedAt,
++  } })
++  const params = new URLSearchParams({ chatJid: jid, since: '2026-10-01T10:00:00.000Z', until: '2026-10-01T12:00:00.000Z', limit: '2' })
++  const fetchPage = () => readSyncPage(line.id, parseSyncQuery(Object.fromEntries(params)))
++  const first = await fetchPage()
++  assert.deepEqual(first.data.map((m: { keyId: string }) => m.keyId), ['a', 'b'])
++  assert.equal(first.data[0].text?.length, 12000)
++  assert.ok(first.nextCursor)
++  params.set('after', first.nextCursor)
++  const second = await fetchPage()
++  assert.deepEqual(second.data.map((m: { keyId: string }) => m.keyId), ['c'])
++  assert.equal(second.nextCursor, null)
++  // A real edit event must update media captions, then be visible in recovery.
++  const edited = await db.message.create({ data: { sessionId: line.id, chatJid: jid, keyId: 'caption', fromMe: false, type: 'IMAGE', text: 'Imagem', status: 'DELIVERED', timestamp: new Date() } })
++  const handlers: Record<string, (value: unknown) => Promise<void>> = {}
++  const sock = { ev: { on: (name: string, callback: (value: unknown) => Promise<void>) => { handlers[name] = callback } } } as unknown as WASocket
++  const io = { to: () => ({ emit: () => {} }) }
++  bindStore(sock, { sessionId: line.id, io: io as never, send: async () => {} })
++  await handlers['messages.upsert']({ type: 'notify', messages: [{ key: { id: 'protocol-edit', remoteJid: jid }, messageTimestamp: Math.floor(Date.now() / 1000), message: { protocolMessage: { type: proto.Message.ProtocolMessage.Type.MESSAGE_EDIT, key: { id: 'caption' }, editedMessage: { imageMessage: { caption: 'Segue comprovante' } } } } }] })
++  assert.equal((await db.message.findUniqueOrThrow({ where: { id: edited.id } })).text, 'Segue comprovante')
++  console.log('Database sync check passed: tied timestamps, old history, bounded DTO, edited media captions')
++} finally {
++  await db.waSession.delete({ where: { id: line.id } })
++  await db.$disconnect()
++}

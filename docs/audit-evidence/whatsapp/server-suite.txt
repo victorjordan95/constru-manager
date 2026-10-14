@@ -1,0 +1,9 @@
+
+> server@1.0.0 test
+> jest --runInBand --testTimeout=30000 --silent
+
+
+Test Suites: 55 passed, 55 total
+Tests:       437 passed, 437 total
+Snapshots:   0 total
+Time:        270.675 s, estimated 286 s
