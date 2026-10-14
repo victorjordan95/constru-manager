@@ -2,6 +2,9 @@
   "result": "PASS",
   "source": "simulated local source; no real WhatsApp messages",
   "checked": [
+    "QR pairing before tracking",
+    "phone-code pairing on same mobile",
+    "pairing code not persisted and cleared after connection",
     "configuration",
     "chat binding",
     "webhook to Radar",
@@ -14,7 +17,8 @@
     "desktop/mobile overflow",
     "production pilot owner menu and route allowed",
     "other ADMIN menu and filters hidden",
-    "other ADMIN direct settings and evidence redirected"
+    "other ADMIN direct settings and evidence redirected",
+    "confirmed disconnect pauses tracking"
   ],
-  "sourceCalls": 6
+  "sourceCalls": 13
 }
