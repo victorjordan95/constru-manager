@@ -36,7 +36,7 @@
     "prisma": "^6.19.3",
     "resend": "^6.18.1",
     "rollbar": "^4.0.0",
-    "stripe": "^22.1.1",
+    "stripe": "~22.1.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {

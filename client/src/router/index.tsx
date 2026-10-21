@@ -407,7 +407,7 @@ export const router = createRouter({
   routeTree,
   // An error component is what makes the router mount a catch boundary; without it onCatch never fires.
   defaultErrorComponent: RouteError,
-  defaultOnCatch: (error) => rollbar.error(error),
+  defaultOnCatch: (error) => rollbar.error(error as Error),
 })
 
 declare module '@tanstack/react-router' {
