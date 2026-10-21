@@ -197,32 +197,168 @@
   }
 }
 
-/* Phones and portrait tablets: the wall becomes a short brick band above the form */
+/* Phone-only pieces: hidden on the split layout */
+.auth__only-phone,
+.auth__wave,
+.auth__logo,
+.auth__field-icon {
+  display: none;
+}
+
+.auth__iconed {
+  position: relative;
+  display: block;
+}
+
+/* Phones and portrait tablets: the blueprint house stays as a header, a paper wave
+   cuts into it, and the form sits under a centred wordmark. */
 @media (max-width: 860px) {
   .auth {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
 
+  .auth__only-wide {
+    display: none;
+  }
+
+  .auth__only-phone {
+    display: revert;
+  }
+
   .auth__wall {
-    gap: 18px;
-    padding: 20px 16px 24px;
+    justify-content: flex-end;
+    gap: 0;
+    height: clamp(210px, 60vw, 300px);
+    padding: 16px 12px 0;
+  }
+
+  .auth__brand,
+  .auth__pitch {
+    display: none;
   }
 
   .auth__plan {
-    display: none;
+    max-height: none;
+    margin-bottom: 30px;
+    color: oklch(0.97 0.012 60 / 0.5);
   }
 
-  .auth__headline {
-    font-size: clamp(2.25rem, 10vw, 3rem);
-  }
-
-  .auth__sub {
-    display: none;
+  .auth__wave {
+    display: block;
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    width: 100%;
+    height: 40px;
+    fill: var(--brand-paper);
   }
 
   .auth__panel {
     justify-content: flex-start;
-    padding: 32px 16px 40px;
+    gap: 28px;
+    padding: 8px 20px 32px;
+  }
+
+  .auth__logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--brand-ink);
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'wdth' 72;
+    text-decoration: none;
+  }
+
+  .auth__logo:focus-visible {
+    outline: 3px solid var(--brand-ink);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  .auth__logo-mark {
+    width: 1em;
+    height: 1em;
+    color: var(--brand-brick);
+  }
+
+  .auth__form {
+    gap: 22px;
+  }
+
+  .auth__head {
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+
+  .auth__title {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    font-variation-settings: 'wdth' 75;
+  }
+
+  .auth__lead {
+    font-size: 1rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .auth__field-icon {
+    display: block;
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    width: 20px;
+    height: 20px;
+    translate: 0 -50%;
+    fill: none;
+    stroke: var(--brand-muted);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    z-index: 1;
+    pointer-events: none;
+    transition: stroke 0.15s var(--brand-ease);
+  }
+
+  .auth__iconed:focus-within .auth__field-icon {
+    stroke: var(--brand-ink);
+  }
+
+  .auth__iconed .b-input {
+    padding-left: 46px;
+  }
+
+  /* "Esqueceu a senha?" drops below the field, as a brick text link */
+  .auth__pw .b-field__row {
+    display: contents;
+  }
+
+  .auth__pw .auth__forgot {
+    order: 1;
+    align-self: flex-start;
+    padding: 4px 0;
+    color: var(--brand-brick-text);
+    text-decoration: none;
+  }
+
+  .auth__pw .auth__forgot:hover {
+    color: var(--brand-ink);
+    text-decoration: underline;
+  }
+
+  /* Navy acts on the phone form; brick stays in the header */
+  .auth .auth__submit {
+    background: var(--brand-ink);
+  }
+
+  .auth .auth__submit:not(:disabled):hover {
+    background: var(--brand-ink-2);
   }
 }
