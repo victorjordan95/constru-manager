@@ -61,10 +61,26 @@ type AuthLayoutProps = {
   lead?: ReactNode
   children: ReactNode
   footer?: ReactNode
+  /** Phone-only copy (≤860px); the wide layout keeps title, lead and footer. */
+  phoneTitle?: string
+  phoneLead?: ReactNode
+  phoneFooter?: ReactNode
+}
+
+/** Renders the wide copy, plus a phone variant when one is given. CSS shows exactly one. */
+function byWidth(wide: ReactNode, phone: ReactNode) {
+  if (phone == null) return wide
+  return (
+    <>
+      <span className="auth__only-wide">{wide}</span>
+      <span className="auth__only-phone">{phone}</span>
+    </>
+  )
 }
 
 /** Brand-register shell for login, signup and password screens: brick wall + form panel. */
-export function AuthLayout({ pageTitle, headline, sub, courses, title, lead, children, footer }: AuthLayoutProps) {
+export function AuthLayout({ pageTitle, headline, sub, courses, title, lead, children, footer, phoneTitle, phoneLead, phoneFooter }: AuthLayoutProps) {
+  const wideFooter = footer ?? <a href="/" className="auth__back">Voltar para o site</a>
   return (
     <div className="auth">
       <Helmet>
@@ -82,17 +98,29 @@ export function AuthLayout({ pageTitle, headline, sub, courses, title, lead, chi
           <p className="auth__headline">{headline}</p>
           <p className="auth__sub">{sub}</p>
         </div>
+        <svg className="auth__wave" viewBox="0 0 390 48" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 30C60 6 120 4 190 22S320 46 390 14V48H0Z" />
+        </svg>
       </aside>
 
       <main className="auth__panel">
+        <a href="/" className="auth__logo" aria-label="Cantrus, página inicial">
+          <CantrusMark className="auth__logo-mark" />
+          Cantrus
+        </a>
         <div className="auth__form">
           <div className="auth__head">
-            <h1 className="auth__title">{title}</h1>
-            {lead && <p className="auth__lead">{lead}</p>}
+            <h1 className="auth__title">{byWidth(title, phoneTitle)}</h1>
+            {(lead || phoneLead) && <p className="auth__lead">{byWidth(lead, phoneLead)}</p>}
           </div>
           {children}
         </div>
-        {footer ?? <a href="/" className="auth__back">Voltar para o site</a>}
+        {phoneFooter ? (
+          <>
+            <div className="auth__only-wide">{wideFooter}</div>
+            <p className="auth__only-phone auth__alt">{phoneFooter}</p>
+          </>
+        ) : wideFooter}
       </main>
     </div>
   )
