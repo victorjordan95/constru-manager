@@ -478,7 +478,7 @@ export function QuoteDetailPage() {
         {/* Sidebar: Margin card */}
         {quote.activeVersion && (
           <div className="quote-detail__sidebar" style={{ width: 240, flexShrink: 0, position: 'sticky', top: 20 }}>
-            <MarginCard version={quote.activeVersion} />
+            <MarginCard version={quote.activeVersion} total={quote.sale?.total ?? quote.activeVersion.total} />
           </div>
         )}
 
@@ -679,7 +679,7 @@ function renderVersionItems(version: QuoteVersion) {
   )
 }
 
-function computeMargin(version: QuoteVersion) {
+function computeMargin(version: QuoteVersion, total: number) {
   const allItems =
     version.sections.length > 0
       ? version.sections.flatMap((s) => s.items)
@@ -694,14 +694,15 @@ function computeMargin(version: QuoteVersion) {
     (s, item) => s + lineTotalCents(item.quantity, item.product!.basePrice),
     0,
   )
-  const grossMargin = version.total - materialCost - totalLaborCost
-  const marginPercent = version.total > 0 ? (grossMargin / version.total) * 100 : 0
+  const grossMargin = total - materialCost - totalLaborCost
+  const marginPercent = total > 0 ? (grossMargin / total) * 100 : 0
   return { materialCost, totalLaborCost, grossMargin, marginPercent, hasKitItems }
 }
 
-function MarginCard({ version }: { version: QuoteVersion }) {
+// `total` is what was actually sold (after any cash discount), else the proposal total.
+function MarginCard({ version, total }: { version: QuoteVersion; total: number }) {
   const { materialCost, totalLaborCost, grossMargin, marginPercent, hasKitItems } =
-    computeMargin(version)
+    computeMargin(version, total)
   const color =
     marginPercent >= 20
       ? 'var(--color-success)'
@@ -732,7 +733,7 @@ function MarginCard({ version }: { version: QuoteVersion }) {
         Margem do Orçamento
       </h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.875rem' }}>
-        <MarginRow label="Valor total" value={version.total} />
+        <MarginRow label="Valor total" value={total} />
         <MarginRow label="(-) Custo dos materiais" value={-materialCost} />
         <MarginRow label="(-) Mão de obra" value={-totalLaborCost} />
         <div
