@@ -18,6 +18,7 @@ import {
 import { lockQuoteForUpdate } from '../../lib/quote-lock'
 import { lockSaleForUpdate } from '../finance/finance-lock'
 import { recordAuditEvent } from '../../lib/audit'
+import { addQuantities, adjustProductStock, lineTotalCents, multiplyQuantities } from '../../lib/quantity'
 
 export type StockWarning = {
   productId: string
@@ -165,7 +166,7 @@ async function resolveItemPrices(
       kitId: item.kitId ?? null,
       quantity: item.quantity,
       unitPrice,
-      lineTotal: item.quantity * unitPrice,
+      lineTotal: lineTotalCents(item.quantity, unitPrice),
     }
   })
 
@@ -714,12 +715,12 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
 
       for (const item of allItems) {
         if (item.productId) {
-          productQtyMap.set(item.productId, (productQtyMap.get(item.productId) ?? 0) + item.quantity)
+          productQtyMap.set(item.productId, addQuantities(productQtyMap.get(item.productId) ?? 0, item.quantity))
         } else if (item.kitId && item.kit) {
           for (const kitItem of item.kit.items) {
             productQtyMap.set(
               kitItem.productId,
-              (productQtyMap.get(kitItem.productId) ?? 0) + kitItem.quantity * item.quantity,
+              addQuantities(productQtyMap.get(kitItem.productId) ?? 0, multiplyQuantities(kitItem.quantity, item.quantity)),
             )
           }
         }
@@ -729,14 +730,11 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
       const outflows = await tx.stockMovement.findMany({ where: { type: 'OUTFLOW', reason: `Aprovação do orçamento ${id}`, product: { organizationId } } })
       if (outflows.length) {
         productQtyMap.clear()
-        for (const movement of outflows) productQtyMap.set(movement.productId, (productQtyMap.get(movement.productId) ?? 0) + movement.quantity)
+        for (const movement of outflows) productQtyMap.set(movement.productId, addQuantities(productQtyMap.get(movement.productId) ?? 0, movement.quantity))
       }
       for (const [productId, qty] of productQtyMap) {
-        const updated = await tx.product.updateMany({
-          where: { id: productId, organizationId },
-          data: { stockQty: { increment: qty } },
-        })
-        if (updated.count !== 1) {
+        const updated = await adjustProductStock(tx, productId, organizationId, qty)
+        if (updated !== 1) {
           throw new Error(`Product ${productId} does not belong to organization ${organizationId}`)
         }
         await tx.stockMovement.create({
@@ -825,12 +823,12 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
     const productQtyMap = new Map<string, number>()
     for (const item of allItems) {
       if (item.productId && item.product) {
-        productQtyMap.set(item.productId, (productQtyMap.get(item.productId) ?? 0) + item.quantity)
+        productQtyMap.set(item.productId, addQuantities(productQtyMap.get(item.productId) ?? 0, item.quantity))
       } else if (item.kitId && item.kit) {
         for (const kitItem of item.kit.items) {
           productQtyMap.set(
             kitItem.productId,
-            (productQtyMap.get(kitItem.productId) ?? 0) + kitItem.quantity * item.quantity,
+            addQuantities(productQtyMap.get(kitItem.productId) ?? 0, multiplyQuantities(kitItem.quantity, item.quantity)),
           )
         }
       }
@@ -882,11 +880,8 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
     await tx.quote.update({ where: { id, organizationId }, data: { status: 'ACCEPTED' } })
 
     for (const [productId, qty] of productQtyMap) {
-      const updated = await tx.product.updateMany({
-        where: { id: productId, organizationId },
-        data: { stockQty: { decrement: qty } },
-      })
-      if (updated.count === 0) {
+      const updated = await adjustProductStock(tx, productId, organizationId, -qty)
+      if (updated === 0) {
         throw new Error(`Product ${productId} does not belong to organization ${organizationId}`)
       }
       await tx.stockMovement.create({

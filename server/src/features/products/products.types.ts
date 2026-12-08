@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { stockQuantitySchema } from '../../lib/quantity';
 
 export const createProductSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
@@ -6,7 +7,7 @@ export const createProductSchema = z.object({
   markupPercent: z.number().min(0).max(99999.99),
   unit: z.string().optional(),
   minStock: z.number().int().min(0).optional(),
-  stockQty: z.number().int().min(0).optional(),
+  stockQty: stockQuantitySchema.optional(),
 });
 
 // finalPrice is auto-computed, not accepted from client
