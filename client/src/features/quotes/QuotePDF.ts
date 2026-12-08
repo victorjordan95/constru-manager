@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import type { QuotePdfInput, QuotePdfOrganization } from './pdfTypes';
 import type { QuotePix } from './api';
 import { brDate, pixQrDataUrl } from '@/lib/pix';
+import { formatQuantity } from '@/lib/quantity';
 
 const PDF_ITEM_LINE_HEIGHT = 4.5;
 
@@ -211,7 +212,7 @@ export async function generateQuotePDF(
     doc.setTextColor(40);
     doc.text(String(index + 1), colX[0] + 2, baselineY);
     doc.text(lines, colX[1] + 2, y);
-    doc.text(String(item.quantity), colX[2] + 1, baselineY);
+    doc.text(formatQuantity(item.quantity), colX[2] + 1, baselineY);
     doc.text(fmt(item.unitPrice), colX[3] + 1, baselineY);
     doc.text(fmt(item.lineTotal), colX[4] + 1, baselineY);
 
