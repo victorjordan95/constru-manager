@@ -186,6 +186,7 @@ export function KitFormPage() {
                     </select>
                     <input
                       inputMode="decimal"
+                      aria-label="Quantidade"
                       value={row.quantity}
                       onChange={(e) => updateItem(index, { quantity: maskQuantityInput(e.target.value) })}
                       required

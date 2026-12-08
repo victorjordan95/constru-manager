@@ -193,6 +193,7 @@ export function SectionCard({
 
                 <input
                   inputMode="decimal"
+                  aria-label="Quantidade"
                   value={itemQuantity}
                   onChange={(e) =>
                     setValue(`sections.${index}.items.${itemIndex}.quantity`, maskQuantityInput(e.target.value))

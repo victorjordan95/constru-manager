@@ -344,6 +344,7 @@ export function QuoteVersionFormPage() {
                   )}
                   <input
                     inputMode="decimal"
+                    aria-label="Quantidade"
                     value={watchedLegacyItems?.[index]?.quantity ?? ''}
                     onChange={(e) => legacyForm.setValue(`items.${index}.quantity`, maskQuantityInput(e.target.value))}
                     required
