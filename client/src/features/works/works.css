@@ -217,7 +217,7 @@
 
 .works-file {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-template-columns: 52px minmax(11rem, 1fr) fit-content(50%);
   align-items: center;
   gap: 12px;
   padding: 10px;
