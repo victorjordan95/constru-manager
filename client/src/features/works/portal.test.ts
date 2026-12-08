@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countVisible, portalShareWhatsAppUrl, portalUrl } from './portal'
+import { countVisible, portalShareWhatsAppUrl, portalUrl, revokeFileLinkConfirmMessage } from './portal'
 
 describe('portal helpers', () => {
   it('builds the public portal url', () => {
@@ -15,5 +15,11 @@ describe('portal helpers', () => {
       diaryEntries: [{ clientVisible: true }, { clientVisible: false }],
       files: [{ clientVisible: true, diaryEntryId: null }, { clientVisible: true, diaryEntryId: 'd1' }, { clientVisible: false, diaryEntryId: null }],
     })).toEqual({ entries: 1, documents: 1 })
+  })
+  it('warns that sent links, including PDF reports, stop working', () => {
+    const message = revokeFileLinkConfirmMessage('Planta baixa.pdf')
+    expect(message).toContain('Planta baixa.pdf')
+    expect(message).toContain('PDF')
+    expect(message).toContain('novo')
   })
 })
