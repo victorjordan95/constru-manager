@@ -3,6 +3,8 @@ import { useRecordInstallmentPayment, useRecordSalePayment } from './hooks'
 import type { Receivable } from './types'
 import { centsToMasked, maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
 import { formatCurrency } from '@/lib/format'
+import { newIdempotencyKey } from './api'
+import { resolveAttemptKey, type PaymentAttemptKey } from './paymentAttempt'
 
 interface ReceivePaymentModalProps {
   target: Receivable | null
@@ -31,6 +33,7 @@ export function ReceivePaymentModal({ target, onClose, onSuccess }: ReceivePayme
   const [method, setMethod] = useState('PIX')
   const [note, setNote] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
+  const [attemptKey, setAttemptKey] = useState<PaymentAttemptKey | null>(null)
   const titleId = useId()
   const isPending = installmentMutation.isPending || saleMutation.isPending
 
@@ -70,17 +73,28 @@ export function ReceivePaymentModal({ target, onClose, onSuccess }: ReceivePayme
       return
     }
 
+    const nextAttemptKey = resolveAttemptKey(
+      attemptKey,
+      currentTarget.kind,
+      currentTarget.id,
+      amountInCents,
+      newIdempotencyKey,
+    )
+    setAttemptKey(nextAttemptKey)
+
     try {
       const input = {
         amount: amountInCents,
         method: method.trim() || undefined,
         note: note.trim() || undefined,
+        idempotencyKey: nextAttemptKey.key,
       }
       if (currentTarget.kind === 'SALE') {
         await saleMutation.mutateAsync({ id: currentTarget.saleId, input })
       } else {
         await installmentMutation.mutateAsync({ id: currentTarget.id, input })
       }
+      setAttemptKey(null)
       onSuccess?.()
       onClose()
     } catch (error) {

@@ -33,7 +33,7 @@ export async function payExpenseLog(id: string): Promise<void> {
   await api.patch(`/finance/expense-logs/${id}/pay`);
 }
 
-function newIdempotencyKey(): string {
+export function newIdempotencyKey(): string {
   return typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID() : `payment-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
