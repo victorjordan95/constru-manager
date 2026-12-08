@@ -505,6 +505,9 @@ export function QuoteDetailPage() {
               <> · Entrada: <strong>{formatCurrency(quote.sale.downPayment)}</strong></>
             )}
             {' '}· Total: <strong>{formatCurrency(quote.sale.total)}</strong>
+            {quote.sale.cashDiscountAmount > 0 && (
+              <> · Desconto à vista: <strong>{formatCurrency(quote.sale.cashDiscountAmount)}</strong></>
+            )}
           </p>
           {quote.sale.installments.length > 0 && (
             <table className="responsive-table" style={{ marginTop: 8, width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
@@ -541,6 +544,7 @@ export function QuoteDetailPage() {
         <AcceptQuoteModal
           quoteId={quote.id}
           total={quote.activeVersion!.total}
+          cashDiscountPercent={quote.cashDiscountPercent}
           onClose={() => setShowAcceptModal(false)}
           onAccepted={(warnings) => {
             setShowAcceptModal(false)

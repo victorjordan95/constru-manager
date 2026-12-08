@@ -1,5 +1,11 @@
 import { lineTotalCents, parseQuantity, tryParseQuantity } from '@/lib/quantity'
 
+/** Value to show for a quote: once sold, the sale total (post cash-discount if applied);
+ *  otherwise the current proposal total. */
+export function quoteDisplayTotal(quote: { activeVersion: { total: number } | null; sale: { total: number } | null }): number {
+  return quote.sale ? quote.sale.total : quote.activeVersion?.total ?? 0
+}
+
 export interface QuoteCalcItem {
   type: 'product' | 'kit'
   productId: string

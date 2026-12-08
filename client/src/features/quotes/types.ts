@@ -17,6 +17,7 @@ export interface QuoteListItem {
   quoteNumber: number
   name: string | null
   status: QuoteStatus
+  cashDiscountPercent: number
   createdAt: string
   updatedAt: string
   client: { id: string; name: string }
@@ -29,6 +30,7 @@ export interface QuoteListItem {
     total: number
     createdAt: string
   } | null
+  sale: { total: number; cashDiscountAmount: number } | null
 }
 
 // ─── Detail shape ─────────────────────────────────────────────────────────────
@@ -78,6 +80,7 @@ export interface Sale {
   paymentType: 'LUMP_SUM' | 'INSTALLMENTS'
   downPayment: number
   total: number
+  cashDiscountAmount: number
   installments: Installment[]
 }
 
@@ -154,6 +157,7 @@ export interface InstallmentPayload {
 export interface AcceptQuotePayload {
   paymentType: 'LUMP_SUM' | 'INSTALLMENTS'
   downPayment: number
+  applyCashDiscount: boolean
   installments?: InstallmentPayload[]
 }
 
