@@ -3,7 +3,7 @@ import { useNavigate, useParams } from '@tanstack/react-router'
 import { useKit, useCreateKit, useUpdateKit } from './hooks'
 import { useProducts } from '@/features/products/hooks'
 import { formatCurrency } from '@/lib/format'
-import { maskQuantityInput, parseQuantity, tryParseQuantity } from '@/lib/quantity'
+import { lineTotalCents, maskQuantityInput, parseQuantity, toQuantityInput, tryParseQuantity } from '@/lib/quantity'
 import type { KitItemPayload } from './types'
 import { PlusIcon } from '@/components/PlusIcon'
 
@@ -39,7 +39,7 @@ export function KitFormPage() {
         existing.items.map((i, idx) => ({
           _key: idx,
           productId: i.productId,
-          quantity: String(i.quantity),
+          quantity: toQuantityInput(i.quantity),
         })),
       )
       setNextKey(existing.items.length)
@@ -62,7 +62,7 @@ export function KitFormPage() {
       items.reduce((sum, row) => {
         const qty = tryParseQuantity(row.quantity)
         const price = productPriceMap.get(row.productId) ?? 0
-        return sum + (qty === null ? 0 : Math.round(price * qty))
+        return sum + (qty === null ? 0 : lineTotalCents(qty, price))
       }, 0),
     [items, productPriceMap],
   )

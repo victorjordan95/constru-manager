@@ -33,6 +33,24 @@ export function tryParseQuantity(value: string): number | null {
   }
 }
 
+/** Value of a saved quantity as it goes back into a form field: comma decimal, no thousands
+ *  separator (parseQuantity reads a dot as a thousands separator, so "12.5" would become 125). */
+export function toQuantityInput(value: number): string {
+  return String(value).replace('.', ',')
+}
+
+/** Stock level typed by the user: like parseQuantity, but zero is allowed. */
+export function parseStock(value: string): number {
+  const stock = Number(value.trim().replace(/\./g, '').replace(',', '.'))
+  if (value.trim() === '' || !Number.isFinite(stock) || stock < 0) throw new Error('Informe um estoque válido (zero ou mais).')
+  return Math.round(stock * 1000) / 1000
+}
+
+/** Line total in cents, rounded once (half up) from integer thousandths, same as the server. */
+export function lineTotalCents(quantity: number, unitPriceCents: number): number {
+  return Math.round((Math.round(quantity * 1000) * unitPriceCents) / 1000)
+}
+
 /** Formats a decimal quantity for display: pt-BR separators, up to 3 decimals, no trailing zeros. */
 export function formatQuantity(value: number): string {
   return value.toLocaleString('pt-BR')

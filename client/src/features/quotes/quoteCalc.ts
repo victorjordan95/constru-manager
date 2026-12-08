@@ -1,4 +1,4 @@
-import { parseQuantity, tryParseQuantity } from '@/lib/quantity'
+import { lineTotalCents, parseQuantity, tryParseQuantity } from '@/lib/quantity'
 
 export interface QuoteCalcItem {
   type: 'product' | 'kit'
@@ -24,7 +24,7 @@ export function sumQuoteItems(
     if (qty === null) return sum
     const unitPrice =
       row.type === 'product' ? productPriceMap.get(row.productId) ?? 0 : kitPriceMap.get(row.kitId) ?? 0
-    return sum + Math.round(unitPrice * qty)
+    return sum + lineTotalCents(qty, unitPrice)
   }, 0)
 }
 

@@ -6,6 +6,7 @@ import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
 import { formatCurrency } from '@/lib/format'
 import { useAuthStore } from '@/stores/authStore'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
+import { formatQuantity } from '@/lib/quantity'
 import { usePagedList } from '@/components/usePagedList'
 import { EmptyState } from '@/components/EmptyState'
 import { useConfirm } from '@/components/useConfirm'
@@ -438,7 +439,7 @@ export function QuotesListPage() {
                   {stockWarnings.map((w) => (
                     <tr key={w.productId} style={{ borderTop: '1px solid var(--color-warning)' }}>
                       <td data-label="Produto" style={{ padding: '2px 8px' }}>{w.productName}</td>
-                      <td data-label="Estoque atual" style={{ padding: '2px 8px', textAlign: 'right', fontWeight: 700, color: w.stockQty < 0 ? 'var(--color-danger)' : 'var(--color-warning)' }}>{w.stockQty}</td>
+                      <td data-label="Estoque atual" style={{ padding: '2px 8px', textAlign: 'right', fontWeight: 700, color: w.stockQty < 0 ? 'var(--color-danger)' : 'var(--color-warning)' }}>{formatQuantity(w.stockQty)}</td>
                       <td data-label="Mínimo" style={{ padding: '2px 8px', textAlign: 'right', color: 'var(--color-neutral-600)' }}>{w.minStock ?? '—'}</td>
                     </tr>
                   ))}

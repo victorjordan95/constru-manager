@@ -9,7 +9,7 @@ import { useProducts } from '@/features/products/hooks'
 import { useKits } from '@/features/kits/hooks'
 import { formatCurrency } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput, centsToMasked } from '@/lib/currencyInput'
-import { maskQuantityInput } from '@/lib/quantity'
+import { maskQuantityInput, toQuantityInput } from '@/lib/quantity'
 import { SectionCard } from './SectionCard'
 import { buildQuoteItems, sumQuoteItems } from './quoteCalc'
 import type { SectionPayload } from './types'
@@ -109,7 +109,7 @@ export function QuoteVersionFormPage() {
           type: (item.productId ? 'product' : 'kit') as 'product' | 'kit',
           productId: item.productId ?? '',
           kitId: item.kitId ?? '',
-          quantity: String(item.quantity),
+          quantity: toQuantityInput(item.quantity),
         })),
       }))
       multiForm.reset({
@@ -121,7 +121,7 @@ export function QuoteVersionFormPage() {
         type: (item.productId ? 'product' : 'kit') as 'product' | 'kit',
         productId: item.productId ?? '',
         kitId: item.kitId ?? '',
-        quantity: String(item.quantity),
+        quantity: toQuantityInput(item.quantity),
       }))
       legacyForm.reset({
         items: rows,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatQuantity, maskQuantityInput, parseQuantity, tryParseQuantity } from './quantity'
+import { formatQuantity, maskQuantityInput, parseQuantity, tryParseQuantity, lineTotalCents, parseStock, toQuantityInput } from './quantity'
 
 describe('quantity', () => {
   it('parses pt-BR decimals', () => {
@@ -37,5 +37,21 @@ describe('quantity', () => {
     expect(formatQuantity(12)).toBe('12')
     expect(formatQuantity(12.5)).toBe('12,5')
     expect(formatQuantity(0.125)).toBe('0,125')
+  })
+})
+
+describe('saved quantities going back into forms', () => {
+  it.each([1, 12.5, 0.125, 1250, 1250.5])('keeps %s after load and save', (value) => {
+    expect(parseQuantity(toQuantityInput(value))).toBe(value)
+  })
+
+  it('accepts zero stock and rejects negative stock', () => {
+    expect(parseStock('0')).toBe(0)
+    expect(parseStock('7,5')).toBe(7.5)
+    expect(() => parseStock('-3')).toThrow()
+  })
+
+  it('rounds half a cent up like the server', () => {
+    expect(lineTotalCents(0.285, 100)).toBe(29)
   })
 })

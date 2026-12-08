@@ -5,7 +5,7 @@ import { useQuote, useUpdateStatus, useDuplicateQuote, useShareQuote } from './h
 import { PrintButton } from '@/components/PrintButton'
 import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
 import { formatCurrency } from '@/lib/format'
-import { formatQuantity } from '@/lib/quantity'
+import { formatQuantity, lineTotalCents } from '@/lib/quantity'
 import { useAuthStore } from '@/stores/authStore'
 import { useToast } from '@/stores/toastStore'
 import type { QuoteVersion, StockWarning } from './types'
@@ -144,7 +144,7 @@ export function QuoteDetailPage() {
                     <tr key={w.productId} style={{ borderTop: '1px solid var(--color-warning)' }}>
                       <td data-label="Produto" style={{ padding: '2px 8px' }}>{w.productName}</td>
                       <td data-label="Estoque atual" style={{ padding: '2px 8px', textAlign: 'right', fontWeight: 700, color: w.stockQty < 0 ? 'var(--color-danger)' : 'var(--color-warning)' }}>
-                        {w.stockQty}
+                        {formatQuantity(w.stockQty)}
                       </td>
                       <td data-label="Mínimo" style={{ padding: '2px 8px', textAlign: 'right', color: 'var(--color-neutral-600)' }}>
                         {w.minStock ?? '—'}
@@ -687,7 +687,7 @@ function computeMargin(version: QuoteVersion) {
   const hasKitItems = allItems.some((item) => item.kitId !== null)
   const productItems = allItems.filter((item) => item.product !== null)
   const materialCost = productItems.reduce(
-    (s, item) => s + Math.round(item.product!.basePrice * item.quantity),
+    (s, item) => s + lineTotalCents(item.quantity, item.product!.basePrice),
     0,
   )
   const grossMargin = version.total - materialCost - totalLaborCost

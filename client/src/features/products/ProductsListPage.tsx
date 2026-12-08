@@ -12,6 +12,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import { btnRow, btnRowDanger } from '@/components/actionStyles'
 import { PlusIcon } from '@/components/PlusIcon'
+import { formatQuantity } from '@/lib/quantity'
 
 const PAGE_SIZE = 20
 const ICON_PRODUCTS = 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'
@@ -100,7 +101,7 @@ export function ProductsListPage() {
                 <td data-label="Markup" style={tdR}>{product.markupPercent}%</td>
                 <td data-label="Preço final" data-mobile-summary style={{ ...tdR, fontWeight: 700, color: 'var(--color-neutral-900)' }}>{formatCurrency(product.finalPrice)}</td>
                 <td data-label="Estoque" data-mobile-summary style={{ ...tdR, fontWeight: stockAlert(product) ? 700 : undefined, color: stockAlert(product) ? 'var(--color-danger)' : undefined }}>
-                  {product.stockQty}
+                  {formatQuantity(product.stockQty)}
                   {stockAlert(product) && (
                     <Tooltip text={stockAlert(product)!}>
                       <span role="img" tabIndex={0} aria-label={stockAlert(product)!} style={{ marginLeft: 6, display: 'inline-flex', verticalAlign: '-3px', cursor: 'default' }}>
