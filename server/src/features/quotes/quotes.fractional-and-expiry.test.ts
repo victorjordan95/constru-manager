@@ -187,3 +187,63 @@ describe('fractional quantities', () => {
     expect(res.body.stockQty).toBe(7.5)
   })
 })
+
+describe('client acceptance and validity', () => {
+  it('converts a quote the client accepted in time even after it expires', async () => {
+    const tile = await product('Piso aceite', 1000)
+    const quote = await createQuote([{ productId: tile.id, quantity: 1 }], { validUntil: daysFromToday(5).toISOString() })
+    await shareAndClientAccept(quote.body.id)
+    // Time passes: the client accepted 5 days ago and the validity ended 3 days ago.
+    await prisma.quoteDecision.updateMany({ where: { quoteId: quote.body.id }, data: { decidedAt: daysFromToday(-5) } })
+    await prisma.quote.update({ where: { id: quote.body.id }, data: { validUntil: daysFromToday(-3) } })
+
+    const res = await accept(quote.body.id)
+
+    expect(res.status).toBe(200)
+    expect(res.body.quote.status).toBe('ACCEPTED')
+    expect(res.body.quote.sale.total).toBe(1000)
+    expect(await prisma.sale.count({ where: { quoteId: quote.body.id } })).toBe(1)
+  })
+
+  it('keeps blocking an expired quote nobody accepted', async () => {
+    const tile = await product('Piso vencido', 1000)
+    const quote = await createQuote([{ productId: tile.id, quantity: 1 }], { validUntil: daysFromToday(-1).toISOString() })
+
+    const res = await accept(quote.body.id)
+
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('QUOTE_EXPIRED')
+  })
+
+  it('does not let an acceptance of an older version unlock the active one', async () => {
+    const tile = await product('Piso versao antiga', 1000)
+    const quote = await createQuote([{ productId: tile.id, quantity: 1 }], { validUntil: daysFromToday(5).toISOString() })
+    const { versionId: acceptedVersionId } = await shareAndClientAccept(quote.body.id)
+    await prisma.quoteDecision.updateMany({ where: { quoteId: quote.body.id }, data: { decidedAt: daysFromToday(-5) } })
+    const newer = await prisma.quoteVersion.create({
+      data: { quoteId: quote.body.id, version: 99, subtotal: 2000, laborCost: 0, discount: 0, total: 2000 },
+    })
+    await prisma.quote.update({
+      where: { id: quote.body.id },
+      data: { activeVersionId: newer.id, validUntil: daysFromToday(-3) },
+    })
+    expect(acceptedVersionId).not.toBe(newer.id)
+
+    const res = await accept(quote.body.id)
+
+    expect(res.status).toBe(400)
+    expect(res.body.code).toBe('QUOTE_EXPIRED')
+    expect(await prisma.sale.count({ where: { quoteId: quote.body.id } })).toBe(0)
+  })
+
+  it('does not mark a client-accepted quote as EXPIRED when the public link is read later', async () => {
+    const tile = await product('Piso leitura', 1000)
+    const quote = await createQuote([{ productId: tile.id, quantity: 1 }], { validUntil: daysFromToday(5).toISOString() })
+    const { publicToken } = await shareAndClientAccept(quote.body.id)
+    await prisma.quote.update({ where: { id: quote.body.id }, data: { validUntil: daysFromToday(-3) } })
+
+    await request(app).get(`/public/quotes/${publicToken}`).set('X-Forwarded-For', '203.0.113.79')
+
+    expect((await prisma.quote.findUnique({ where: { id: quote.body.id } }))!.status).toBe('CLIENT_ACCEPTED')
+  })
+})

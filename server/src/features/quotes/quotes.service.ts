@@ -19,6 +19,7 @@ import { lockQuoteForUpdate } from '../../lib/quote-lock'
 import { lockSaleForUpdate } from '../finance/finance-lock'
 import { recordAuditEvent } from '../../lib/audit'
 import { addQuantities, adjustProductStock, lineTotalCents, multiplyQuantities } from '../../lib/quantity'
+import { businessDay } from '../../lib/business-date'
 
 export type StockWarning = {
   productId: string
@@ -762,6 +763,22 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
   return true
 }
 
+// A client acceptance recorded within the validity period keeps the deal valid:
+// the owner may convert it into a sale later. Only the decision on the version
+// that is still active counts, so accepting an old version never unlocks a new one.
+async function wasAcceptedByClientInTime(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  quote: { id: string; status: string; activeVersionId: string | null; validUntil: Date | null },
+): Promise<boolean> {
+  if (quote.status !== 'CLIENT_ACCEPTED' || !quote.activeVersionId) return false
+  const decision = await tx.quoteDecision.findUnique({
+    where: { quoteId_versionId: { quoteId: quote.id, versionId: quote.activeVersionId } },
+    select: { decision: true, decidedAt: true },
+  })
+  if (decision?.decision !== 'ACCEPTED') return false
+  return quote.validUntil === null || businessDay(decision.decidedAt) <= quote.validUntil
+}
+
 export async function acceptQuote(id: string, organizationId: string, data: AcceptQuoteInput, actorUserId?: string | null) {
   const result = await prisma.$transaction(async (tx) => {
     if (!(await lockQuoteForUpdate(tx, id))) return { error: 'NOT_FOUND' as const }
@@ -793,7 +810,10 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
     })
     if (!quote) return { error: 'NOT_FOUND' as const }
     if (quote.status === 'CANCELLED') return { error: 'QUOTE_CANCELLED' as const }
-    if (quote.status === 'EXPIRED' || isQuoteExpired(quote.validUntil)) return { error: 'QUOTE_EXPIRED' as const }
+    if (quote.status === 'EXPIRED') return { error: 'QUOTE_EXPIRED' as const }
+    if (isQuoteExpired(quote.validUntil) && !(await wasAcceptedByClientInTime(tx, quote))) {
+      return { error: 'QUOTE_EXPIRED' as const }
+    }
     if (quote.status === 'ACCEPTED') return { error: 'ALREADY_ACCEPTED' as const }
     if (!quote.activeVersion) return { error: 'NO_ACTIVE_VERSION' as const }
 
