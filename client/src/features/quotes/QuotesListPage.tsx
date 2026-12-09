@@ -6,6 +6,7 @@ import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
 import { formatCurrency } from '@/lib/format'
 import { useAuthStore } from '@/stores/authStore'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
+import { quoteDisplayTotal } from './quoteCalc'
 import { formatQuantity } from '@/lib/quantity'
 import { usePagedList } from '@/components/usePagedList'
 import { EmptyState } from '@/components/EmptyState'
@@ -98,7 +99,7 @@ export function QuotesListPage() {
   const updateNameMutation = useUpdateQuoteName()
   const toast = useToast()
   const { confirm, modal: confirmModal } = useConfirm()
-  const [acceptModal, setAcceptModal] = useState<{ quoteId: string; total: number } | null>(null)
+  const [acceptModal, setAcceptModal] = useState<{ quoteId: string; total: number; cashDiscountPercent: number } | null>(null)
   const [stockWarnings, setStockWarnings] = useState<StockWarning[]>([])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<QuoteStatus | ''>('')
@@ -177,7 +178,7 @@ export function QuotesListPage() {
     list.sort((a, b) => {
       let diff = 0
       if (sortKey === 'date')   diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      if (sortKey === 'total')  diff = (a.activeVersion?.total ?? 0) - (b.activeVersion?.total ?? 0)
+      if (sortKey === 'total')  diff = quoteDisplayTotal(a) - quoteDisplayTotal(b)
       if (sortKey === 'status') diff = a.status.localeCompare(b.status)
       if (sortKey === 'client') diff = (a.name ?? a.client.name).localeCompare(b.name ?? b.client.name)
       return sortDir === 'asc' ? diff : -diff
@@ -380,7 +381,7 @@ export function QuotesListPage() {
                     </span>
                   </td>
                   <td data-label="Versão" style={{ ...tdStyle, color: 'var(--color-neutral-600)' }}>{q.activeVersion ? `v${q.activeVersion.version}` : '—'}</td>
-                  <td data-label="Total" data-mobile-summary style={{ ...tdStyle, fontWeight: 600 }}>{q.activeVersion ? formatCurrency(q.activeVersion.total) : '—'}</td>
+                  <td data-label="Total" data-mobile-summary style={{ ...tdStyle, fontWeight: 600 }}>{q.sale || q.activeVersion ? formatCurrency(quoteDisplayTotal(q)) : '—'}</td>
                   <td data-label="Data" style={{ ...tdStyle, color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>{new Date(q.createdAt).toLocaleDateString('pt-BR')}</td>
 
                   {/* ── Ações ───────────────────────────────────────────────── */}
@@ -389,7 +390,7 @@ export function QuotesListPage() {
                       {showAccept && (
                         <button
                           disabled={isMutating}
-                          onClick={() => setAcceptModal({ quoteId: q.id, total: q.activeVersion!.total })}
+                          onClick={() => setAcceptModal({ quoteId: q.id, total: q.activeVersion!.total, cashDiscountPercent: q.cashDiscountPercent })}
                           style={{ ...btnSuccess, opacity: isMutating ? 0.6 : 1 }}
                         >
                           Aceitar
@@ -502,6 +503,7 @@ export function QuotesListPage() {
         <AcceptQuoteModal
           quoteId={acceptModal.quoteId}
           total={acceptModal.total}
+          cashDiscountPercent={acceptModal.cashDiscountPercent}
           onClose={() => setAcceptModal(null)}
           onAccepted={(warnings) => { setAcceptModal(null); setStockWarnings(warnings) }}
         />

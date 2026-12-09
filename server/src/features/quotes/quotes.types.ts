@@ -59,6 +59,8 @@ export const acceptQuoteSchema = z.object({
   paymentType: z.enum(['LUMP_SUM', 'INSTALLMENTS']),
   downPayment: z.number().int().min(0).default(0),
   installments: z.array(installmentInputSchema).optional(),
+  // Desconto à vista escolhido no aceite. Ausente = false, para clientes antigos.
+  applyCashDiscount: z.boolean().default(false),
 })
 
 export type QuoteItemInput = z.infer<typeof quoteItemInputSchema>

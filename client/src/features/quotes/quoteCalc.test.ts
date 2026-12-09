@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildQuoteItems, sumQuoteItems, type QuoteCalcItem } from './quoteCalc'
+import { buildQuoteItems, quoteDisplayTotal, sumQuoteItems, type QuoteCalcItem } from './quoteCalc'
 
 const productPriceMap = new Map([['tile', 1000]]) // R$ 10,00 / m²
 const kitPriceMap = new Map([['kit-a', 5000]])
@@ -49,5 +49,17 @@ describe('buildQuoteItems', () => {
     ])
     expect(result.items).toEqual([])
     expect(result.error).toMatch(/quantidade válida/)
+  })
+})
+
+describe('quoteDisplayTotal', () => {
+  it('uses the sale total once the quote has been sold', () => {
+    expect(quoteDisplayTotal({ activeVersion: { total: 10000 }, sale: { total: 9500 } })).toBe(9500)
+  })
+  it('falls back to the proposal total before a sale exists', () => {
+    expect(quoteDisplayTotal({ activeVersion: { total: 10000 }, sale: null })).toBe(10000)
+  })
+  it('returns 0 when there is neither a sale nor an active version', () => {
+    expect(quoteDisplayTotal({ activeVersion: null, sale: null })).toBe(0)
   })
 })

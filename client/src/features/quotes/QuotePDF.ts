@@ -3,6 +3,7 @@ import type { QuotePdfInput, QuotePdfOrganization } from './pdfTypes';
 import type { QuotePix } from './api';
 import { brDate, pixQrDataUrl } from '@/lib/pix';
 import { formatQuantity } from '@/lib/quantity';
+import { applyCashDiscount } from '@/lib/cashDiscount';
 
 const PDF_ITEM_LINE_HEIGHT = 4.5;
 
@@ -328,7 +329,7 @@ export async function generateQuotePDF(
 
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(40);
-    const aVistaTotal = cashPct > 0 ? Math.round(total * (1 - cashPct / 100)) : total;
+    const aVistaTotal = cashPct > 0 ? applyCashDiscount(total, cashPct) : total;
     doc.text(fmt(aVistaTotal), pageW - margin - boxW / 2, y, { align: 'center' });
     y += 6;
 

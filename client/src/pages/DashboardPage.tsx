@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuotes } from '@/features/quotes/hooks'
+import { quoteDisplayTotal } from '@/features/quotes/quoteCalc'
 import { useOverdueInstallments, useUpcomingInstallments } from '@/features/finance/hooks'
 import { STATUS_LABEL, STATUS_COLOR } from '@/features/quotes/statusLabels'
 import { formatCurrency, plural } from '@/lib/format'
@@ -71,8 +72,8 @@ export function DashboardPage() {
     return {
       pending: byStatus.PENDING_REVIEW,
       acceptedThisMonth: acceptedThisMonth.length,
-      revenueThisMonth: acceptedThisMonth.reduce((sum, q) => sum + (q.activeVersion?.total ?? 0), 0),
-      totalRevenue: accepted.reduce((sum, q) => sum + (q.activeVersion?.total ?? 0), 0),
+      revenueThisMonth: acceptedThisMonth.reduce((sum, q) => sum + quoteDisplayTotal(q), 0),
+      totalRevenue: accepted.reduce((sum, q) => sum + quoteDisplayTotal(q), 0),
       byStatus,
       funnelTotal: FUNNEL.reduce((sum, s) => sum + byStatus[s], 0),
       recent,
@@ -152,7 +153,7 @@ export function DashboardPage() {
                         <td data-label="Status">
                           <span className="p-badge" style={{ background: c.bg, color: c.text }}>{STATUS_LABEL[q.status] ?? q.status}</span>
                         </td>
-                        <td data-label="Valor" className="dash-num">{q.activeVersion ? formatCurrency(q.activeVersion.total) : '—'}</td>
+                        <td data-label="Valor" className="dash-num">{q.sale || q.activeVersion ? formatCurrency(quoteDisplayTotal(q)) : '—'}</td>
                         <td data-label="Criado em" className="dash-muted">{new Date(q.createdAt).toLocaleDateString('pt-BR')}</td>
                       </tr>
                     )

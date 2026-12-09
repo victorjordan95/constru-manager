@@ -338,6 +338,7 @@ model Sale {
   paymentType  PaymentType
   downPayment  Int           @default(0)
   total        Int
+  cashDiscountAmount Int     @default(0)
   paidAmount   Int           @default(0)
   installments Installment[]
   payments     SalePayment[]
@@ -468,6 +469,7 @@ model WorkFile {
   sizeBytes           Int
   category            WorkFileCategory
   clientVisible       Boolean          @default(false)
+  linkVersion         Int              @default(0)
   description         String?
   uploadedByUserId    String?
   uploadedByUser      User?            @relation("WorkFileUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)

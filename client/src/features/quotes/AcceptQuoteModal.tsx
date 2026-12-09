@@ -3,24 +3,31 @@ import { useAcceptQuote } from './hooks'
 import { formatCurrency } from '@/lib/format'
 import { calculateInstallments } from '@/lib/installments'
 import { maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
+import { applyCashDiscount as computeCashDiscountTotal, cashDiscountAmount } from '@/lib/cashDiscount'
 import type { InstallmentPayload, StockWarning } from './types'
 
 interface Props {
   quoteId: string
   total: number   // integer cents — from activeVersion.total
+  cashDiscountPercent: number
   onClose: () => void
   onAccepted: (warnings: StockWarning[]) => void
 }
 
-export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props) {
+export function AcceptQuoteModal({ quoteId, total, cashDiscountPercent, onClose, onAccepted }: Props) {
   const acceptMutation = useAcceptQuote()
   const [paymentType, setPaymentType] = useState<'LUMP_SUM' | 'INSTALLMENTS'>('LUMP_SUM')
   const [downPaymentStr, setDownPaymentStr] = useState('')
   const [installmentCount, setInstallmentCount] = useState(1)
   const [firstDate, setFirstDate] = useState('')
   const [serverError, setServerError] = useState<string | null>(null)
+  const [applyDiscount, setApplyDiscount] = useState(true)
 
   const downPaymentCents = useMemo(() => parseCurrencyInput(downPaymentStr), [downPaymentStr])
+
+  const hasCashDiscount = paymentType === 'LUMP_SUM' && cashDiscountPercent > 0
+  const lumpSumTotal = hasCashDiscount && applyDiscount ? computeCashDiscountTotal(total, cashDiscountPercent) : total
+  const lumpSumDiscount = hasCashDiscount && applyDiscount ? cashDiscountAmount(total, cashDiscountPercent) : 0
 
   const remaining = Math.max(0, total - downPaymentCents)
 
@@ -54,7 +61,8 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
         id: quoteId,
         payload: {
           paymentType,
-          downPayment: paymentType === 'LUMP_SUM' ? total : downPaymentCents,
+          downPayment: paymentType === 'LUMP_SUM' ? lumpSumTotal : downPaymentCents,
+          applyCashDiscount: hasCashDiscount && applyDiscount,
           ...(installments && { installments }),
         },
       })
@@ -64,6 +72,7 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
       if (code === 'QUOTE_NOT_FOUND') setServerError('Orçamento não encontrado.')
       else if (code === 'ALREADY_ACCEPTED') setServerError('Este orçamento já foi aceito.')
       else if (code === 'NO_ACTIVE_VERSION') setServerError('O orçamento não possui uma versão ativa.')
+      else if (code === 'INVALID_CASH_DISCOUNT') setServerError('Desconto à vista inválido para este orçamento.')
       else setServerError('Erro ao aceitar orçamento. Tente novamente.')
     }
   }
@@ -128,6 +137,24 @@ export function AcceptQuoteModal({ quoteId, total, onClose, onAccepted }: Props)
         >
           Valor do pedido:{' '}
           <strong style={{ color: 'var(--color-neutral-900)' }}>{formatCurrency(total)}</strong>
+          {hasCashDiscount && (
+            <>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'var(--space-1)' }}>
+                <input
+                  type="checkbox"
+                  checked={applyDiscount}
+                  onChange={(e) => setApplyDiscount(e.target.checked)}
+                />
+                Aplicar desconto à vista ({cashDiscountPercent}%)
+              </label>
+              {applyDiscount && (
+                <p style={{ marginTop: 2 }}>
+                  Valor final: <strong>{formatCurrency(lumpSumTotal)}</strong>
+                  {' '}(desconto de {formatCurrency(lumpSumDiscount)})
+                </p>
+              )}
+            </>
+          )}
         </div>
 
         {serverError && (

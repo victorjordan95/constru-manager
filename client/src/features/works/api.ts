@@ -87,6 +87,11 @@ export async function deleteWorkFile(workId: string, fileId: string): Promise<vo
   await api.delete(`/works/${workId}/files/${fileId}`)
 }
 
+export async function revokeFileLink(workId: string, fileId: string): Promise<{ id: string; shareToken: string }> {
+  const { data } = await api.post<{ id: string; shareToken: string }>(`/works/${workId}/files/${fileId}/revoke-link`)
+  return data
+}
+
 export async function listWorkDiary(workId: string): Promise<WorkDiaryEntry[]> {
   const { data } = await api.get<WorkDiaryEntry[]>(`/works/${workId}/diary`)
   return data

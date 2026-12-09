@@ -7,7 +7,7 @@ import { buildPixItems, buildSaleReceivables, loadSaleForReceivables, receivable
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 const iso = (date: Date | null) => date?.toISOString() ?? null
-const fileUrl = (id: string) => `/public/work-files/${createWorkFileToken(id)}`
+const fileUrl = (file: { id: string; linkVersion: number }) => `/public/work-files/${createWorkFileToken(file.id, file.linkVersion)}`
 
 async function findWork(workId: string, organizationId: string) {
   return prisma.work.findFirst({ where: { id: workId, organizationId }, select: { id: true } })
@@ -74,6 +74,30 @@ export async function setFileVisibility(workId: string, fileId: string, organiza
   return { result: { id: fileId, clientVisible } }
 }
 
+/**
+ * Invalida todos os links públicos já emitidos para o arquivo. O incremento é
+ * atômico no banco, então revogações concorrentes nunca reaproveitam a versão.
+ */
+export async function revokeWorkFileLink(workId: string, fileId: string, organizationId: string, actorUserId: string) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.workFile.updateMany({
+      where: { id: fileId, workId, organizationId },
+      data: { linkVersion: { increment: 1 } },
+    })
+    if (count === 0) return { error: 'NOT_FOUND' as const }
+    const file = await tx.workFile.findUniqueOrThrow({ where: { id: fileId }, select: { id: true, linkVersion: true } })
+    await recordAuditEvent(tx, {
+      organizationId,
+      actorUserId,
+      action: 'WORK_FILE_LINK_REVOKED',
+      entityType: 'WorkFile',
+      entityId: fileId,
+      metadata: { workId, linkVersion: file.linkVersion },
+    })
+    return { result: { id: file.id, shareToken: createWorkFileToken(file.id, file.linkVersion) } }
+  })
+}
+
 export async function getPublicWorkPortal(token: string) {
   const link = await prisma.workPortalLink.findUnique({
     where: { tokenHash: hash(token) },
@@ -81,8 +105,8 @@ export async function getPublicWorkPortal(token: string) {
       id: true, organizationId: true, saleId: true, name: true, address: true, status: true, plannedStartAt: true, plannedEndAt: true,
       organization: { select: { name: true, logoUrl: true, phone: true, email: true, isActive: true, pixKeyType: true, pixKey: true, pixMerchantName: true, pixMerchantCity: true } },
       stages: { where: { status: { not: 'CANCELLED' } }, orderBy: { order: 'asc' }, select: { name: true, status: true, dueDate: true, completedAt: true } },
-      diaryEntries: { where: { clientVisible: true }, orderBy: [{ happenedAt: 'desc' }, { createdAt: 'desc' }], take: 50, select: { id: true, happenedAt: true, body: true, files: { orderBy: { createdAt: 'asc' }, select: { id: true, originalName: true } } } },
-      files: { where: { clientVisible: true, diaryEntryId: null }, orderBy: { createdAt: 'desc' }, select: { id: true, originalName: true, category: true, createdAt: true } },
+      diaryEntries: { where: { clientVisible: true }, orderBy: [{ happenedAt: 'desc' }, { createdAt: 'desc' }], take: 50, select: { id: true, happenedAt: true, body: true, files: { orderBy: { createdAt: 'asc' }, select: { id: true, linkVersion: true, originalName: true } } } },
+      files: { where: { clientVisible: true, diaryEntryId: null }, orderBy: { createdAt: 'desc' }, select: { id: true, linkVersion: true, originalName: true, category: true, createdAt: true } },
       changeOrders: { where: { status: { in: ['SHARED', 'ACCEPTED', 'REJECTED'] } }, orderBy: { createdAt: 'asc' }, select: { title: true, amount: true, additionalDays: true, status: true, decidedAt: true } },
     } } },
   })
@@ -110,8 +134,8 @@ export async function getPublicWorkPortal(token: string) {
     work: { name: work.name, address: work.address, status: work.status, plannedStartAt: iso(work.plannedStartAt), plannedEndAt: iso(work.plannedEndAt) },
     progress: { completedStages, totalStages: work.stages.length, percent: work.stages.length === 0 ? 0 : Math.round((completedStages / work.stages.length) * 100) },
     stages: work.stages.map((stage) => ({ name: stage.name, status: stage.status, dueDate: iso(stage.dueDate), completedAt: iso(stage.completedAt) })),
-    diary: work.diaryEntries.map((entry) => ({ id: entry.id, happenedAt: entry.happenedAt.toISOString(), body: entry.body, photos: entry.files.map((file) => ({ url: fileUrl(file.id), name: file.originalName })) })),
-    documents: work.files.map((file) => ({ url: fileUrl(file.id), name: file.originalName, category: file.category, createdAt: file.createdAt.toISOString() })),
+    diary: work.diaryEntries.map((entry) => ({ id: entry.id, happenedAt: entry.happenedAt.toISOString(), body: entry.body, photos: entry.files.map((file) => ({ url: fileUrl(file), name: file.originalName })) })),
+    documents: work.files.map((file) => ({ url: fileUrl(file), name: file.originalName, category: file.category, createdAt: file.createdAt.toISOString() })),
     changeOrders: work.changeOrders.map((order) => ({ title: order.title, amount: order.amount, additionalDays: order.additionalDays, status: order.status, decidedAt: iso(order.decidedAt) })),
     payments,
   } }

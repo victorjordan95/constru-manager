@@ -2,7 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { z } from 'zod'
 import { authorize } from '../../middlewares/authorize'
 import type { AuthenticatedRequest } from '../auth/auth.types'
-import { createPortalLink, getPortalStatus, revokePortalLink, setDiaryVisibility, setFileVisibility, updatePortalLink } from './work-portal.service'
+import { createPortalLink, getPortalStatus, revokePortalLink, revokeWorkFileLink, setDiaryVisibility, setFileVisibility, updatePortalLink } from './work-portal.service'
 
 export const workPortalRouter = Router()
 const user = (req: Request) => (req as AuthenticatedRequest).user
@@ -44,6 +44,11 @@ workPortalRouter.patch('/:id/files/:fileId', authorize('ADMIN', 'SALES'), wrap(a
   const parsed = visibility.safeParse(req.body)
   if (!parsed.success) return invalid(res)
   const result = await setFileVisibility(req.params.id as string, req.params.fileId as string, user(req).organizationId!, user(req).userId, parsed.data.clientVisible)
+  if ('error' in result) return notFound(res)
+  res.json(result.result)
+}))
+workPortalRouter.post('/:id/files/:fileId/revoke-link', authorize('ADMIN', 'SALES'), wrap(async (req, res) => {
+  const result = await revokeWorkFileLink(req.params.id as string, req.params.fileId as string, user(req).organizationId!, user(req).userId)
   if ('error' in result) return notFound(res)
   res.json(result.result)
 }))

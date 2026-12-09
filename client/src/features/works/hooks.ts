@@ -11,6 +11,7 @@ import {
   deleteStage,
   deleteWorkFile,
   getWork,
+  revokeFileLink,
   uploadWorkFile,
   listTemplates,
   listWorks,
@@ -122,6 +123,14 @@ export function useDeleteWorkFile() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, fileId }: { id: string; fileId: string }) => deleteWorkFile(id, fileId),
+    onSuccess: (_data, variables) => invalidateWorkQueries(queryClient, variables.id),
+  })
+}
+
+export function useRevokeFileLink() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, fileId }: { id: string; fileId: string }) => revokeFileLink(id, fileId),
     onSuccess: (_data, variables) => invalidateWorkQueries(queryClient, variables.id),
   })
 }

@@ -12,6 +12,10 @@ export function portalShareWhatsAppUrl(input: { companyName: string; workName: s
   return `https://wa.me/?text=${encodeURIComponent(text)}`
 }
 
+export function revokeFileLinkConfirmMessage(originalName: string): string {
+  return `Os links já enviados de "${originalName}" (inclusive em relatórios PDF) deixarão de funcionar. O próximo relatório vai sair com um link novo. Revogar o link atual?`
+}
+
 export function countVisible(work: { files: Array<{ clientVisible: boolean; diaryEntryId?: string | null }>; diaryEntries: Array<{ clientVisible: boolean }> }) {
   return {
     entries: work.diaryEntries.filter((entry) => entry.clientVisible).length,

@@ -112,7 +112,13 @@ const quoteListInclude = {
       createdAt: true,
     },
   },
+  sale: { select: { id: true, total: true, cashDiscountAmount: true } },
 } as const
+
+/** Total da venda com o desconto à vista (centavos), com a fórmula acordada com o frontend. */
+export function applyCashDiscount(versionTotal: number, cashDiscountPercent: number): number {
+  return Math.round((versionTotal * (100 - cashDiscountPercent)) / 100)
+}
 
 // ─── Item price resolver ───────────────────────────────────────────────────────
 
@@ -817,7 +823,12 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
     if (quote.status === 'ACCEPTED') return { error: 'ALREADY_ACCEPTED' as const }
     if (!quote.activeVersion) return { error: 'NO_ACTIVE_VERSION' as const }
 
-    const total = quote.activeVersion.total
+    if (data.applyCashDiscount && data.paymentType !== 'LUMP_SUM') {
+      return { error: 'INVALID_CASH_DISCOUNT' as const }
+    }
+    const versionTotal = quote.activeVersion.total
+    const total = data.applyCashDiscount ? applyCashDiscount(versionTotal, quote.cashDiscountPercent) : versionTotal
+    const cashDiscountAmount = versionTotal - total
     const installments = data.installments ?? []
     if (data.downPayment > total) return { error: 'INVALID_DOWN_PAYMENT' as const }
     if (data.paymentType === 'LUMP_SUM' && installments.length > 0) {
@@ -860,6 +871,7 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
         paymentType: data.paymentType,
         downPayment: data.downPayment,
         total,
+        cashDiscountAmount,
         ...(installments.length > 0
           ? {
               installments: {
@@ -878,7 +890,7 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
       action: 'SALE_CREATED',
       entityType: 'Sale',
       entityId: sale.id,
-      metadata: { quoteId: id, paymentType: data.paymentType, total },
+      metadata: { quoteId: id, paymentType: data.paymentType, total, versionTotal, cashDiscountAmount, cashDiscountPercent: data.applyCashDiscount ? quote.cashDiscountPercent : 0 },
     })
     const work = await tx.work.create({
       data: {

@@ -18,6 +18,7 @@ import {
   useCreateStage,
   useDeleteStage,
   useDeleteWorkFile,
+  useRevokeFileLink,
   useReorderStages,
   useUploadWorkFile,
   useUpdateStage,
@@ -38,7 +39,7 @@ import { WorkChangeOrdersPanel } from './WorkChangeOrdersPanel'
 import { WorkSection } from './WorkSection'
 import { WorkTabs } from './WorkTabs'
 import { WorkPortalCard } from './WorkPortalCard'
-import { countVisible, useSetDiaryVisibility, useSetFileVisibility } from './portal'
+import { countVisible, revokeFileLinkConfirmMessage, useSetDiaryVisibility, useSetFileVisibility } from './portal'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
 import { WorkIcon } from './WorkIcon'
 import './works.css'
@@ -158,6 +159,7 @@ export function WorkDetailPage() {
   const addNoteMutation = useAddWorkNote()
   const uploadFileMutation = useUploadWorkFile()
   const deleteFileMutation = useDeleteWorkFile()
+  const revokeFileLinkMutation = useRevokeFileLink()
   const createDiaryMutation = useCreateWorkDiary()
   const toast = useToast()
   const { data: currentOrg } = useCurrentOrganization()
@@ -346,6 +348,23 @@ export function WorkDetailPage() {
     }
   }
 
+  async function revokeLink(fileId: string, originalName: string) {
+    if (!work) return
+    const ok = await confirm({
+      title: 'Revogar link do arquivo',
+      message: revokeFileLinkConfirmMessage(originalName),
+      confirmLabel: 'Revogar link',
+      danger: true,
+    })
+    if (!ok) return
+    try {
+      await revokeFileLinkMutation.mutateAsync({ id: work.id, fileId })
+      toast.success('Link revogado. O próximo relatório usará um link novo.')
+    } catch {
+      toast.error('Não foi possível revogar o link.')
+    }
+  }
+
   async function addDiaryEntry() {
     if (!work || !diaryBody.trim() || !diaryDate) return
     setDiaryError('')
@@ -502,7 +521,7 @@ export function WorkDetailPage() {
                 {file.mimeType.startsWith('image/') ? <img src={file.downloadUrl} alt={`Prévia de ${file.originalName}`} /> : <span aria-hidden="true">{fileKind(file.mimeType, file.originalName)}</span>}
               </div>
               <div className="works-file__content"><div className="works-file__title"><strong>{file.originalName}</strong><span className="works-file__category">{formatWorkFileCategory(file.category)}</span></div>{file.description && <p>{file.description}</p>}<div className="works-file__meta">{formatWorkFileSize(file.sizeBytes)} · {file.uploadedByUser?.email ?? 'Usuário removido'} · {formatWorkDate(file.createdAt)}</div></div>
-              <div className="works-file__actions">{canEdit && !file.diaryEntryId && <button type="button" className={`works-visibility-toggle${file.clientVisible ? ' is-on' : ''}`} aria-pressed={file.clientVisible} aria-label={file.clientVisible ? `Ocultar ${file.originalName} do cliente` : `Mostrar ${file.originalName} ao cliente`} onClick={() => setFileVisibility.mutate({ workId: work.id, fileId: file.id, clientVisible: !file.clientVisible }, { onError: () => toast.error('Não foi possível alterar a visibilidade') })} disabled={setFileVisibility.isPending}><EyeIcon open={file.clientVisible} /> {file.clientVisible ? 'Visível ao cliente' : 'Oculto do cliente'}</button>}<a className="works-action-button" href={file.downloadUrl} target="_blank" rel="noreferrer">Abrir</a>{canEdit && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeFile(file.id, file.originalName)} disabled={deleteFileMutation.isPending}>Remover</button>}</div>
+              <div className="works-file__actions">{canEdit && !file.diaryEntryId && <button type="button" className={`works-visibility-toggle${file.clientVisible ? ' is-on' : ''}`} aria-pressed={file.clientVisible} aria-label={file.clientVisible ? `Ocultar ${file.originalName} do cliente` : `Mostrar ${file.originalName} ao cliente`} onClick={() => setFileVisibility.mutate({ workId: work.id, fileId: file.id, clientVisible: !file.clientVisible }, { onError: () => toast.error('Não foi possível alterar a visibilidade') })} disabled={setFileVisibility.isPending}><EyeIcon open={file.clientVisible} /> {file.clientVisible ? 'Visível ao cliente' : 'Oculto do cliente'}</button>}<a className="works-action-button" href={file.downloadUrl} target="_blank" rel="noreferrer">Abrir</a>{canEdit && !file.diaryEntryId && <button className="works-action-button" type="button" onClick={() => void revokeLink(file.id, file.originalName)} disabled={revokeFileLinkMutation.isPending}>Revogar link</button>}{canEdit && <button className="works-action-button works-action-button--danger" type="button" onClick={() => void removeFile(file.id, file.originalName)} disabled={deleteFileMutation.isPending}>Remover</button>}</div>
             </article>)}</div>}
           </WorkSection>
 
@@ -520,7 +539,7 @@ export function WorkDetailPage() {
               <div className="works-stage__actions"><button className="works-action-button works-action-button--primary" type="submit" disabled={!diaryBody.trim() || !diaryDate || createDiaryMutation.isPending}>{createDiaryMutation.isPending ? 'Registrando…' : 'Registrar no diário'}</button></div>
               {diaryError && <p className="works-form-error" role="alert">{diaryError}</p>}
             </form>}
-            {work.diaryEntries.length === 0 ? <p className="works-list__muted works-empty-copy">Nenhum registro ainda. O diário ajuda a preservar o contexto da execução para toda a equipe.</p> : <div className="works-diary-list">{work.diaryEntries.map((entry) => <article className="works-diary-entry" key={entry.id}><div className="works-diary-entry__date"><time dateTime={entry.happenedAt}>{formatWorkDate(entry.happenedAt)}</time><span>{entry.authorUser?.email ?? 'Usuário removido'}</span>{canEdit && <button type="button" className={`works-visibility-toggle${entry.clientVisible ? ' is-on' : ''}`} aria-pressed={entry.clientVisible} aria-label={entry.clientVisible ? 'Ocultar registro do cliente' : 'Mostrar registro ao cliente'} onClick={() => setDiaryVisibility.mutate({ workId: work.id, entryId: entry.id, clientVisible: !entry.clientVisible }, { onError: () => toast.error('Não foi possível alterar a visibilidade') })} disabled={setDiaryVisibility.isPending}><EyeIcon open={entry.clientVisible} /> {entry.clientVisible ? 'Visível ao cliente' : 'Oculto do cliente'}</button>}</div><div className="works-diary-entry__body"><p>{entry.body}</p>{entry.files.length > 0 && <div className="works-diary-entry__photos">{entry.files.map((file) => <a href={file.downloadUrl} target="_blank" rel="noreferrer" key={file.id}><img src={file.downloadUrl} alt={`Foto do diário: ${file.originalName}`} /></a>)}</div>}<span className="works-diary-entry__created">Registrado em {formatWorkDate(entry.createdAt)}</span></div></article>)}</div>}
+            {work.diaryEntries.length === 0 ? <p className="works-list__muted works-empty-copy">Nenhum registro ainda. O diário ajuda a preservar o contexto da execução para toda a equipe.</p> : <div className="works-diary-list">{work.diaryEntries.map((entry) => <article className="works-diary-entry" key={entry.id}><div className="works-diary-entry__date"><time dateTime={entry.happenedAt}>{formatWorkDate(entry.happenedAt)}</time><span>{entry.authorUser?.email ?? 'Usuário removido'}</span>{canEdit && <button type="button" className={`works-visibility-toggle${entry.clientVisible ? ' is-on' : ''}`} aria-pressed={entry.clientVisible} aria-label={entry.clientVisible ? 'Ocultar registro do cliente' : 'Mostrar registro ao cliente'} onClick={() => setDiaryVisibility.mutate({ workId: work.id, entryId: entry.id, clientVisible: !entry.clientVisible }, { onError: () => toast.error('Não foi possível alterar a visibilidade') })} disabled={setDiaryVisibility.isPending}><EyeIcon open={entry.clientVisible} /> {entry.clientVisible ? 'Visível ao cliente' : 'Oculto do cliente'}</button>}</div><div className="works-diary-entry__body"><p>{entry.body}</p>{entry.files.length > 0 && <div className="works-diary-entry__photos">{entry.files.map((file) => <div className="works-diary-entry__photo" key={file.id}><a href={file.downloadUrl} target="_blank" rel="noreferrer"><img src={file.downloadUrl} alt={`Foto do diário: ${file.originalName}`} /></a>{canEdit && <button className="works-action-button" type="button" onClick={() => void revokeLink(file.id, file.originalName)} disabled={revokeFileLinkMutation.isPending}>Revogar link</button>}</div>)}</div>}<span className="works-diary-entry__created">Registrado em {formatWorkDate(entry.createdAt)}</span></div></article>)}</div>}
           </WorkSection>
 
           <WorkSection

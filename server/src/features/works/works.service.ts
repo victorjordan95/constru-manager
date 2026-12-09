@@ -156,22 +156,23 @@ function workFileResponse(file: WorkFileSource) {
     uploadedByUser: file.uploadedByUser,
     createdAt: file.createdAt.toISOString(),
     downloadUrl: getWorkAssetUrl(workAssetStorage(file)),
-    shareToken: createWorkFileToken(file.id),
+    shareToken: createWorkFileToken(file.id, file.linkVersion),
   }
 }
 
 /**
- * Resolve o link público permanente de um arquivo. O token não expira; a URL
- * assinada do provedor é gerada na hora, a cada acesso.
+ * Resolve o link público de um arquivo. O token não expira por tempo, mas só
+ * vale para a versão atual do link: depois de uma revogação os tokens antigos
+ * deixam de funcionar. A URL assinada do provedor é gerada na hora, a cada acesso.
  */
 export async function getPublicWorkFileUrl(token: string): Promise<{ url: string } | { error: 'NOT_FOUND' }> {
-  const fileId = readWorkFileToken(token)
-  if (!fileId) return { error: 'NOT_FOUND' }
+  const parsed = readWorkFileToken(token)
+  if (!parsed) return { error: 'NOT_FOUND' }
   const file = await prisma.workFile.findUnique({
-    where: { id: fileId },
-    select: { storagePublicId: true, storageResourceType: true, storageFormat: true },
+    where: { id: parsed.fileId },
+    select: { linkVersion: true, storagePublicId: true, storageResourceType: true, storageFormat: true },
   })
-  if (!file) return { error: 'NOT_FOUND' }
+  if (!file || file.linkVersion !== parsed.version) return { error: 'NOT_FOUND' }
   return { url: getWorkAssetUrl(workAssetStorage(file)) }
 }
 

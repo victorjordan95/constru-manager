@@ -314,6 +314,49 @@ test.describe('Orçamentos', () => {
     await expect(page.getByText('Parcelado')).toBeVisible();
   });
 
+  test('aplica o desconto à vista escolhido no aceite', async ({
+    adminPage: page,
+    createdClient,
+    createdProduct,
+  }) => {
+    const quoteRes = await apiFetch('/quotes', {
+      method: 'POST',
+      body: JSON.stringify({
+        clientId: createdClient.id,
+        sections: [{ name: 'À vista', laborCost: 0, items: [{ productId: createdProduct.id, quantity: 1 }] }],
+        discount: 0,
+        cashDiscountPercent: 10,
+        selectedClauseIds: [],
+      }),
+    });
+    const quote = (await quoteRes.json()) as { id: string };
+    const total = createdProduct.finalPrice;
+    const discounted = Math.round((total * 90) / 100);
+
+    await page.goto(`/quotes/${quote.id}`);
+    await page.getByRole('button', { name: 'Aceitar' }).click();
+
+    // Offered for cash only, already checked
+    const discount = page.getByRole('checkbox', { name: 'Aplicar desconto à vista (10%)' });
+    await expect(discount).toBeChecked();
+    await page.getByLabel('Forma de pagamento').selectOption('INSTALLMENTS');
+    await expect(discount).toHaveCount(0);
+    await page.getByLabel('Forma de pagamento').selectOption('LUMP_SUM');
+
+    await page.getByRole('button', { name: 'Confirmar Aceitação' }).click();
+    await expect(page.getByText('Venda Registrada')).toBeVisible();
+    await expect(page.getByText('Desconto à vista:')).toBeVisible();
+
+    const detail = (await (await apiFetch(`/quotes/${quote.id}`)).json()) as {
+      sale: { total: number; downPayment: number; cashDiscountAmount: number };
+    };
+    expect(detail.sale).toEqual(expect.objectContaining({
+      total: discounted,
+      downPayment: discounted,
+      cashDiscountAmount: total - discounted,
+    }));
+  });
+
   test('rejeita token inválido e aplica rate limits separados por IP', async ({
     createdClient,
     createdProduct,

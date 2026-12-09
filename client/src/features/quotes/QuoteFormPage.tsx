@@ -11,6 +11,7 @@ import { useKits } from '@/features/kits/hooks'
 import { useClauses } from '@/features/clauses/hooks'
 import { formatCurrency, todayInputValue } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
+import { applyCashDiscount } from '@/lib/cashDiscount'
 import { SectionCard } from './SectionCard'
 import { buildQuoteItems, sumQuoteItems } from './quoteCalc'
 import type { SectionPayload } from './types'
@@ -325,7 +326,7 @@ export function QuoteFormPage() {
             </div>
             {total > 0 && Number(cashDiscountPercent) > 0 && (
               <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-500)' }}>
-                À vista: {formatCurrency(Math.round(total * (1 - Number(cashDiscountPercent) / 100)))}
+                À vista: {formatCurrency(applyCashDiscount(total, Number(cashDiscountPercent)))}
               </span>
             )}
           </div>
