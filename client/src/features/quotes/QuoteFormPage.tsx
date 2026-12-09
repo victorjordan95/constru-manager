@@ -12,7 +12,8 @@ import { useClauses } from '@/features/clauses/hooks'
 import { formatCurrency, todayInputValue } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
 import { SectionCard } from './SectionCard'
-import type { SectionPayload, QuoteItemPayload } from './types'
+import { buildQuoteItems, sumQuoteItems } from './quoteCalc'
+import type { SectionPayload } from './types'
 import { PlusIcon } from '@/components/PlusIcon'
 
 const sectionItemSchema = z.object({
@@ -98,12 +99,7 @@ export function QuoteFormPage() {
     () =>
       (watchedSections ?? []).map((section) => {
         const laborCents = parseCurrencyInput(section.laborCostStr ?? '')
-        const itemsTotal = (section.items ?? []).reduce((sum, row) => {
-          const qty = parseInt(row.quantity, 10)
-          if (isNaN(qty) || qty < 1) return sum
-          if (row.type === 'product') return sum + (productPriceMap.get(row.productId) ?? 0) * qty
-          return sum + (kitPriceMap.get(row.kitId) ?? 0) * qty
-        }, 0)
+        const itemsTotal = sumQuoteItems(section.items ?? [], productPriceMap, kitPriceMap)
         return itemsTotal + laborCents
       }),
     [watchedSections, productPriceMap, kitPriceMap],
@@ -123,19 +119,15 @@ export function QuoteFormPage() {
   const total = grandSubtotal - discountCents
 
   async function onSubmit(data: FormValues) {
-    const sections: SectionPayload[] = data.sections.map((s) => {
-      const laborCost = parseCurrencyInput(s.laborCostStr)
-      const items = s.items
-        .map((row): QuoteItemPayload | null => {
-          const qty = parseInt(row.quantity, 10)
-          if (isNaN(qty) || qty < 1) return null
-          if (row.type === 'product' && row.productId) return { productId: row.productId, quantity: qty }
-          if (row.type === 'kit' && row.kitId) return { kitId: row.kitId, quantity: qty }
-          return null
-        })
-        .filter((x) => x !== null) as QuoteItemPayload[]
-      return { name: s.name, laborCost, items }
-    })
+    const sections: SectionPayload[] = []
+    for (const s of data.sections) {
+      const { items, error } = buildQuoteItems(s.items)
+      if (error) {
+        setError('root', { message: error })
+        return
+      }
+      sections.push({ name: s.name, laborCost: parseCurrencyInput(s.laborCostStr), items })
+    }
 
     const hasEmptySection = sections.some((s) => s.items.length === 0)
     if (hasEmptySection) {

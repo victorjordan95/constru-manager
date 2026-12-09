@@ -18,6 +18,8 @@ import {
 import { lockQuoteForUpdate } from '../../lib/quote-lock'
 import { lockSaleForUpdate } from '../finance/finance-lock'
 import { recordAuditEvent } from '../../lib/audit'
+import { addQuantities, adjustProductStock, lineTotalCents, multiplyQuantities } from '../../lib/quantity'
+import { businessDay } from '../../lib/business-date'
 
 export type StockWarning = {
   productId: string
@@ -165,7 +167,7 @@ async function resolveItemPrices(
       kitId: item.kitId ?? null,
       quantity: item.quantity,
       unitPrice,
-      lineTotal: item.quantity * unitPrice,
+      lineTotal: lineTotalCents(item.quantity, unitPrice),
     }
   })
 
@@ -714,12 +716,12 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
 
       for (const item of allItems) {
         if (item.productId) {
-          productQtyMap.set(item.productId, (productQtyMap.get(item.productId) ?? 0) + item.quantity)
+          productQtyMap.set(item.productId, addQuantities(productQtyMap.get(item.productId) ?? 0, item.quantity))
         } else if (item.kitId && item.kit) {
           for (const kitItem of item.kit.items) {
             productQtyMap.set(
               kitItem.productId,
-              (productQtyMap.get(kitItem.productId) ?? 0) + kitItem.quantity * item.quantity,
+              addQuantities(productQtyMap.get(kitItem.productId) ?? 0, multiplyQuantities(kitItem.quantity, item.quantity)),
             )
           }
         }
@@ -729,14 +731,11 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
       const outflows = await tx.stockMovement.findMany({ where: { type: 'OUTFLOW', reason: `Aprovação do orçamento ${id}`, product: { organizationId } } })
       if (outflows.length) {
         productQtyMap.clear()
-        for (const movement of outflows) productQtyMap.set(movement.productId, (productQtyMap.get(movement.productId) ?? 0) + movement.quantity)
+        for (const movement of outflows) productQtyMap.set(movement.productId, addQuantities(productQtyMap.get(movement.productId) ?? 0, movement.quantity))
       }
       for (const [productId, qty] of productQtyMap) {
-        const updated = await tx.product.updateMany({
-          where: { id: productId, organizationId },
-          data: { stockQty: { increment: qty } },
-        })
-        if (updated.count !== 1) {
+        const updated = await adjustProductStock(tx, productId, organizationId, qty)
+        if (updated !== 1) {
           throw new Error(`Product ${productId} does not belong to organization ${organizationId}`)
         }
         await tx.stockMovement.create({
@@ -762,6 +761,22 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
   })
 
   return true
+}
+
+// A client acceptance recorded within the validity period keeps the deal valid:
+// the owner may convert it into a sale later. Only the decision on the version
+// that is still active counts, so accepting an old version never unlocks a new one.
+async function wasAcceptedByClientInTime(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  quote: { id: string; status: string; activeVersionId: string | null; validUntil: Date | null },
+): Promise<boolean> {
+  if (quote.status !== 'CLIENT_ACCEPTED' || !quote.activeVersionId) return false
+  const decision = await tx.quoteDecision.findUnique({
+    where: { quoteId_versionId: { quoteId: quote.id, versionId: quote.activeVersionId } },
+    select: { decision: true, decidedAt: true },
+  })
+  if (decision?.decision !== 'ACCEPTED') return false
+  return quote.validUntil === null || businessDay(decision.decidedAt) <= quote.validUntil
 }
 
 export async function acceptQuote(id: string, organizationId: string, data: AcceptQuoteInput, actorUserId?: string | null) {
@@ -795,7 +810,10 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
     })
     if (!quote) return { error: 'NOT_FOUND' as const }
     if (quote.status === 'CANCELLED') return { error: 'QUOTE_CANCELLED' as const }
-    if (quote.status === 'EXPIRED' || isQuoteExpired(quote.validUntil)) return { error: 'QUOTE_EXPIRED' as const }
+    if (quote.status === 'EXPIRED') return { error: 'QUOTE_EXPIRED' as const }
+    if (isQuoteExpired(quote.validUntil) && !(await wasAcceptedByClientInTime(tx, quote))) {
+      return { error: 'QUOTE_EXPIRED' as const }
+    }
     if (quote.status === 'ACCEPTED') return { error: 'ALREADY_ACCEPTED' as const }
     if (!quote.activeVersion) return { error: 'NO_ACTIVE_VERSION' as const }
 
@@ -825,12 +843,12 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
     const productQtyMap = new Map<string, number>()
     for (const item of allItems) {
       if (item.productId && item.product) {
-        productQtyMap.set(item.productId, (productQtyMap.get(item.productId) ?? 0) + item.quantity)
+        productQtyMap.set(item.productId, addQuantities(productQtyMap.get(item.productId) ?? 0, item.quantity))
       } else if (item.kitId && item.kit) {
         for (const kitItem of item.kit.items) {
           productQtyMap.set(
             kitItem.productId,
-            (productQtyMap.get(kitItem.productId) ?? 0) + kitItem.quantity * item.quantity,
+            addQuantities(productQtyMap.get(kitItem.productId) ?? 0, multiplyQuantities(kitItem.quantity, item.quantity)),
           )
         }
       }
@@ -882,11 +900,8 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
     await tx.quote.update({ where: { id, organizationId }, data: { status: 'ACCEPTED' } })
 
     for (const [productId, qty] of productQtyMap) {
-      const updated = await tx.product.updateMany({
-        where: { id: productId, organizationId },
-        data: { stockQty: { decrement: qty } },
-      })
-      if (updated.count === 0) {
+      const updated = await adjustProductStock(tx, productId, organizationId, -qty)
+      if (updated === 0) {
         throw new Error(`Product ${productId} does not belong to organization ${organizationId}`)
       }
       await tx.stockMovement.create({

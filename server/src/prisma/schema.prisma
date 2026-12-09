@@ -194,7 +194,7 @@ model Product {
   markupPercent  Decimal         @db.Decimal(5, 2)
   finalPrice     Int
   unit           String?
-  stockQty       Int             @default(0)
+  stockQty       Float           @default(0)
   minStock       Int?
   isActive       Boolean         @default(true)
   organizationId String
@@ -221,7 +221,7 @@ model KitItem {
   kitId     String
   product   Product @relation(fields: [productId], references: [id])
   productId String
-  quantity  Int
+  quantity  Float
 }
 
 model Quote {
@@ -326,7 +326,7 @@ model QuoteItem {
   productId      String?
   kit            Kit?          @relation(fields: [kitId], references: [id])
   kitId          String?
-  quantity       Int
+  quantity       Float
   unitPrice      Int
   lineTotal      Int
 }
@@ -703,7 +703,7 @@ model StockMovement {
   product   Product      @relation(fields: [productId], references: [id])
   productId String
   type      MovementType
-  quantity  Int
+  quantity  Float
   reason    String
   createdAt DateTime     @default(now())
 }

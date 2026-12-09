@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { quantitySchema } from '../../lib/quantity';
 
 export const kitItemInputSchema = z.object({
   productId: z.string().min(1, 'productId is required'),
-  quantity: z.number().int().min(1, 'quantity must be at least 1'),
+  quantity: quantitySchema,
 });
 
 export const createKitSchema = z.object({

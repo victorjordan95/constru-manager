@@ -1,12 +1,13 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
+import { lineTotalCents } from '../../lib/quantity';
 import { CreateKitInput, KitItemInput, UpdateKitInput } from './kits.types';
 
 export function computeKitTotalPriceFromMap(
   items: KitItemInput[],
   priceMap: Map<string, number>,
 ): number {
-  return items.reduce((sum, item) => sum + (priceMap.get(item.productId) ?? 0) * item.quantity, 0);
+  return items.reduce((sum, item) => sum + lineTotalCents(item.quantity, priceMap.get(item.productId) ?? 0), 0);
 }
 
 const kitInclude = {

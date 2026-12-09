@@ -3,6 +3,7 @@ import { useNavigate, useParams } from '@tanstack/react-router'
 import { useKit, useCreateKit, useUpdateKit } from './hooks'
 import { useProducts } from '@/features/products/hooks'
 import { formatCurrency } from '@/lib/format'
+import { lineTotalCents, maskQuantityInput, parseQuantity, toQuantityInput, tryParseQuantity } from '@/lib/quantity'
 import type { KitItemPayload } from './types'
 import { PlusIcon } from '@/components/PlusIcon'
 
@@ -38,7 +39,7 @@ export function KitFormPage() {
         existing.items.map((i, idx) => ({
           _key: idx,
           productId: i.productId,
-          quantity: String(i.quantity),
+          quantity: toQuantityInput(i.quantity),
         })),
       )
       setNextKey(existing.items.length)
@@ -59,9 +60,9 @@ export function KitFormPage() {
   const previewTotal = useMemo(
     () =>
       items.reduce((sum, row) => {
-        const qty = parseInt(row.quantity, 10)
+        const qty = tryParseQuantity(row.quantity)
         const price = productPriceMap.get(row.productId) ?? 0
-        return sum + (isNaN(qty) ? 0 : price * qty)
+        return sum + (qty === null ? 0 : lineTotalCents(qty, price))
       }, 0),
     [items, productPriceMap],
   )
@@ -83,9 +84,16 @@ export function KitFormPage() {
     e.preventDefault()
     setServerError(null)
 
-    const validItems: KitItemPayload[] = items
-      .map((row) => ({ productId: row.productId, quantity: parseInt(row.quantity, 10) }))
-      .filter((row) => row.productId && row.quantity >= 1)
+    const validItems: KitItemPayload[] = []
+    for (const row of items) {
+      if (!row.productId) continue
+      try {
+        validItems.push({ productId: row.productId, quantity: parseQuantity(row.quantity) })
+      } catch {
+        setServerError('Informe uma quantidade válida (maior que zero, até 3 casas decimais) para cada item.')
+        return
+      }
+    }
 
     if (validItems.length === 0) {
       setServerError('Adicione pelo menos um item ao kit.')
@@ -158,48 +166,59 @@ export function KitFormPage() {
             Itens *
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {items.map((row, index) => (
-              <div key={row._key} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <select
-                  value={row.productId}
-                  onChange={(e) => updateItem(index, { productId: e.target.value })}
-                  required
-                  style={{ ...inputStyle, flex: 1 }}
-                >
-                  <option value="">Selecione um produto</option>
-                  {products?.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} — {formatCurrency(p.finalPrice)}{p.unit ? ` / ${p.unit}` : ''}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="number"
-                  min="1"
-                  value={row.quantity}
-                  onChange={(e) => updateItem(index, { quantity: e.target.value })}
-                  required
-                  style={{ ...inputStyle, width: 80 }}
-                />
-                {items.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeItem(index)}
-                    style={{
-                      background: 'var(--color-danger-bg)',
-                      color: 'var(--color-danger)',
-                      border: 'none',
-                      borderRadius: 4,
-                      padding: '4px 8px',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            ))}
+            {items.map((row, index) => {
+              const quantityInvalid = row.quantity !== '' && tryParseQuantity(row.quantity) === null
+              return (
+                <div key={row._key} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <select
+                      value={row.productId}
+                      onChange={(e) => updateItem(index, { productId: e.target.value })}
+                      required
+                      style={{ ...inputStyle, flex: 1 }}
+                    >
+                      <option value="">Selecione um produto</option>
+                      {products?.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} — {formatCurrency(p.finalPrice)}{p.unit ? ` / ${p.unit}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      inputMode="decimal"
+                      aria-label="Quantidade"
+                      value={row.quantity}
+                      onChange={(e) => updateItem(index, { quantity: maskQuantityInput(e.target.value) })}
+                      required
+                      placeholder="1"
+                      style={{ ...inputStyle, width: 80, borderColor: quantityInvalid ? 'var(--color-danger)' : undefined }}
+                    />
+                    {items.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeItem(index)}
+                        style={{
+                          background: 'var(--color-danger-bg)',
+                          color: 'var(--color-danger)',
+                          border: 'none',
+                          borderRadius: 4,
+                          padding: '4px 8px',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                        }}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  {quantityInvalid && (
+                    <span style={{ fontSize: '0.75rem', color: 'var(--color-danger)' }}>
+                      Informe uma quantidade válida (maior que zero, até 3 casas decimais).
+                    </span>
+                  )}
+                </div>
+              )
+            })}
           </div>
           <button
             type="button"

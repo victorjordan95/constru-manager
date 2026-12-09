@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useKits, useDeleteKit } from './hooks'
 import { useAuthStore } from '@/stores/authStore'
 import { formatCurrency } from '@/lib/format'
+import { formatQuantity, lineTotalCents } from '@/lib/quantity'
 import { usePagedList } from '@/components/usePagedList'
 import { EmptyState } from '@/components/EmptyState'
 import { useConfirm } from '@/components/useConfirm'
@@ -100,9 +101,9 @@ export function KitsListPage() {
             <ul style={{ margin: '8px 0 0', padding: '0 0 0 var(--space-2)', fontSize: '0.875rem', color: 'var(--color-neutral-600)' }}>
               {kit.items.map((item) => (
                 <li key={item.id}>
-                  {item.product.name} × {item.quantity}
+                  {item.product.name} × {formatQuantity(item.quantity)}
                   {item.product.unit ? ` ${item.product.unit}` : ''} —{' '}
-                  {formatCurrency(item.product.finalPrice * item.quantity)}
+                  {formatCurrency(lineTotalCents(item.quantity, item.product.finalPrice))}
                 </li>
               ))}
             </ul>

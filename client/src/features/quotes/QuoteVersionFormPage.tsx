@@ -9,8 +9,10 @@ import { useProducts } from '@/features/products/hooks'
 import { useKits } from '@/features/kits/hooks'
 import { formatCurrency } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput, centsToMasked } from '@/lib/currencyInput'
+import { maskQuantityInput, toQuantityInput } from '@/lib/quantity'
 import { SectionCard } from './SectionCard'
-import type { SectionPayload, QuoteItemPayload } from './types'
+import { buildQuoteItems, sumQuoteItems } from './quoteCalc'
+import type { SectionPayload } from './types'
 import { PageLoading } from '@/components/PageLoading'
 import { PlusIcon } from '@/components/PlusIcon'
 
@@ -107,7 +109,7 @@ export function QuoteVersionFormPage() {
           type: (item.productId ? 'product' : 'kit') as 'product' | 'kit',
           productId: item.productId ?? '',
           kitId: item.kitId ?? '',
-          quantity: String(item.quantity),
+          quantity: toQuantityInput(item.quantity),
         })),
       }))
       multiForm.reset({
@@ -119,7 +121,7 @@ export function QuoteVersionFormPage() {
         type: (item.productId ? 'product' : 'kit') as 'product' | 'kit',
         productId: item.productId ?? '',
         kitId: item.kitId ?? '',
-        quantity: String(item.quantity),
+        quantity: toQuantityInput(item.quantity),
       }))
       legacyForm.reset({
         items: rows,
@@ -135,12 +137,7 @@ export function QuoteVersionFormPage() {
     () =>
       (watchedSections ?? []).map((section) => {
         const laborCents = parseCurrencyInput(section.laborCostStr ?? '')
-        const itemsTotal = (section.items ?? []).reduce((sum, row) => {
-          const qty = parseInt(row.quantity, 10)
-          if (isNaN(qty) || qty < 1) return sum
-          if (row.type === 'product') return sum + (productPriceMap.get(row.productId) ?? 0) * qty
-          return sum + (kitPriceMap.get(row.kitId) ?? 0) * qty
-        }, 0)
+        const itemsTotal = sumQuoteItems(section.items ?? [], productPriceMap, kitPriceMap)
         return itemsTotal + laborCents
       }),
     [watchedSections, productPriceMap, kitPriceMap],
@@ -151,13 +148,7 @@ export function QuoteVersionFormPage() {
 
   // ── Computed totals (legacy) ──────────────────────────────────────────────
   const legacySubtotal = useMemo(
-    () =>
-      (watchedLegacyItems ?? []).reduce((sum, row) => {
-        const qty = parseInt(row.quantity, 10)
-        if (isNaN(qty) || qty < 1) return sum
-        if (row.type === 'product') return sum + (productPriceMap.get(row.productId) ?? 0) * qty
-        return sum + (kitPriceMap.get(row.kitId) ?? 0) * qty
-      }, 0),
+    () => sumQuoteItems(watchedLegacyItems ?? [], productPriceMap, kitPriceMap),
     [watchedLegacyItems, productPriceMap, kitPriceMap],
   )
   const legacyLaborCents = parseCurrencyInput(String(legacyLaborStr))
@@ -166,19 +157,15 @@ export function QuoteVersionFormPage() {
 
   // ── Submit handlers ────────────────────────────────────────────────────────
   async function onSubmitMulti(data: MultiSectionForm) {
-    const sections: SectionPayload[] = data.sections.map((s) => ({
-      name: s.name,
-      laborCost: parseCurrencyInput(s.laborCostStr),
-      items: s.items
-        .map((row): QuoteItemPayload | null => {
-          const qty = parseInt(row.quantity, 10)
-          if (isNaN(qty) || qty < 1) return null
-          if (row.type === 'product' && row.productId) return { productId: row.productId, quantity: qty }
-          if (row.type === 'kit' && row.kitId) return { kitId: row.kitId, quantity: qty }
-          return null
-        })
-        .filter((x) => x !== null) as QuoteItemPayload[],
-    }))
+    const sections: SectionPayload[] = []
+    for (const s of data.sections) {
+      const { items, error } = buildQuoteItems(s.items)
+      if (error) {
+        multiForm.setError('root' as never, { message: error } as never)
+        return
+      }
+      sections.push({ name: s.name, laborCost: parseCurrencyInput(s.laborCostStr), items })
+    }
 
     try {
       await addVersionMutation.mutateAsync({
@@ -192,15 +179,11 @@ export function QuoteVersionFormPage() {
   }
 
   async function onSubmitLegacy(data: LegacyForm) {
-    const validItems = data.items
-      .map((row): QuoteItemPayload | null => {
-        const qty = parseInt(row.quantity, 10)
-        if (isNaN(qty) || qty < 1) return null
-        if (row.type === 'product' && row.productId) return { productId: row.productId, quantity: qty }
-        if (row.type === 'kit' && row.kitId) return { kitId: row.kitId, quantity: qty }
-        return null
-      })
-      .filter((x) => x !== null) as QuoteItemPayload[]
+    const { items: validItems, error } = buildQuoteItems(data.items)
+    if (error) {
+      legacyForm.setError('root' as never, { message: error } as never)
+      return
+    }
 
     if (validItems.length === 0) {
       legacyForm.setError('root' as never, { message: 'Adicione pelo menos um item.' } as never)
@@ -250,6 +233,11 @@ export function QuoteVersionFormPage() {
           onSubmit={(e) => void multiForm.handleSubmit(onSubmitMulti)(e)}
           style={{ background: 'var(--color-surface)', padding: 'var(--space-3)', borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', border: '1px solid var(--color-neutral-300)' }}
         >
+          {multiForm.formState.errors.root && (
+            <p style={{ color: 'var(--color-danger)', background: 'var(--color-danger-bg)', padding: 'var(--space-1)', borderRadius: 4 }}>
+              {multiForm.formState.errors.root.message}
+            </p>
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
             {sectionFields.map((field, index) => (
               <SectionCard
@@ -321,6 +309,11 @@ export function QuoteVersionFormPage() {
           onSubmit={(e) => void legacyForm.handleSubmit(onSubmitLegacy)(e)}
           style={{ background: 'var(--color-surface)', padding: 'var(--space-3)', borderRadius: 8, display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', border: '1px solid var(--color-neutral-300)' }}
         >
+          {legacyForm.formState.errors.root && (
+            <p style={{ color: 'var(--color-danger)', background: 'var(--color-danger-bg)', padding: 'var(--space-1)', borderRadius: 4 }}>
+              {legacyForm.formState.errors.root.message}
+            </p>
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {legacyItemFields.map((field, index) => {
               const itemType = watchedLegacyItems?.[index]?.type ?? 'product'
@@ -349,7 +342,15 @@ export function QuoteVersionFormPage() {
                       {products?.map((p) => <option key={p.id} value={p.id}>{p.name} — {formatCurrency(p.finalPrice)}{p.unit ? ` / ${p.unit}` : ''}</option>)}
                     </select>
                   )}
-                  <input type="number" min="1" {...legacyForm.register(`items.${index}.quantity`)} required style={{ ...inputStyle, width: 80, flexShrink: 0 }} />
+                  <input
+                    inputMode="decimal"
+                    aria-label="Quantidade"
+                    value={watchedLegacyItems?.[index]?.quantity ?? ''}
+                    onChange={(e) => legacyForm.setValue(`items.${index}.quantity`, maskQuantityInput(e.target.value))}
+                    required
+                    placeholder="1"
+                    style={{ ...inputStyle, width: 80, flexShrink: 0 }}
+                  />
                   {legacyItemFields.length > 1 && (
                     <button type="button" onClick={() => removeLegacyItem(index)} style={{ background: 'var(--color-danger-bg)', color: 'var(--color-danger)', border: 'none', borderRadius: 4, padding: '4px 8px', cursor: 'pointer', flexShrink: 0 }}>×</button>
                   )}

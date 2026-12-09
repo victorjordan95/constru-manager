@@ -1,10 +1,11 @@
 import { z } from 'zod'
+import { quantitySchema } from '../../lib/quantity'
 
 export const quoteItemInputSchema = z
   .object({
     productId: z.string().optional(),
     kitId: z.string().optional(),
-    quantity: z.number().int().min(1, 'quantity must be at least 1'),
+    quantity: quantitySchema,
   })
   .refine((d) => Boolean(d.productId) !== Boolean(d.kitId), {
     message: 'Exactly one of productId or kitId must be provided',

@@ -2,6 +2,8 @@ import { useFieldArray } from 'react-hook-form'
 import type { Control, UseFormRegister, UseFormSetValue, UseFormWatch } from 'react-hook-form'
 import { formatCurrency } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput } from '@/lib/currencyInput'
+import { maskQuantityInput, tryParseQuantity } from '@/lib/quantity'
+import { sumQuoteItems } from './quoteCalc'
 
 export interface SectionFormItem {
   type: 'product' | 'kit'
@@ -81,13 +83,7 @@ export function SectionCard({
 
   const laborCentValue = parseCurrencyInput(laborCostStr)
 
-  const sectionSubtotal =
-    sectionItems.reduce((sum, row) => {
-      const qty = parseInt(row.quantity, 10)
-      if (isNaN(qty) || qty < 1) return sum
-      if (row.type === 'product') return sum + (productPriceMap.get(row.productId) ?? 0) * qty
-      return sum + (kitPriceMap.get(row.kitId) ?? 0) * qty
-    }, 0) + laborCentValue
+  const sectionSubtotal = sumQuoteItems(sectionItems, productPriceMap, kitPriceMap) + laborCentValue
 
   // Suppress unused warning — sectionName is used in placeholder/display
   void sectionName
@@ -151,8 +147,11 @@ export function SectionCard({
         <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {fields.map((field, itemIndex) => {
             const itemType: 'product' | 'kit' = watch(`sections.${index}.items.${itemIndex}.type`) ?? 'product'
+            const itemQuantity: string = sectionItems[itemIndex]?.quantity ?? ''
+            const quantityInvalid = itemQuantity !== '' && tryParseQuantity(itemQuantity) === null
             return (
-              <div key={field.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div key={field.id} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <select
                   {...register(`sections.${index}.items.${itemIndex}.type`)}
                   onChange={(e) => {
@@ -193,10 +192,14 @@ export function SectionCard({
                 )}
 
                 <input
-                  type="number"
-                  min="1"
-                  {...register(`sections.${index}.items.${itemIndex}.quantity`)}
-                  style={{ ...inputStyle, width: 70, flexShrink: 0 }}
+                  inputMode="decimal"
+                  aria-label="Quantidade"
+                  value={itemQuantity}
+                  onChange={(e) =>
+                    setValue(`sections.${index}.items.${itemIndex}.quantity`, maskQuantityInput(e.target.value))
+                  }
+                  placeholder="1"
+                  style={{ ...inputStyle, width: 70, flexShrink: 0, borderColor: quantityInvalid ? 'var(--color-danger)' : undefined }}
                 />
 
                 {fields.length > 1 && (
@@ -216,6 +219,12 @@ export function SectionCard({
                     ×
                   </button>
                 )}
+              </div>
+              {quantityInvalid && (
+                <span style={{ fontSize: '0.75rem', color: 'var(--color-danger)' }}>
+                  Informe uma quantidade válida (maior que zero, até 3 casas decimais).
+                </span>
+              )}
               </div>
             )
           })}

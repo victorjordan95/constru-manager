@@ -4,6 +4,7 @@ import { useProduct, useCreateProduct, useUpdateProduct } from './hooks'
 import type { CreateProductPayload } from './types'
 import { formatCurrency } from '@/lib/format'
 import { maskCurrency, parseCurrencyInput, centsToMasked, maskDecimal, parseDecimalInput } from '@/lib/currencyInput'
+import { maskQuantityInput, parseStock, toQuantityInput } from '@/lib/quantity'
 
 type FormState = {
   name: string
@@ -44,7 +45,7 @@ export function ProductFormPage() {
         basePriceBrl: centsToMasked(existing.basePrice),
         markupPercent: maskDecimal(String(existing.markupPercent)),
         unit: existing.unit ?? '',
-        stockQty: String(existing.stockQty),
+        stockQty: toQuantityInput(existing.stockQty),
         minStock: String(existing.minStock),
       })
     } else if (!isEdit) {
@@ -74,12 +75,20 @@ export function ProductFormPage() {
       return
     }
 
+    let stockQty: number | undefined
+    try {
+      stockQty = form.stockQty === '' ? undefined : parseStock(form.stockQty)
+    } catch (error) {
+      setServerError((error as Error).message)
+      return
+    }
+
     const payload: CreateProductPayload = {
       name: form.name,
       basePrice,
       markupPercent,
       ...(form.unit && { unit: form.unit }),
-      ...(form.stockQty !== '' && { stockQty: parseInt(form.stockQty, 10) }),
+      ...(stockQty !== undefined && { stockQty }),
       ...(form.minStock !== '' && { minStock: parseInt(form.minStock, 10) }),
     }
 
@@ -173,7 +182,7 @@ export function ProductFormPage() {
         </label>
         <label style={labelStyle}>
           <span style={labelTextStyle}>Estoque inicial</span>
-          <input type="number" min="0" style={inputStyle} value={form.stockQty} onChange={(e) => setForm({ ...form, stockQty: e.target.value })} />
+          <input inputMode="decimal" style={inputStyle} value={form.stockQty} onChange={(e) => setForm({ ...form, stockQty: maskQuantityInput(e.target.value) })} />
         </label>
         <label style={labelStyle}>
           <span style={labelTextStyle}>Estoque mínimo</span>

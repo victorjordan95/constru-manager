@@ -1,14 +1,10 @@
 import { formatCurrency } from '@/lib/format'
 import { parseMoney } from './work-csv'
+import { parseQuantity } from '@/lib/quantity'
 
 export type ClosingBlocker = { code: string; count: number; amount?: number }
 
-export function parseQuantity(value: string) {
-  const normalized = value.trim().replace(/\./g, '').replace(',', '.')
-  const quantity = Number(normalized)
-  if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Informe uma quantidade válida.')
-  return quantity
-}
+export { parseQuantity }
 
 export function costAmountFromForm(total: string, quantity: string, unitPrice: string) {
   if (total.trim()) return parseMoney(total)

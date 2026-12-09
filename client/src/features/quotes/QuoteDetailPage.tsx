@@ -5,10 +5,12 @@ import { useQuote, useUpdateStatus, useDuplicateQuote, useShareQuote } from './h
 import { PrintButton } from '@/components/PrintButton'
 import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
 import { formatCurrency } from '@/lib/format'
+import { formatQuantity, lineTotalCents } from '@/lib/quantity'
 import { useAuthStore } from '@/stores/authStore'
 import { useToast } from '@/stores/toastStore'
 import type { QuoteVersion, StockWarning } from './types'
 import { AcceptQuoteModal } from './AcceptQuoteModal'
+import { canAcceptQuote } from './quoteAccess'
 import { getQuotePix, type QuotePix } from './api'
 import { useCurrentOrganization } from '@/features/organizations/hooks'
 import { Breadcrumb } from '@/components/Breadcrumb'
@@ -107,7 +109,7 @@ export function QuoteDetailPage() {
     (user?.role === 'ADMIN' || user?.role === 'SALES')
   const isAdmin = user?.role === 'ADMIN'
   const canChangeStatus = isAdmin && !['ACCEPTED', 'CLIENT_ACCEPTED', 'CANCELLED', 'DRAFT'].includes(quote.status)
-  const canAccept = isAdmin && !['ACCEPTED', 'CLIENT_ACCEPTED', 'CANCELLED', 'EXPIRED', 'DRAFT'].includes(quote.status) && quote.activeVersion !== null
+  const canAccept = canAcceptQuote(quote.status, isAdmin, quote.activeVersion !== null)
 
   return (
     <div className="app-page--wide" style={{ minWidth: 0 }}>
@@ -142,7 +144,7 @@ export function QuoteDetailPage() {
                     <tr key={w.productId} style={{ borderTop: '1px solid var(--color-warning)' }}>
                       <td data-label="Produto" style={{ padding: '2px 8px' }}>{w.productName}</td>
                       <td data-label="Estoque atual" style={{ padding: '2px 8px', textAlign: 'right', fontWeight: 700, color: w.stockQty < 0 ? 'var(--color-danger)' : 'var(--color-warning)' }}>
-                        {w.stockQty}
+                        {formatQuantity(w.stockQty)}
                       </td>
                       <td data-label="Mínimo" style={{ padding: '2px 8px', textAlign: 'right', color: 'var(--color-neutral-600)' }}>
                         {w.minStock ?? '—'}
@@ -615,7 +617,7 @@ function renderVersionItems(version: QuoteVersion) {
                         : item.kit?.name ?? '—'}
                       {item.kit && <span style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)', marginLeft: 4 }}>[kit]</span>}
                     </td>
-                    <td style={{ padding: '6px 12px', textAlign: 'right' }}>{item.quantity}</td>
+                    <td style={{ padding: '6px 12px', textAlign: 'right' }}>{formatQuantity(item.quantity)}</td>
                     <td style={{ padding: '6px 12px', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
                     <td style={{ padding: '6px 12px', textAlign: 'right', fontWeight: 500 }}>{formatCurrency(item.lineTotal)}</td>
                   </tr>
@@ -661,7 +663,7 @@ function renderVersionItems(version: QuoteVersion) {
                 </span>
               )}
             </td>
-            <td data-label="Qtd" style={{ padding: '4px 8px', textAlign: 'center' }}>{item.quantity}</td>
+            <td data-label="Qtd" style={{ padding: '4px 8px', textAlign: 'center' }}>{formatQuantity(item.quantity)}</td>
             <td data-label="Unit." style={{ padding: '4px 8px', textAlign: 'right' }}>{formatCurrency(item.unitPrice)}</td>
             <td data-label="Total" style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 600 }}>
               {formatCurrency(item.lineTotal)}
@@ -685,7 +687,7 @@ function computeMargin(version: QuoteVersion) {
   const hasKitItems = allItems.some((item) => item.kitId !== null)
   const productItems = allItems.filter((item) => item.product !== null)
   const materialCost = productItems.reduce(
-    (s, item) => s + item.product!.basePrice * item.quantity,
+    (s, item) => s + lineTotalCents(item.quantity, item.product!.basePrice),
     0,
   )
   const grossMargin = version.total - materialCost - totalLaborCost

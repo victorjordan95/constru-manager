@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { acceptPublicQuote, getPublicQuote, rejectPublicQuote } from '@/lib/publicApi'
 import { formatCurrency } from '@/lib/format'
+import { formatQuantity } from '@/lib/quantity'
 import type { PublicQuote, PublicQuoteItem } from '@/features/quotes/types'
 import { getPublicErrorCode, getPublicQuoteErrorMessage, getPublicQuotePresentation } from './publicPresentation'
 
@@ -652,7 +653,7 @@ function ItemTable({ items }: { items: PublicQuoteItem[] }) {
               <td style={{ padding: '7px 14px', color: 'var(--color-doc-body)' }}>
                 {name}
                 </td>
-              <td style={{ padding: '7px 14px', textAlign: 'right', color: 'var(--color-doc-body)' }}>{item.quantity}</td>
+              <td style={{ padding: '7px 14px', textAlign: 'right', color: 'var(--color-doc-body)' }}>{formatQuantity(item.quantity)}</td>
               <td style={{ padding: '7px 14px', textAlign: 'right', color: 'var(--color-doc-body)' }}>{formatCurrency(item.unitPrice)}</td>
               <td style={{ padding: '7px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--color-doc-heading)' }}>{formatCurrency(item.lineTotal)}</td>
             </tr>
