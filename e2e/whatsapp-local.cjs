@@ -5,6 +5,7 @@ const { createServer } = require('node:http')
 const { createHmac } = require('node:crypto')
 const { spawn } = require('node:child_process')
 const { chromium, expect } = require('@playwright/test')
+const QRCode = require('../client/node_modules/qrcode')
 const root = path.resolve(__dirname, '..')
 const evidenceDir = path.join(root, 'docs/audit-evidence/whatsapp')
 fs.mkdirSync(evidenceDir, { recursive: true })
@@ -21,6 +22,7 @@ const app = require('../server/src/app').default
 const jid = '5511999999999@s.whatsapp.net'
 const secret = 'local-acceptance-whatsapp-secret-32-characters'
 let apiServer, source, vite, browser, org, activePage, sourceMessages = [], rejectRecovery = false, sourceCalls = 0
+let connection = { status: 'STOPPED', phone: null, qr: null, pairingCode: null }
 const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server.address().port)))
 const close = server => server && new Promise(resolve => server.close(() => resolve()))
 async function waitFor(url) {
@@ -31,10 +33,24 @@ async function waitFor(url) {
   throw new Error('Local frontend did not start')
 }
 async function main() {
+  const fixtureQr = await QRCode.toDataURL('CANTRUS LOCAL TEST ONLY - NOT A WHATSAPP SESSION')
   const sourcePort = await listen(source = createServer((req, res) => {
     sourceCalls++
     if (req.headers.authorization !== 'Bearer local-source-api-key') { res.writeHead(401).end(); return }
     const url = new URL(req.url, 'http://localhost')
+    if (url.pathname.endsWith('/connection')) {
+      res.setHeader('Content-Type', 'application/json')
+      if (req.method === 'POST') {
+        let body = ''; req.on('data', chunk => { body += chunk })
+        req.on('end', () => {
+          const input = JSON.parse(body)
+          connection = { status: 'QR', phone: null, qr: input.mode === 'qr' ? fixtureQr : null, pairingCode: input.mode === 'code' ? 'A1B2-C3D4' : null }
+          res.end(JSON.stringify({ data: connection }))
+        }); return
+      }
+      if (req.method === 'DELETE') connection = { status: 'LOGGED_OUT', phone: null, qr: null, pairingCode: null }
+      res.end(JSON.stringify({ data: connection })); return
+    }
     if (url.pathname.endsWith('/chats')) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ data: [{ jid, name: 'Fornecedor de teste', isGroup: false }] })); return }
     if (url.pathname.includes('/media/')) { res.setHeader('Content-Type', 'application/octet-stream'); res.end('%PDF-1.4\n% Local test fixture only\n'); return }
     if (rejectRecovery) { res.writeHead(503).end(); return }
@@ -68,6 +84,22 @@ async function main() {
   page.on('pageerror', error => pageErrors.push(error.message))
   await page.goto(front + '/pending/whatsapp')
   await expect(page.getByRole('heading', { name: 'WhatsApp nas obras' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Habilitar acompanhamento', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Conectar WhatsApp', exact: true }).click()
+  await expect(page.getByAltText('QR Code para conectar seu WhatsApp ao Cantrus')).toBeVisible()
+  await page.screenshot({ animations: 'disabled', path: path.join(evidenceDir, 'connection-qr-desktop.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Conectar pelo número', exact: true }).click()
+  await page.getByLabel('Número com DDI e DDD').fill('55 11 99999-9999')
+  await page.getByRole('button', { name: 'Gerar código de conexão' }).click()
+  await expect(page.getByLabel('Código de pareamento')).toHaveText('A1B2-C3D4')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ animations: 'disabled', path: path.join(evidenceDir, 'connection-code-mobile.png'), fullPage: true })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('A1B2-C3D4')
+  connection = { status: 'CONNECTED', phone: '5511999999999', qr: null, pairingCode: null }
+  await expect(page.getByText('Número 5511999999999 conectado.', { exact: false })).toBeVisible({ timeout: 10000 })
+  await expect(page.getByLabel('Código de pareamento')).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 1000 })
   await page.getByRole('button', { name: 'Habilitar acompanhamento' }).click()
   await expect(page.getByRole('button', { name: 'Pausar acompanhamento' })).toBeVisible()
   await page.getByRole('button', { name: 'Buscar conversas' }).click()
@@ -146,7 +178,13 @@ async function main() {
     await expect(deniedPage.getByRole('heading', { name: 'Radar da Obra' })).toBeVisible()
   }
   await deniedPage.screenshot({ animations: 'disabled', path: path.join(evidenceDir, 'pilot-denied-mobile.png'), fullPage: true })
-  const report = { result: 'PASS', source: 'simulated local source; no real WhatsApp messages', checked: ['configuration', 'chat binding', 'webhook to Radar', 'download', 'link to cost without payment', 'SALES request review', 'financial evidence denied to SALES', 'recovery without webhook', 'visible recovery failure', 'desktop/mobile overflow', 'production pilot owner menu and route allowed', 'other ADMIN menu and filters hidden', 'other ADMIN direct settings and evidence redirected'], sourceCalls }
+  await page.getByRole('button', { name: 'Desconectar WhatsApp', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Desconectar WhatsApp', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Conectar WhatsApp', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Habilitar acompanhamento', exact: true })).toHaveCount(0)
+  expect(connection.status).toBe('LOGGED_OUT')
+  expect((await prisma.whatsappIntegration.findUniqueOrThrow({ where: { organizationId: org.id } })).enabled).toBe(false)
+  const report = { result: 'PASS', source: 'simulated local source; no real WhatsApp messages', checked: ['QR pairing before tracking', 'phone-code pairing on same mobile', 'pairing code not persisted and cleared after connection', 'configuration', 'chat binding', 'webhook to Radar', 'download', 'link to cost without payment', 'SALES request review', 'financial evidence denied to SALES', 'recovery without webhook', 'visible recovery failure', 'desktop/mobile overflow', 'production pilot owner menu and route allowed', 'other ADMIN menu and filters hidden', 'other ADMIN direct settings and evidence redirected', 'confirmed disconnect pauses tracking'], sourceCalls }
   fs.writeFileSync(path.join(evidenceDir, 'acceptance.json'), JSON.stringify(report, null, 2) + '\n')
   console.log(JSON.stringify(report))
 }

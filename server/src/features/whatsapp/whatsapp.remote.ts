@@ -1,10 +1,11 @@
 import type { DashConnection } from './whatsapp.rules'
 import { waError } from './whatsapp.config'
 
-export async function dashResponse(connection: DashConnection, path: string) {
+type DashRequest = { method?: 'GET' | 'POST' | 'DELETE'; body?: string }
+export async function dashResponse(connection: DashConnection, path: string, request: DashRequest = {}) {
   try {
     const response = await fetch(connection.baseUrl + '/api/v1/' + path, {
-      headers: { Authorization: 'Bearer ' + connection.apiKey }, redirect: 'error', signal: AbortSignal.timeout(10000),
+      ...request, headers: { Authorization: 'Bearer ' + connection.apiKey, ...(request.body ? { 'Content-Type': 'application/json' } : {}) }, redirect: 'error', signal: AbortSignal.timeout(request.method === 'POST' ? 30000 : 10000),
     })
     if (!response.ok) throw new Error('Remote status')
     return response
@@ -26,8 +27,8 @@ export async function limitedBody(response: globalThis.Response, maxBytes: numbe
     return Buffer.concat(chunks)
   } finally { await reader.cancel().catch(() => {}) }
 }
-export async function dashJson(connection: DashConnection, path: string): Promise<unknown> {
-  const response = await dashResponse(connection, path)
+export async function dashJson(connection: DashConnection, path: string, request: DashRequest = {}): Promise<unknown> {
+  const response = await dashResponse(connection, path, request)
   try { return JSON.parse((await limitedBody(response, 2 * 1024 * 1024)).toString('utf8')) }
   catch { throw waError(502, 'WHATSAPP_SOURCE_RESPONSE', 'A conexão retornou uma resposta inválida. Verifique a versão do dash.') }
 }

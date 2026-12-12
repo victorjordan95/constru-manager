@@ -31,6 +31,7 @@ async function main() {
   const sourcePort = await listen(source = createServer((req, res) => {
     if (req.headers.authorization !== 'Bearer local-source-api-key') { res.writeHead(401).end(); return }
     const url = new URL(req.url, 'http://localhost')
+    if (url.pathname.endsWith('/connection')) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ data: { status: 'CONNECTED', phone: '5511999999999', qr: null, pairingCode: null } })); return }
     if (url.pathname.endsWith('/chats')) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ data: [{ jid, name: 'Fornecedor de teste', isGroup: false }, { jid: groupJid, name: 'Equipe Obra Jardim', isGroup: true }, { jid: '5511888888888@s.whatsapp.net', name: null, isGroup: false }] })); return }
     if (url.pathname.includes('/media/')) { res.setHeader('Content-Type', 'application/octet-stream'); res.end('%PDF-1.4\n% fixture\n'); return }
     if (rejectRecovery) { res.writeHead(503).end(); return }
