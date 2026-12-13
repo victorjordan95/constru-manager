@@ -41,6 +41,10 @@ export async function acceptQuote(id: string, payload: AcceptQuotePayload): Prom
   return data
 }
 
+export async function recordFollowUp(id: string): Promise<void> {
+  await api.post(`/quotes/${id}/follow-up`)
+}
+
 export async function duplicateQuote(id: string): Promise<{ id: string }> {
   const { data } = await api.post<{ id: string }>(`/quotes/${id}/duplicate`)
   return data

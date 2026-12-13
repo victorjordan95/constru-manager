@@ -6,10 +6,18 @@ import { env } from '../../config/env';
 import { hashPassword } from '../auth/auth.service';
 import { AuthenticatedRequest } from '../auth/auth.types';
 
+function attributionTag() {
+  return z.string().trim().toLowerCase().min(1).max(100).optional().catch(undefined);
+}
+
 const signupSchema = z.object({
   companyName: z.string().min(2),
   email: z.string().email(),
   password: z.string().min(8),
+  // Campaign tags from the landing URL. A bad value must never block a signup.
+  utmSource: attributionTag(),
+  utmMedium: attributionTag(),
+  utmCampaign: attributionTag(),
 });
 
 export async function signup(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -20,7 +28,7 @@ export async function signup(req: Request, res: Response, next: NextFunction): P
       return;
     }
 
-    const { companyName, email, password } = parsed.data;
+    const { companyName, email, password, utmSource, utmMedium, utmCampaign } = parsed.data;
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -30,7 +38,9 @@ export async function signup(req: Request, res: Response, next: NextFunction): P
 
     // Create org + user first
     const passwordHash = await hashPassword(password);
-    const org = await prisma.organization.create({ data: { name: companyName } });
+    const org = await prisma.organization.create({
+      data: { name: companyName, signupSource: utmSource, signupMedium: utmMedium, signupCampaign: utmCampaign },
+    });
     let user;
     try {
       user = await prisma.user.create({

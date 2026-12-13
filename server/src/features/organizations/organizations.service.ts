@@ -16,6 +16,44 @@ export function listOrganizations() {
   });
 }
 
+/**
+ * Self-signups of the last `days` days by campaign source. Organizations created
+ * by the platform admin have no Stripe customer and are left out.
+ */
+export async function signupFunnel(days: number, now = new Date()) {
+  const rows = await prisma.organization.findMany({
+    where: { stripeCustomerId: { not: null }, createdAt: { gte: new Date(now.getTime() - days * 86400000) } },
+    select: {
+      signupSource: true,
+      subscriptionStatus: true,
+      _count: { select: { quotes: true } },
+      quotes: { where: { publicLinks: { some: {} } }, select: { id: true }, take: 1 },
+    },
+  });
+  const empty = () => ({ signups: 0, trialStarted: 0, firstQuote: 0, sentQuote: 0, paying: 0 });
+  const total = empty();
+  const sources = new Map<string, ReturnType<typeof empty>>();
+  for (const row of rows) {
+    const source = row.signupSource ?? 'direto';
+    const bucket = sources.get(source) ?? empty();
+    sources.set(source, bucket);
+    for (const counts of [total, bucket]) {
+      counts.signups++;
+      if (row.subscriptionStatus) counts.trialStarted++;
+      if (row._count.quotes) counts.firstQuote++;
+      if (row.quotes.length) counts.sentQuote++;
+      if (row.subscriptionStatus === 'active') counts.paying++;
+    }
+  }
+  return {
+    days,
+    total,
+    sources: [...sources]
+      .map(([source, counts]) => ({ source, ...counts }))
+      .sort((a, b) => b.signups - a.signups || a.source.localeCompare(b.source)),
+  };
+}
+
 export function createOrganization(name: string) {
   return prisma.organization.create({ data: { name } });
 }

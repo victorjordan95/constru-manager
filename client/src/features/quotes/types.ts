@@ -96,6 +96,8 @@ export interface Quote {
   createdAt: string
   updatedAt: string
   publicToken: string | null
+  lastFollowUpAt?: string | null
+  publicLinks?: Array<{ sentAt: string; firstViewedAt: string | null; lastViewedAt: string | null }>
   client: { id: string; name: string; phone: string | null }
   activeVersion: QuoteVersion | null
   versions: QuoteVersion[]

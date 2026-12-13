@@ -3,6 +3,7 @@ import { useOrganizations, useCreateOrganization, useCreateAdmin } from './hooks
 import { PageLoading } from '@/components/PageLoading'
 import { btnRow } from '@/components/actionStyles'
 import { PlusIcon } from '@/components/PlusIcon'
+import { SignupFunnel } from './SignupFunnel'
 
 export function OrganizationsPage() {
   const { data: orgs, isLoading } = useOrganizations()
@@ -56,6 +57,8 @@ export function OrganizationsPage() {
   return (
     <div className="app-page--wide">
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Organizações</h1>
+
+      <SignupFunnel />
 
       <form onSubmit={handleCreateOrg} style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <input

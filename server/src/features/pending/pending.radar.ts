@@ -18,6 +18,9 @@ export function buildPendingRadar(items: PendingItem[], role: PendingRole): Pend
     if (signal) { signal[item.priority === 'URGENT' ? 'urgent' : 'attention']++; signal.maxDaysOverdue = Math.max(signal.maxDaysOverdue, item.daysOverdue ?? 0) }
     let headline: string, whyNow: string, steps: string[]
     switch (item.type) {
+      case 'QUOTE_FOLLOWUP':
+        headline = `Retome o orçamento de ${item.client?.name ?? 'cliente'}`; whyNow = item.description
+        steps = ['Abra o orçamento e confira a mensagem pronta.', 'Envie pelo WhatsApp e registre a decisão quando o cliente responder.']; break
       case 'WHATSAPP_DOCUMENT':
       case 'WHATSAPP_REPLY':
         headline = item.title; whyNow = item.description

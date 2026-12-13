@@ -12,6 +12,7 @@ import {
   updateQuoteName,
   updateQuoteClauses,
   shareQuote,
+  recordFollowUp,
 } from './api'
 import type {
   CreateQuotePayload,
@@ -122,6 +123,20 @@ export function useShareQuote() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => shareQuote(id),
-    onSuccess: (_data, id) => { void qc.invalidateQueries({ queryKey: ['quotes', id] }) },
+    onSuccess: (_data, id) => {
+      void invalidatePending(qc)
+      void qc.invalidateQueries({ queryKey: ['quotes', id] })
+    },
+  })
+}
+
+export function useRecordFollowUp() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => recordFollowUp(id),
+    onSuccess: (_data, id) => {
+      void invalidatePending(qc)
+      void qc.invalidateQueries({ queryKey: ['quotes', id] })
+    },
   })
 }

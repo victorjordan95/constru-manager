@@ -5,6 +5,6 @@ export function radarBriefing(data: PendingResponse, role: PendingRole, filtered
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
   const scope = filtered ? 'No recorte selecionado' : 'Nas suas obras e registros'
   if (!data.total) return `${greeting}. ${scope}, nenhuma pendência foi encontrada.`
-  const subject = role === 'FINANCE' ? 'Confira os recebimentos e os sinais das obras.' : role === 'SALES' ? 'Revise os prazos e a documentação das obras.' : 'Escolha a próxima ação para sua operação.'
+  const subject = role === 'FINANCE' ? 'Confira os recebimentos e os sinais das obras.' : role === 'SALES' ? 'Revise os orçamentos sem resposta, os prazos e a documentação.' : 'Escolha a próxima ação para sua operação.'
   return `${greeting}. ${scope}, há ${plural(data.summary.urgent, 'pendência urgente', 'pendências urgentes')} e ${plural(data.summary.attention, 'que exige', 'que exigem')} atenção. ${subject}`
 }
