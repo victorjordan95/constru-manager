@@ -30,7 +30,7 @@ async function installmentSources(db: Prisma.TransactionClient, organizationId: 
 }
 async function quoteSources(db: Prisma.TransactionClient, organizationId: string, where: Prisma.QuoteWhereInput): Promise<PendingQuoteSource[]> {
   const rows = await db.quote.findMany({ where: { AND: [{ organizationId, isActive: true }, where] }, select: {
-    id: true, quoteNumber: true, status: true, validUntil: true, updatedAt: true, lastFollowUpAt: true,
+    id: true, quoteNumber: true, status: true, validUntil: true, createdAt: true, lastFollowUpAt: true,
     client: { select: { id: true, name: true, organizationId: true } },
     activeVersion: { select: { total: true } },
     publicLinks: { where: { revokedAt: null }, orderBy: { sentAt: 'desc' }, take: 1, select: { sentAt: true, firstViewedAt: true } },
@@ -38,8 +38,8 @@ async function quoteSources(db: Prisma.TransactionClient, organizationId: string
   return rows.filter(row => row.client.organizationId === organizationId).map(row => ({
     id: row.id, quoteNumber: row.quoteNumber, status: row.status, validUntil: row.validUntil, lastFollowUpAt: row.lastFollowUpAt,
     client: { id: row.client.id, name: row.client.name }, totalCents: row.activeVersion?.total ?? null,
-    // Quotes sent before public links were recorded only have the update date.
-    sentAt: row.publicLinks[0]?.sentAt ?? row.updatedAt,
+    // Quotes sent before public links were recorded: creation date, which edits do not move.
+    sentAt: row.publicLinks[0]?.sentAt ?? row.createdAt,
     viewed: row.status === 'VIEWED' || Boolean(row.publicLinks[0]?.firstViewedAt),
   }))
 }

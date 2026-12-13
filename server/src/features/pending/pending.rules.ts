@@ -66,7 +66,7 @@ export function buildPendingItems(works: PendingWorkSource[], installments: Pend
       quote.viewed ? 'cliente abriu o link' : 'cliente ainda não abriu o link',
       ...(quote.validUntil ? [`vale até ${date(quote.validUntil).split('-').reverse().slice(0, 2).join('/')}`] : []),
     ].join(' · ')
-    add({ id: `QUOTE_FOLLOWUP:${quote.id}`, type: 'QUOTE_FOLLOWUP', priority: expiring ? 'URGENT' : 'ATTENTION', title: `Orçamento nº ${quote.quoteNumber} sem resposta`, description, work: null, client: quote.client, dueDate: null, referenceDate: date(businessDay(quote.sentAt)), daysOverdue: null, amountCents: quote.totalCents, target: { kind: 'QUOTE', quoteId: quote.id } })
+    add({ id: `QUOTE_FOLLOWUP:${quote.id}`, type: 'QUOTE_FOLLOWUP', priority: expiring ? 'URGENT' : 'ATTENTION', title: `Orçamento nº ${quote.quoteNumber} sem resposta`, description, work: null, client: quote.client, dueDate: quote.validUntil ? date(quote.validUntil) : null, referenceDate: date(businessDay(quote.sentAt)), daysOverdue: null, amountCents: quote.totalCents, target: { kind: 'QUOTE', quoteId: quote.id } })
   }
   return [...items.values()]
 }

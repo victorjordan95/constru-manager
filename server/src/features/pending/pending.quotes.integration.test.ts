@@ -59,3 +59,11 @@ it('shows the stalled quote to admin and sales only, and hides it after a remind
   expect((await followUp(quoteId)).status).toBe(409)
   expect((await get(path)).body.state).toBe('RESOLVED')
 })
+
+it('keeps a quote without a recorded link on the radar after it is edited', async () => {
+  const client = await prisma.quote.findUniqueOrThrow({ where: { id: quoteId }, select: { clientId: true } })
+  const legacy = await prisma.quote.create({ data: { organizationId: org, clientId: client.clientId, quoteNumber: 2, status: 'SENT', createdAt: new Date(Date.now() - 10 * 86400000) } })
+  await prisma.quote.update({ where: { id: legacy.id }, data: { updatedAt: new Date() } })
+  const state = await get(`/pending/items/QUOTE_FOLLOWUP/${legacy.id}`)
+  expect(state.body).toMatchObject({ state: 'OPEN', item: { description: expect.stringContaining('Enviado há 10 dias') } })
+})

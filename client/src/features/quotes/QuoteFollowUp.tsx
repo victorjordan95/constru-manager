@@ -18,10 +18,12 @@ export function QuoteFollowUp({ quote }: { quote: Quote }) {
     quote.lastFollowUpAt ? `Último lembrete em ${day(quote.lastFollowUpAt)}` : null,
   ].filter(Boolean).join(' · ')
 
+  const register = () => record.mutate(quote.id, { onError: () => toast.error('Não foi possível registrar o lembrete. O Radar continuará cobrando.') })
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(message)
-      record.mutate(quote.id)
+      register()
       toast.success('Mensagem copiada.')
     } catch {
       toast.error('Não foi possível copiar. Selecione o texto e copie.')
@@ -36,7 +38,7 @@ export function QuoteFollowUp({ quote }: { quote: Quote }) {
       <p style={{ fontSize: '0.875rem', color: 'var(--color-neutral-600)', margin: '4px 0 var(--space-1)' }}>{facts}</p>
       <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: '0.875rem', background: 'var(--color-neutral-100)', borderRadius: 6, padding: 'var(--space-1)', margin: '0 0 var(--space-1)' }}>{message}</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <a href={followUpUrl(quote.client.phone, message)} target="_blank" rel="noreferrer" onClick={() => record.mutate(quote.id)} style={{ ...button, background: 'var(--color-primary)', color: '#fff' }}>Abrir no WhatsApp</a>
+        <a href={followUpUrl(quote.client.phone, message)} target="_blank" rel="noreferrer" onClick={register} style={{ ...button, background: 'var(--color-primary)', color: '#fff' }}>Abrir no WhatsApp</a>
         <button type="button" onClick={() => void copy()} style={{ ...button, background: 'transparent', color: 'var(--color-primary)' }}>Copiar mensagem</button>
       </div>
       <p style={{ fontSize: '0.75rem', color: 'var(--color-neutral-600)', margin: '4px 0 0' }}>Depois de abrir ou copiar, o Radar deixa de cobrar este orçamento por alguns dias.</p>

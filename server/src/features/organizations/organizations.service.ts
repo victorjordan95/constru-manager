@@ -39,7 +39,8 @@ export async function signupFunnel(days: number, now = new Date()) {
     sources.set(source, bucket);
     for (const counts of [total, bucket]) {
       counts.signups++;
-      if (row.subscriptionStatus) counts.trialStarted++;
+      // 'incomplete' and 'incomplete_expired' never got to the trial.
+      if (row.subscriptionStatus && !row.subscriptionStatus.startsWith('incomplete')) counts.trialStarted++;
       if (row._count.quotes) counts.firstQuote++;
       if (row.quotes.length) counts.sentQuote++;
       if (row.subscriptionStatus === 'active') counts.paying++;
