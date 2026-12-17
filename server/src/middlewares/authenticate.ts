@@ -33,7 +33,10 @@ export function authenticate(
 
   return prisma.user.findUnique({
     where: { id: payload.userId },
-    select: { id: true, role: true, organizationId: true, isActive: true },
+    select: {
+      id: true, role: true, organizationId: true, isActive: true,
+      organization: { select: { subscriptionStatus: true } },
+    },
   }).then(async (user) => {
     const tokenMatchesUser = user
       && user.isActive
@@ -62,7 +65,12 @@ export function authenticate(
       return;
     }
 
-    (req as AuthenticatedRequest).user = payload;
+    // The token keeps the subscription status from login/refresh, which goes stale
+    // when the Stripe webhook lands later (paid right after signup, renewal,
+    // reactivation). The organization row is the source of truth.
+    (req as AuthenticatedRequest).user = user.organizationId
+      ? { ...payload, subscriptionStatus: user.organization?.subscriptionStatus ?? null }
+      : payload;
     next();
   }).catch((err: unknown) => {
     next(err);

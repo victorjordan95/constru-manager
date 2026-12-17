@@ -257,6 +257,11 @@ export async function updateOpeningBalance(
   });
 }
 
+/** Valor previsto de uma despesa do mês: o valor pago, se já foi paga; senão o valor atual. */
+export function forecastExpenseAmount(log: { status: string; amount: number | null; expense: { amount: number } }): number {
+  return log.status === 'PAID' ? log.amount ?? log.expense.amount : log.expense.amount;
+}
+
 // ─── Summary ──────────────────────────────────────────────────────────────────
 
 export async function getFinanceSummary(
@@ -310,6 +315,9 @@ export async function getFinanceSummary(
   });
   const incoming = visibleInstallments.reduce((s, i) => s + getRemainingAmount(i.amount, i.paidAmount), 0);
   const outgoing = visibleExpenseLogs.filter((l) => l.status === 'PENDING').reduce((s, l) => s + l.expense.amount, 0);
+  // Despesas previstas do período, pagas ou não: pagar uma conta não pode mudar
+  // o lucro estimado. `outgoing` continua sendo só o que ainda falta pagar.
+  const expensesForecast = visibleExpenseLogs.reduce((s, l) => s + forecastExpenseAmount(l), 0);
 
   const monthTotals = await sumCashByType({ organizationId, date: { gte: periodStart, lt: periodEnd } });
   const paidIncome = monthTotals.find((t) => t.type === 'INCOME')?.amount ?? 0;
@@ -376,9 +384,9 @@ export async function getFinanceSummary(
       received: paidThisMonth,
       toReceive: receivable,
       overdue,
-      expensesProjected: outgoing,
+      expensesProjected: expensesForecast,
       expensesRealized: paidExpense,
-      estimatedProfit: sold - outgoing,
+      estimatedProfit: sold - expensesForecast,
       // Kept as aliases for consumers already using the first Fase 3 draft.
       receivable,
       paidThisMonth,
@@ -1145,7 +1153,7 @@ export async function getDRE(month: number, year: number, organizationId: string
       select: { amount: true, paidAmount: true, dueDate: true },
     }),
     prisma.expenseLog.findMany({
-      where: { month, year, status: 'PENDING', expense: { organizationId, isActive: true } },
+      where: { month, year, expense: { organizationId, isActive: true } },
       include: { expense: { select: { amount: true, category: true } } },
     }),
     prisma.cashTransaction.findMany({
@@ -1168,15 +1176,17 @@ export async function getDRE(month: number, year: number, organizationId: string
     }),
   ]);
 
-  const receitaPrevista  = installments.reduce((s, i) => s + getRemainingAmount(i.amount, i.paidAmount), 0);
-  const despesaPrevista  = expenseLogs.reduce((s, l) => s + l.expense.amount, 0);
+  // Previsto = tudo o que vence no mês, pago ou não. Receber uma parcela ou pagar
+  // uma despesa só move o valor para o realizado; o previsto não muda.
+  const receitaPrevista  = installments.reduce((s, i) => s + i.amount, 0);
+  const despesaPrevista  = expenseLogs.reduce((s, l) => s + forecastExpenseAmount(l), 0);
   const receitaRealizada = incomeTransactions.reduce((s, t) => s + t.amount, 0);
   const despesaRealizada = expenseTransactions.reduce((s, t) => s + t.amount, 0);
 
   const prevMap = new Map<string | null, number>();
   for (const log of expenseLogs) {
     const cat = log.expense.category ?? null;
-    prevMap.set(cat, (prevMap.get(cat) ?? 0) + log.expense.amount);
+    prevMap.set(cat, (prevMap.get(cat) ?? 0) + forecastExpenseAmount(log));
   }
 
   const realMap = new Map<string | null, number>();

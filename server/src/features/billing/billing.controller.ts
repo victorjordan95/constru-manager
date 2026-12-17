@@ -6,6 +6,18 @@ import { env } from '../../config/env';
 import { hashPassword } from '../auth/auth.service';
 import { AuthenticatedRequest } from '../auth/auth.types';
 
+// Same plan and trial for a new signup and for finishing an abandoned one.
+function checkoutParams(customerId: string, cancelUrl: string) {
+  return {
+    mode: 'subscription' as const,
+    customer: customerId,
+    line_items: [{ price: env.STRIPE_PRICE_ID, quantity: 1 }],
+    subscription_data: { trial_period_days: 7 },
+    success_url: `${env.FRONTEND_URL}/login?registered=true`,
+    cancel_url: cancelUrl,
+  };
+}
+
 function attributionTag() {
   return z.string().trim().toLowerCase().min(1).max(100).optional().catch(undefined);
 }
@@ -72,14 +84,7 @@ export async function signup(req: Request, res: Response, next: NextFunction): P
     // Create Stripe Checkout Session
     let session: Awaited<ReturnType<typeof stripe.checkout.sessions.create>>;
     try {
-      session = await stripe.checkout.sessions.create({
-        mode: 'subscription',
-        customer: customer.id,
-        line_items: [{ price: env.STRIPE_PRICE_ID, quantity: 1 }],
-        subscription_data: { trial_period_days: 7 },
-        success_url: `${env.FRONTEND_URL}/login?registered=true`,
-        cancel_url: `${env.FRONTEND_URL}/signup?canceled=true`,
-      });
+      session = await stripe.checkout.sessions.create(checkoutParams(customer.id, `${env.FRONTEND_URL}/signup?canceled=true`));
     } catch (err) {
       await prisma.user.delete({ where: { id: user.id } });
       await prisma.organization.delete({ where: { id: org.id } });
@@ -100,6 +105,16 @@ export async function signup(req: Request, res: Response, next: NextFunction): P
   } catch (err) {
     next(err);
   }
+}
+
+// A customer can hold several subscriptions: an abandoned retry checkout leaves a
+// newer `incomplete` one next to the paying one. The newest subscription alone
+// would lock out a paying customer, so a live one wins over a newer dead one.
+const SUBSCRIPTION_PRIORITY: Record<string, number> = { active: 2, trialing: 2, past_due: 1 };
+export function pickCurrentSubscription<T extends { status: string; created: number }>(subscriptions: T[]): T | undefined {
+  return [...subscriptions].sort((a, b) =>
+    (SUBSCRIPTION_PRIORITY[b.status] ?? 0) - (SUBSCRIPTION_PRIORITY[a.status] ?? 0) || b.created - a.created,
+  )[0];
 }
 
 export async function handleWebhook(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -128,7 +143,7 @@ export async function handleWebhook(req: Request, res: Response, next: NextFunct
         const organizations = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM "Organization" WHERE "stripeCustomerId" = ${customerId} FOR UPDATE`;
         if (!organizations.length) return;
         const current = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 }, { timeout: 8000, maxNetworkRetries: 0 });
-        const subscription = [...current.data].sort((a, b) => b.created - a.created)[0];
+        const subscription = pickCurrentSubscription(current.data);
         if (!subscription) throw new Error('Subscription reconciliation returned no subscription');
         await tx.organization.update({ where: { id: organizations[0].id }, data: { stripeSubscriptionId: subscription.id, subscriptionStatus: subscription.status } });
       }, { maxWait: 10000, timeout: 15000 });
@@ -163,6 +178,59 @@ export async function billingPortal(req: Request, res: Response, next: NextFunct
     });
 
     res.json({ portalUrl: session.url });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Finish an abandoned signup. Signup creates the account before Stripe Checkout,
+ * so closing the checkout left an account that could log in but had no
+ * subscription, could not sign up again (EMAIL_TAKEN) and had nothing to manage
+ * in the billing portal. An ADMIN of an organization that never subscribed gets
+ * a new checkout with the same plan and trial. Organizations that already had a
+ * subscription keep using the billing portal (409 SUBSCRIPTION_EXISTS).
+ */
+export async function resumeCheckout(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { organizationId, userId } = (req as AuthenticatedRequest).user;
+    if (!organizationId) {
+      res.status(400).json({ error: 'No organization', code: 'NO_ORGANIZATION' });
+      return;
+    }
+    const exists = { status: 409, body: { error: 'Subscription already exists', code: 'SUBSCRIPTION_EXISTS' } };
+
+    const result = await prisma.$transaction(async (tx) => {
+      // One retry at a time per organization: concurrent clicks cannot leave two
+      // open checkouts that could both become paid subscriptions.
+      const rows = await tx.$queryRaw<Array<{ stripeCustomerId: string | null; stripeSubscriptionId: string | null; subscriptionStatus: string | null }>>`SELECT "stripeCustomerId", "stripeSubscriptionId", "subscriptionStatus" FROM "Organization" WHERE id = ${organizationId} FOR UPDATE`;
+      const org = rows[0];
+      if (!org) return { status: 404, body: { error: 'Organization not found', code: 'NOT_FOUND' } };
+      if (org.stripeSubscriptionId || org.subscriptionStatus) return exists;
+
+      let customerId = org.stripeCustomerId;
+      if (!customerId) {
+        const user = await tx.user.findUnique({ where: { id: userId }, select: { email: true } });
+        const customer = await stripe.customers.create({ email: user?.email, metadata: { organizationId } });
+        customerId = customer.id;
+        await tx.organization.update({ where: { id: organizationId }, data: { stripeCustomerId: customerId } });
+      } else {
+        // The webhook may be late: a checkout finished a moment ago already counts.
+        const existing = pickCurrentSubscription((await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 })).data);
+        if (existing && SUBSCRIPTION_PRIORITY[existing.status]) {
+          await tx.organization.update({ where: { id: organizationId }, data: { stripeSubscriptionId: existing.id, subscriptionStatus: existing.status } });
+          return exists;
+        }
+        const open = await stripe.checkout.sessions.list({ customer: customerId, status: 'open', limit: 100 });
+        for (const session of open.data) await stripe.checkout.sessions.expire(session.id);
+      }
+
+      const session = await stripe.checkout.sessions.create(checkoutParams(customerId, `${env.FRONTEND_URL}/subscription-required`));
+      if (!session.url) return { status: 500, body: { error: 'Failed to create checkout session', code: 'CHECKOUT_ERROR' } };
+      return { status: 201, body: { checkoutUrl: session.url } };
+    }, { maxWait: 10000, timeout: 20000 });
+
+    res.status(result.status).json(result.body);
   } catch (err) {
     next(err);
   }

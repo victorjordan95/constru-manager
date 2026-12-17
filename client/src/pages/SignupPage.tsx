@@ -66,7 +66,7 @@ export function SignupPage() {
     } catch (err) {
       const axiosError = err as AxiosError<{ code?: string }>
       if (axiosError.response?.data?.code === 'EMAIL_TAKEN') {
-        setGlobalError('Este email já tem conta. Entre com ele ou recupere a senha.')
+        setGlobalError('Este email já tem conta. Entre com ele (se o pagamento não foi concluído, você termina por lá) ou recupere a senha.')
       } else {
         setGlobalError('Não foi possível criar a conta. Tente de novo.')
       }
@@ -87,7 +87,7 @@ export function SignupPage() {
     >
       <form className="auth__fields" onSubmit={handleSubmit} noValidate>
         {search?.canceled && (
-          <AuthAlert tone="wait">Cadastro não finalizado. Revise os dados e clique em Criar conta de novo.</AuthAlert>
+          <AuthAlert tone="wait">Pagamento não concluído. Sua conta já foi criada: entre com o mesmo email e senha para concluir a assinatura.</AuthAlert>
         )}
         {globalError && <AuthAlert tone="error">{globalError}</AuthAlert>}
 
