@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/authStore'
-import { getBillingPortalUrl } from '@/features/billing/api'
+import { needsCheckout, subscriptionActionUrl } from '@/features/billing/api'
 
 export function SubscriptionRequiredPage() {
   const navigate = useNavigate()
   const clearAuth = useAuthStore((s) => s.clearAuth)
   const canManageSubscription = useAuthStore((s) => s.user?.role === 'ADMIN')
+  const subscriptionStatus = useAuthStore((s) => s.user?.subscriptionStatus)
+  const finishSignup = needsCheckout(subscriptionStatus)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -14,8 +16,7 @@ export function SubscriptionRequiredPage() {
     setError(null)
     setLoading(true)
     try {
-      const { portalUrl } = await getBillingPortalUrl()
-      window.location.href = portalUrl
+      window.location.href = await subscriptionActionUrl(subscriptionStatus)
     } catch {
       setError('Erro ao acessar o portal de pagamento. Tente novamente.')
     } finally {
@@ -74,7 +75,9 @@ export function SubscriptionRequiredPage() {
             Assinatura necessária
           </h2>
           <p style={{ margin: 0, color: 'var(--color-neutral-600)', fontSize: '0.875rem' }}>
-            Seu período de teste encerrou ou houve um problema com o pagamento.
+            {finishSignup
+              ? 'O pagamento do cadastro não foi concluído. Conclua a assinatura para começar o teste de 7 dias.'
+              : 'Seu período de teste encerrou ou houve um problema com o pagamento.'}
           </p>
         </div>
 
@@ -110,7 +113,7 @@ export function SubscriptionRequiredPage() {
               opacity: loading ? 0.7 : 1,
             }}
           >
-            {loading ? 'Aguarde...' : 'Gerenciar assinatura'}
+            {loading ? 'Aguarde...' : finishSignup ? 'Concluir assinatura' : 'Gerenciar assinatura'}
           </button> : <p>Peça ao administrador da empresa para regularizar a assinatura.</p>}
 
           <button
