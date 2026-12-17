@@ -779,6 +779,33 @@ export async function getReceivables(
   organizationId: string,
   query: ReceivablesQuery = { status: 'OPEN', limit: 100 },
 ): Promise<ReceivableResponse[]> {
+  // Uma venda gera no máx. 1 linha "SALE" (data = createdAt) + 1 linha por parcela
+  // (data = dueDate da parcela) — ver buildSaleReceivables. Pré-filtrar por essa
+  // união é seguro (nunca exclui uma venda que poderia gerar linha no período) e
+  // evita trazer do banco todo o histórico de vendas da organização quando a tela
+  // já pede um recorte de datas.
+  const dateFilter = query.from || query.to
+    ? {
+        OR: [
+          {
+            createdAt: {
+              ...(query.from ? { gte: query.from } : {}),
+              ...(query.to ? { lt: addUtcDays(query.to, 1) } : {}),
+            },
+          },
+          {
+            installments: {
+              some: {
+                dueDate: {
+                  ...(query.from ? { gte: query.from } : {}),
+                  ...(query.to ? { lt: addUtcDays(query.to, 1) } : {}),
+                },
+              },
+            },
+          },
+        ],
+      }
+    : {};
   const sales = await prisma.sale.findMany({
     where: {
       quote: {
@@ -786,6 +813,7 @@ export async function getReceivables(
         ...(query.clientId ? { clientId: query.clientId } : {}),
         ...(query.clientName ? { client: { name: { contains: query.clientName, mode: 'insensitive' } } } : {}),
       },
+      ...dateFilter,
     },
     include: saleReceivablesInclude,
     orderBy: { createdAt: 'asc' },
