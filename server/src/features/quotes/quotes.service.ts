@@ -85,6 +85,12 @@ const quoteDetailInclude = {
     include: { clause: { select: { id: true, title: true, body: true, order: true } } },
     orderBy: { order: 'asc' as const },
   },
+  publicLinks: {
+    where: { revokedAt: null },
+    orderBy: { sentAt: 'desc' as const },
+    take: 1,
+    select: { sentAt: true, firstViewedAt: true, lastViewedAt: true },
+  },
   decisions: {
     select: {
       id: true,
@@ -1013,4 +1019,15 @@ export async function shareQuote(id: string, organizationId: string) {
     })
     return { publicToken: token, versionId: quote.activeVersion.id }
   })
+}
+
+/** Records that the company nudged the client, which silences the Radar alert for a few days. */
+export async function recordFollowUp(id: string, organizationId: string) {
+  const { count } = await prisma.quote.updateMany({
+    where: { id, organizationId, isActive: true, status: { in: ['SENT', 'VIEWED'] } },
+    data: { lastFollowUpAt: new Date() },
+  })
+  if (count) return { ok: true as const }
+  const exists = await prisma.quote.findFirst({ where: { id, organizationId, isActive: true }, select: { id: true } })
+  return { error: exists ? 'QUOTE_NOT_AWAITING' as const : 'NOT_FOUND' as const }
 }

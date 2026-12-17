@@ -15,11 +15,20 @@ export type PendingInstallmentSource = {
   id: string; amount: number; paidAmount: number; dueDate: Date
   client: { id: string; name: string }; work: { id: string; name: string; code: string } | null
 }
-export function allowedPendingTypes(role: PendingRole): PendingType[] {
-  const types: PendingType[] = ['STAGE_OVERDUE', 'RECEIVABLE_OVERDUE', 'WORK_OVER_BUDGET', 'MISSING_RECEIPT', 'WHATSAPP_DOCUMENT', 'WHATSAPP_REPLY']
-  return types.filter(type => role === 'SALES' ? !['RECEIVABLE_OVERDUE', 'WHATSAPP_DOCUMENT'].includes(type) : role === 'FINANCE' ? type !== 'WHATSAPP_REPLY' : true)
+export type PendingQuoteSource = {
+  id: string; quoteNumber: number; status: string; validUntil: Date | null
+  client: { id: string; name: string }; totalCents: number | null
+  sentAt: Date; viewed: boolean; lastFollowUpAt: Date | null
 }
-export function buildPendingItems(works: PendingWorkSource[], installments: PendingInstallmentSource[], now: Date): PendingItem[] {
+// Days without contact before a quote with no answer shows up, and how close to
+// the end of its validity it becomes urgent.
+export const QUOTE_QUIET_DAYS = 3
+export const QUOTE_EXPIRING_DAYS = 3
+export function allowedPendingTypes(role: PendingRole): PendingType[] {
+  const types: PendingType[] = ['STAGE_OVERDUE', 'RECEIVABLE_OVERDUE', 'WORK_OVER_BUDGET', 'MISSING_RECEIPT', 'WHATSAPP_DOCUMENT', 'WHATSAPP_REPLY', 'QUOTE_FOLLOWUP']
+  return types.filter(type => role === 'SALES' ? !['RECEIVABLE_OVERDUE', 'WHATSAPP_DOCUMENT'].includes(type) : role === 'FINANCE' ? !['WHATSAPP_REPLY', 'QUOTE_FOLLOWUP'].includes(type) : true)
+}
+export function buildPendingItems(works: PendingWorkSource[], installments: PendingInstallmentSource[], now: Date, quotes: PendingQuoteSource[] = []): PendingItem[] {
   const items = new Map<string, PendingItem>()
   const day = businessDay(now)
   const date = (value: Date) => value.toISOString().slice(0, 10)
@@ -41,6 +50,23 @@ export function buildPendingItems(works: PendingWorkSource[], installments: Pend
   for (const installment of installments) {
     if (getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now) !== 'OVERDUE') continue
     add({ id: `RECEIVABLE_OVERDUE:${installment.id}`, type: 'RECEIVABLE_OVERDUE', priority: 'URGENT', title: `Parcela de ${installment.client.name}`, description: 'Parcela vencida com saldo em aberto', client: installment.client, work: installment.work, dueDate: date(installment.dueDate), referenceDate: date(installment.dueDate), daysOverdue: overdue(installment.dueDate), amountCents: Math.max(0, installment.amount - installment.paidAmount), target: { kind: 'RECEIVABLE', installmentId: installment.id } })
+  }
+  for (const quote of quotes) {
+    if (quote.status !== 'SENT' && quote.status !== 'VIEWED') continue
+    // validUntil is a calendar day: negative days left means it already expired.
+    const daysLeft = quote.validUntil ? -overdue(quote.validUntil) : null
+    if (daysLeft !== null && daysLeft < 0) continue
+    const lastContact = quote.lastFollowUpAt && quote.lastFollowUpAt > quote.sentAt ? quote.lastFollowUpAt : quote.sentAt
+    const quietDays = overdue(businessDay(lastContact))
+    const expiring = daysLeft !== null && daysLeft <= QUOTE_EXPIRING_DAYS
+    if (quietDays < (expiring ? 1 : QUOTE_QUIET_DAYS)) continue
+    const sentDays = overdue(businessDay(quote.sentAt))
+    const description = [
+      `Enviado há ${sentDays} ${sentDays === 1 ? 'dia' : 'dias'}`,
+      quote.viewed ? 'cliente abriu o link' : 'cliente ainda não abriu o link',
+      ...(quote.validUntil ? [`vale até ${date(quote.validUntil).split('-').reverse().slice(0, 2).join('/')}`] : []),
+    ].join(' · ')
+    add({ id: `QUOTE_FOLLOWUP:${quote.id}`, type: 'QUOTE_FOLLOWUP', priority: expiring ? 'URGENT' : 'ATTENTION', title: `Orçamento nº ${quote.quoteNumber} sem resposta`, description, work: null, client: quote.client, dueDate: quote.validUntil ? date(quote.validUntil) : null, referenceDate: date(businessDay(quote.sentAt)), daysOverdue: null, amountCents: quote.totalCents, target: { kind: 'QUOTE', quoteId: quote.id } })
   }
   return [...items.values()]
 }

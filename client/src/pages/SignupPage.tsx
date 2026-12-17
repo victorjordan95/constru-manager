@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
 import { signup } from '@/features/billing/api'
+import { readAttribution } from '@/lib/attribution'
 import { AuthAlert, AuthLayout } from '@/features/auth/AuthLayout'
 import { PasswordInput } from '@/features/auth/PasswordInput'
 import type { AxiosError } from 'axios'
@@ -59,6 +60,7 @@ export function SignupPage() {
         companyName: companyName.trim(),
         email: email.trim(),
         password,
+        ...readAttribution(),
       })
       window.location.href = checkoutUrl
     } catch (err) {

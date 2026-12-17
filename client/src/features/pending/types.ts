@@ -1,5 +1,6 @@
 export type PendingType = 'STAGE_OVERDUE' | 'RECEIVABLE_OVERDUE'
   | 'WORK_OVER_BUDGET' | 'MISSING_RECEIPT' | 'WHATSAPP_DOCUMENT' | 'WHATSAPP_REPLY'
+  | 'QUOTE_FOLLOWUP'
 export type PendingPriority = 'URGENT' | 'ATTENTION'
 export type PendingRole = 'ADMIN' | 'SALES' | 'FINANCE'
 export type PendingQuery = {
@@ -8,6 +9,7 @@ export type PendingQuery = {
 }
 export type PendingTarget =
   | { kind: 'WHATSAPP_SIGNAL'; messageId: string }
+  | { kind: 'QUOTE'; quoteId: string }
   | { kind: 'WORK_STAGE'; workId: string; stageId: string }
   | { kind: 'RECEIVABLE'; installmentId: string }
   | { kind: 'WORK_COSTS'; workId: string }

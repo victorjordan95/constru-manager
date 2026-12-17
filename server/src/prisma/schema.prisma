@@ -110,6 +110,9 @@ model Organization {
   stripeCustomerId     String?           @unique
   stripeSubscriptionId String?           @unique
   subscriptionStatus   String?
+  signupSource         String?
+  signupMedium         String?
+  signupCampaign       String?
   createdAt            DateTime          @default(now())
   users                User[]
   clients              Client[]
@@ -245,6 +248,7 @@ model Quote {
   updatedAt           DateTime              @updatedAt
   isActive            Boolean               @default(true)
   publicToken         String?               @unique
+  lastFollowUpAt      DateTime?
   customClausesText   String?
   selectedClauses     QuoteSelectedClause[]
   publicLinks         QuotePublicLink[]

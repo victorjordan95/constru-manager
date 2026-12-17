@@ -7,6 +7,7 @@ import { prisma } from '../../lib/prisma';
 import { normalizePixKey, sanitizePixText, type PixKeyType } from '../../lib/pix';
 import {
   listOrganizations,
+  signupFunnel,
   createOrganization,
   updateOrganization,
   createAdminForOrg,
@@ -37,6 +38,21 @@ export const upload = multer({
 export async function handleListOrgs(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     res.json(await listOrganizations());
+  } catch (err) {
+    next(err);
+  }
+}
+
+const funnelQuerySchema = z.object({ days: z.coerce.number().int().min(1).max(365).default(30) });
+
+export async function handleSignupFunnel(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const parsed = funnelQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' });
+      return;
+    }
+    res.json(await signupFunnel(parsed.data.days));
   } catch (err) {
     next(err);
   }

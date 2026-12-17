@@ -11,6 +11,7 @@ import {
   updateQuoteName,
   updateClauses,
   shareQuote,
+  recordFollowUp,
 } from './quotes.service'
 import {
   createQuoteSchema,
@@ -153,6 +154,17 @@ export async function handleShareQuote(req: Request, res: Response, next: NextFu
     if ('error' in result) {
       const status = result.error === 'NOT_FOUND' ? 404 : result.error === 'NO_ACTIVE_VERSION' ? 400 : 409
       res.status(status).json({ error: result.error, code: result.error }); return
+    }
+    res.json(result)
+  } catch (err) { next(err) }
+}
+
+export async function handleFollowUp(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { organizationId } = (req as AuthenticatedRequest).user
+    const result = await recordFollowUp(req.params.id as string, organizationId!)
+    if ('error' in result) {
+      res.status(result.error === 'NOT_FOUND' ? 404 : 409).json({ error: result.error, code: result.error }); return
     }
     res.json(result)
   } catch (err) { next(err) }

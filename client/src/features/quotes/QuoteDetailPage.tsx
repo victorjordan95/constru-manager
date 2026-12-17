@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { EditClausesModal } from './EditClausesModal'
-import { Link, useParams, useNavigate } from '@tanstack/react-router'
+import { Link, useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuote, useUpdateStatus, useDuplicateQuote, useShareQuote } from './hooks'
 import { PrintButton } from '@/components/PrintButton'
 import { STATUS_LABEL, STATUS_COLOR } from './statusLabels'
@@ -18,9 +18,13 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { PageLoading } from '@/components/PageLoading'
 import { useConfirm } from '@/components/useConfirm'
 import { PlusIcon } from '@/components/PlusIcon'
+import { whatsappPhone } from '@/lib/whatsapp'
+import { PendingReturnLink } from '@/features/pending/SourceLink'
+import { QuoteFollowUp } from './QuoteFollowUp'
 
 export function QuoteDetailPage() {
   const params = useParams({ strict: false }) as { id: string }
+  const { returnTo } = useSearch({ strict: false }) as { returnTo?: string }
   const { data: quote, isLoading, error } = useQuote(params.id)
   const { user } = useAuthStore()
   usePageTitle(quote ? `Orçamento #${quote.quoteNumber}` : 'Orçamento')
@@ -63,8 +67,8 @@ export function QuoteDetailPage() {
       const result = await shareMutation.mutateAsync(quote.id)
       const publicUrl = `${window.location.origin}/p/quotes/${result.publicToken}`
 
-      const phone = quote.client.phone?.replace(/\D/g, '') ?? ''
-      if (phone.length >= 10) {
+      const phone = whatsappPhone(quote.client.phone)
+      if (phone) {
         const message = `Olá ${quote.client.name}, seu orçamento nº ${quote.quoteNumber} está disponível: ${publicUrl}`
         const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
         const tab = window.open(waUrl, '_blank')
@@ -175,10 +179,12 @@ export function QuoteDetailPage() {
         </div>
       )}
       {/* Header */}
+      <QuoteFollowUp quote={quote} />
       <div style={{ marginBottom: 'var(--space-3)' }}>
         <Link to="/quotes" style={{ color: 'var(--color-primary)', fontSize: '0.875rem', textDecoration: 'none' }}>
           ← Orçamentos
         </Link>
+        {returnTo && <div className="no-print"><PendingReturnLink returnTo={returnTo} /></div>}
         <div className="quote-detail__header-row" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
           <h1 style={{ fontSize: '1.5rem', margin: 0 }}>{quote.client.name}</h1>
           <span

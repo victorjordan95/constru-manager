@@ -4,6 +4,9 @@ import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { captureAttribution } from './lib/attribution'
+
+captureAttribution(window.location.search)
 
 const container = document.getElementById('root')!
 

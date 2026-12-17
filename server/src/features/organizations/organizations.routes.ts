@@ -3,6 +3,7 @@ import { authenticate } from '../../middlewares/authenticate';
 import { authorize } from '../../middlewares/authorize';
 import {
   handleListOrgs,
+  handleSignupFunnel,
   handleCreateOrg,
   handleUpdateOrg,
   handleCreateAdmin,
@@ -28,6 +29,7 @@ organizationsRouter.post(
 // SUPER_ADMIN-only routes
 organizationsRouter.use(authenticate, authorize('SUPER_ADMIN'));
 organizationsRouter.get('/', handleListOrgs);
+organizationsRouter.get('/funnel', handleSignupFunnel);
 organizationsRouter.post('/', handleCreateOrg);
 organizationsRouter.patch('/:id', handleUpdateOrg);
 organizationsRouter.post('/:orgId/admin', handleCreateAdmin);

@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/authStore'
 import {
   listOrganizations,
@@ -7,11 +7,16 @@ import {
   getCurrentOrganization,
   updateOrgSettings,
   uploadOrgLogo,
+  getSignupFunnel,
 } from './api'
 import type { UpdateOrgSettingsPayload } from './types'
 
 export function useOrganizations(options?: { enabled?: boolean }) {
   return useQuery({ queryKey: ['organizations'], queryFn: listOrganizations, enabled: options?.enabled ?? true })
+}
+
+export function useSignupFunnel(days: number) {
+  return useQuery({ queryKey: ['organizations', 'funnel', days], queryFn: () => getSignupFunnel(days), placeholderData: keepPreviousData })
 }
 
 export function useCreateOrganization() {

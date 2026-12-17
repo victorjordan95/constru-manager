@@ -14,6 +14,7 @@ import {
   handleUpdateQuoteClauses,
   handleShareQuote,
   handleGetQuotePix,
+  handleFollowUp,
 } from './quotes.controller'
 
 export const quotesRouter = Router()
@@ -35,3 +36,4 @@ quotesRouter.put('/:id/clauses', authorize('ADMIN', 'SALES'), handleUpdateQuoteC
 quotesRouter.post('/:id/accept', authorize('ADMIN'), handleAcceptQuote)
 quotesRouter.delete('/:id', authorize('ADMIN'), handleDeleteQuote)
 quotesRouter.post('/:id/share', authorize('ADMIN', 'SALES'), handleShareQuote)
+quotesRouter.post('/:id/follow-up', authorize('ADMIN', 'SALES'), handleFollowUp)

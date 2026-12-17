@@ -31,3 +31,6 @@ export interface UpdateOrgSettingsPayload {
   nextQuoteNumber?: number
   pix?: PixSettings | null
 }
+
+export type FunnelCounts = { signups: number; trialStarted: number; firstQuote: number; sentQuote: number; paying: number }
+export type SignupFunnelData = { days: number; total: FunnelCounts; sources: Array<FunnelCounts & { source: string }> }
