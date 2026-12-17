@@ -117,6 +117,14 @@ export function pickCurrentSubscription<T extends { status: string; created: num
   )[0];
 }
 
+// Only a checkout that never became a real subscription can be restarted: its
+// first payment never went through and it never had a trial. Any other
+// subscription (live, canceled, expired after a trial...) already used the
+// free trial, so the customer must go through the billing portal instead.
+export function isAbandonedSubscription(subscription: { status: string; trial_start?: number | null }): boolean {
+  return (subscription.status === 'incomplete' || subscription.status === 'incomplete_expired') && !subscription.trial_start;
+}
+
 export async function handleWebhook(req: Request, res: Response, next: NextFunction): Promise<void> {
   const sig = req.headers['stripe-signature'] as string | undefined;
   if (!sig) {
@@ -215,9 +223,12 @@ export async function resumeCheckout(req: Request, res: Response, next: NextFunc
         customerId = customer.id;
         await tx.organization.update({ where: { id: organizationId }, data: { stripeCustomerId: customerId } });
       } else {
-        // The webhook may be late: a checkout finished a moment ago already counts.
-        const existing = pickCurrentSubscription((await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 })).data);
-        if (existing && SUBSCRIPTION_PRIORITY[existing.status]) {
+        // The webhook may be late: any earlier real subscription (paid a moment ago,
+        // or a trial already canceled) counts. Saving it on the organization also
+        // records that the trial was used, so the next attempt stops above.
+        const subscriptions = (await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 })).data;
+        const existing = pickCurrentSubscription(subscriptions.filter((s) => !isAbandonedSubscription(s)));
+        if (existing) {
           await tx.organization.update({ where: { id: organizationId }, data: { stripeSubscriptionId: existing.id, subscriptionStatus: existing.status } });
           return exists;
         }

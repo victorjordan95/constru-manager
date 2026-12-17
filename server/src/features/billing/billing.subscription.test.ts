@@ -7,7 +7,7 @@ import { env } from '../../config/env'
 import { hashPassword, signAccessToken } from '../auth/auth.service'
 import { authenticate } from '../../middlewares/authenticate'
 import { requireActiveSubscription } from '../../middlewares/requireActiveSubscription'
-import { pickCurrentSubscription } from './billing.controller'
+import { isAbandonedSubscription, pickCurrentSubscription } from './billing.controller'
 
 jest.setTimeout(30000)
 
@@ -63,6 +63,15 @@ describe('webhook keeps the paying subscription', () => {
     expect(pickCurrentSubscription([{ id: 'a', created: 1, status: 'past_due' }, { id: 'b', created: 2, status: 'incomplete_expired' }])?.id).toBe('a')
     expect(pickCurrentSubscription([{ id: 'a', created: 1, status: 'canceled' }, { id: 'b', created: 2, status: 'canceled' }])?.id).toBe('b')
     expect(pickCurrentSubscription([])).toBeUndefined()
+  })
+
+  it('only a checkout that never paid and never had a trial counts as abandoned', () => {
+    expect(isAbandonedSubscription({ status: 'incomplete', trial_start: null })).toBe(true)
+    expect(isAbandonedSubscription({ status: 'incomplete_expired' })).toBe(true)
+    expect(isAbandonedSubscription({ status: 'incomplete_expired', trial_start: 10 })).toBe(false)
+    for (const status of ['canceled', 'active', 'trialing', 'past_due', 'unpaid', 'paused']) {
+      expect(isAbandonedSubscription({ status, trial_start: null })).toBe(false)
+    }
   })
 
   it('an incomplete subscription created later does not lock out the active one', async () => {
@@ -123,6 +132,64 @@ describe('POST /billing/checkout finishes an abandoned signup', () => {
     expect(res.body.code).toBe('SUBSCRIPTION_EXISTS')
     expect(create).not.toHaveBeenCalled()
     expect(await prisma.organization.findUnique({ where: { id: organizationId } })).toMatchObject({ subscriptionStatus: 'trialing', stripeSubscriptionId: `sub_${UNIQUE}_late` })
+  })
+
+  it('an active subscription not saved yet (webhook late) goes to the portal', async () => {
+    const customer = `cus_${UNIQUE}_active`
+    const { organizationId, token } = await makeAdmin('active', { stripeCustomerId: customer })
+    jest.spyOn(stripe.subscriptions, 'list').mockResolvedValue(listResult([{ id: `sub_${UNIQUE}_active`, created: 5, status: 'active', trial_start: 1 }]))
+    const create = jest.spyOn(stripe.checkout.sessions, 'create')
+    const res = await checkout(token)
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('SUBSCRIPTION_EXISTS')
+    expect(create).not.toHaveBeenCalled()
+    expect(await prisma.organization.findUnique({ where: { id: organizationId } })).toMatchObject({ subscriptionStatus: 'active', stripeSubscriptionId: `sub_${UNIQUE}_active` })
+  })
+
+  it('a canceled trial with the webhook still late does not get a second free trial', async () => {
+    const customer = `cus_${UNIQUE}_trialused`
+    const { organizationId, token } = await makeAdmin('trialused', { stripeCustomerId: customer })
+    const list = jest.spyOn(stripe.subscriptions, 'list').mockResolvedValue(listResult([
+      { id: `sub_${UNIQUE}_retry`, created: 30, status: 'incomplete_expired', trial_start: null },
+      { id: `sub_${UNIQUE}_trial`, created: 20, status: 'canceled', trial_start: 10, trial_end: 15 },
+    ]))
+    const create = jest.spyOn(stripe.checkout.sessions, 'create')
+    const res = await checkout(token)
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('SUBSCRIPTION_EXISTS')
+    expect(create).not.toHaveBeenCalled()
+    // The used trial is recorded, so later attempts stop before asking Stripe again.
+    expect(await prisma.organization.findUnique({ where: { id: organizationId } })).toMatchObject({ subscriptionStatus: 'canceled', stripeSubscriptionId: `sub_${UNIQUE}_trial` })
+    list.mockClear()
+    expect((await checkout(token)).status).toBe(409)
+    expect(list).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('an expired subscription that had a trial also counts as already subscribed', async () => {
+    const { token } = await makeAdmin('expiredtrial', { stripeCustomerId: `cus_${UNIQUE}_expiredtrial` })
+    jest.spyOn(stripe.subscriptions, 'list').mockResolvedValue(listResult([{ id: `sub_${UNIQUE}_expiredtrial`, created: 20, status: 'incomplete_expired', trial_start: 10 }]))
+    const create = jest.spyOn(stripe.checkout.sessions, 'create')
+    expect((await checkout(token)).status).toBe(409)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('an abandoned checkout that never became a real subscription can start again', async () => {
+    const customer = `cus_${UNIQUE}_abandoned`
+    const { organizationId, token } = await makeAdmin('abandoned', { stripeCustomerId: customer })
+    jest.spyOn(stripe.subscriptions, 'list').mockResolvedValue(listResult([
+      { id: `sub_${UNIQUE}_inc`, created: 20, status: 'incomplete', trial_start: null },
+      { id: `sub_${UNIQUE}_incexp`, created: 10, status: 'incomplete_expired', trial_start: null },
+    ]))
+    jest.spyOn(stripe.checkout.sessions, 'list').mockResolvedValue(listResult([{ id: 'cs_abandoned' }]))
+    const expire = jest.spyOn(stripe.checkout.sessions, 'expire').mockResolvedValue({} as never)
+    const create = jest.spyOn(stripe.checkout.sessions, 'create').mockResolvedValue({ url: 'https://checkout.stripe.com/again' } as never)
+    const res = await checkout(token)
+    expect(res.status).toBe(201)
+    expect(res.body).toEqual({ checkoutUrl: 'https://checkout.stripe.com/again' })
+    expect(expire).toHaveBeenCalledWith('cs_abandoned')
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ customer, subscription_data: { trial_period_days: 7 } }))
+    expect(await prisma.organization.findUnique({ where: { id: organizationId } })).toMatchObject({ subscriptionStatus: null, stripeSubscriptionId: null })
   })
 
   it('an organization that already subscribed uses the portal, never a second trial', async () => {
