@@ -258,6 +258,64 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
     expect(audit.body.some((event: { metadata?: { otherOrganizationId?: string } }) => event.metadata?.otherOrganizationId)).toBe(false)
   })
 
+  it('filters receivables by date range without dropping sale/installment rows on either side', async () => {
+    // A venda gera uma linha "SALE" na data de criação (se houver entrada) e uma
+    // linha "INSTALLMENT" por parcela na data de vencimento — podem ficar em lados
+    // opostos do filtro. O pré-filtro no banco precisa ser uma união segura das duas.
+    const [oldSaleQuote, rangeSaleQuote] = await Promise.all([
+      prisma.quote.create({ data: { clientId: clientIds[0], organizationId, quoteNumber: 610003, status: 'ACCEPTED' } }),
+      prisma.quote.create({ data: { clientId: clientIds[0], organizationId, quoteNumber: 610004, status: 'ACCEPTED' } }),
+    ])
+    const [oldSale, rangeSale] = await Promise.all([
+      prisma.sale.create({
+        data: {
+          quoteId: oldSaleQuote.id,
+          paymentType: 'INSTALLMENTS',
+          downPayment: 0,
+          total: 3000,
+          createdAt: new Date('2015-01-01T00:00:00.000Z'),
+        },
+      }),
+      prisma.sale.create({
+        data: {
+          quoteId: rangeSaleQuote.id,
+          paymentType: 'INSTALLMENTS',
+          downPayment: 1500,
+          total: 4500,
+          createdAt: new Date('2031-06-10T00:00:00.000Z'),
+        },
+      }),
+    ])
+    quoteIds.push(oldSaleQuote.id, rangeSaleQuote.id)
+    saleIds.push(oldSale.id, rangeSale.id)
+    const [inRangeInstallment, outOfRangeInstallment] = await Promise.all([
+      prisma.installment.create({ data: { saleId: oldSale.id, dueDate: new Date('2031-06-15T00:00:00.000Z'), amount: 3000 } }),
+      prisma.installment.create({ data: { saleId: rangeSale.id, dueDate: new Date('2040-01-01T00:00:00.000Z'), amount: 3000 } }),
+    ])
+
+    const response = await request(app)
+      .get('/finance/receivables?status=ALL&from=2031-06-01&to=2031-06-30')
+      .set(auth(financeToken))
+    expect(response.status).toBe(200)
+
+    // Venda antiga (createdAt fora do período), mas com parcela vencendo dentro: aparece pela parcela.
+    expect(response.body).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: inRangeInstallment.id, kind: 'INSTALLMENT' }),
+    ]))
+    // Venda criada dentro do período, com entrada: aparece a linha "SALE" mesmo tendo parcela fora do período.
+    expect(response.body).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: rangeSale.id, kind: 'SALE' }),
+    ]))
+    // A parcela da segunda venda vence fora do período e não deve aparecer.
+    expect(response.body.some((row: { id: string }) => row.id === outOfRangeInstallment.id)).toBe(false)
+
+    // Limpa já aqui (e não só no afterAll) para não inflar os totais em aberto
+    // usados pelo teste de "summary" que roda depois neste mesmo describe.
+    await prisma.installment.deleteMany({ where: { id: { in: [inRangeInstallment.id, outOfRangeInstallment.id] } } })
+    await prisma.sale.deleteMany({ where: { id: { in: [oldSale.id, rangeSale.id] } } })
+    await prisma.quote.deleteMany({ where: { id: { in: [oldSaleQuote.id, rangeSaleQuote.id] } } })
+  })
+
   it('exposes reconciled summary metrics based on the ledger', async () => {
     const now = new Date()
     const response = await request(app)
