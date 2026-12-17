@@ -7,7 +7,7 @@ import { env } from '../../config/env'
 import { hashPassword, signAccessToken } from '../auth/auth.service'
 import { authenticate } from '../../middlewares/authenticate'
 import { requireActiveSubscription } from '../../middlewares/requireActiveSubscription'
-import { isAbandonedSubscription, pickCurrentSubscription } from './billing.controller'
+import { isAbandonedSubscription, MAX_SUBSCRIPTION_PAGES, pickCurrentSubscription } from './billing.controller'
 
 jest.setTimeout(30000)
 
@@ -164,6 +164,42 @@ describe('POST /billing/checkout finishes an abandoned signup', () => {
     expect((await checkout(token)).status).toBe(409)
     expect(list).not.toHaveBeenCalled()
     expect(create).not.toHaveBeenCalled()
+  })
+
+  it('a used trial on the second page, behind more than 100 abandoned checkouts, is still found', async () => {
+    const customer = `cus_${UNIQUE}_paged`
+    const { organizationId, token } = await makeAdmin('paged', { stripeCustomerId: customer })
+    const abandoned = Array.from({ length: 150 }, (_, i) => ({ id: `sub_${UNIQUE}_ab${i}`, created: 1000 - i, status: i % 2 ? 'incomplete' : 'incomplete_expired', trial_start: null }))
+    const history = [...abandoned, { id: `sub_${UNIQUE}_oldtrial`, created: 1, status: 'canceled', trial_start: 1 }]
+    const list = jest.spyOn(stripe.subscriptions, 'list').mockImplementation(((params: { starting_after?: string; limit: number }) => {
+      const from = params.starting_after ? history.findIndex((s) => s.id === params.starting_after) + 1 : 0
+      const data = history.slice(from, from + params.limit)
+      return Promise.resolve({ data, has_more: from + params.limit < history.length })
+    }) as never)
+    const create = jest.spyOn(stripe.checkout.sessions, 'create')
+    const res = await checkout(token)
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('SUBSCRIPTION_EXISTS')
+    expect(create).not.toHaveBeenCalled()
+    expect(list).toHaveBeenCalledTimes(2)
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ customer, starting_after: `sub_${UNIQUE}_ab99` }))
+    expect(await prisma.organization.findUnique({ where: { id: organizationId } })).toMatchObject({ subscriptionStatus: 'canceled', stripeSubscriptionId: `sub_${UNIQUE}_oldtrial` })
+  })
+
+  it('history longer than the safety cap fails closed: no new trial', async () => {
+    const { organizationId, token } = await makeAdmin('capped', { stripeCustomerId: `cus_${UNIQUE}_capped` })
+    let n = 0
+    const list = jest.spyOn(stripe.subscriptions, 'list').mockImplementation((() => Promise.resolve({
+      data: Array.from({ length: 100 }, () => ({ id: `sub_${UNIQUE}_cap${n++}`, created: 1, status: 'incomplete_expired', trial_start: null })),
+      has_more: true,
+    })) as never)
+    const create = jest.spyOn(stripe.checkout.sessions, 'create')
+    const res = await checkout(token)
+    expect(res.status).toBe(409)
+    expect(res.body.code).toBe('SUBSCRIPTION_EXISTS')
+    expect(list).toHaveBeenCalledTimes(MAX_SUBSCRIPTION_PAGES)
+    expect(create).not.toHaveBeenCalled()
+    expect(await prisma.organization.findUnique({ where: { id: organizationId } })).toMatchObject({ subscriptionStatus: null, stripeSubscriptionId: null })
   })
 
   it('an expired subscription that had a trial also counts as already subscribed', async () => {

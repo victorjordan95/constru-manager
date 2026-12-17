@@ -125,6 +125,31 @@ export function isAbandonedSubscription(subscription: { status: string; trial_st
   return (subscription.status === 'incomplete' || subscription.status === 'incomplete_expired') && !subscription.trial_start;
 }
 
+// Safety cap on how much Stripe history one checkout retry reads (10 pages = 1000 subscriptions).
+export const MAX_SUBSCRIPTION_PAGES = 10;
+
+/**
+ * Every real (not abandoned) subscription of a customer, across all pages: a used
+ * trial can sit behind many newer abandoned checkouts. Returns null when the
+ * history is longer than the safety cap or Stripe answers inconsistently; callers
+ * must treat null as "already subscribed".
+ */
+export async function listRealSubscriptions(customerId: string) {
+  const real: Awaited<ReturnType<typeof stripe.subscriptions.list>>['data'] = [];
+  let startingAfter: string | undefined;
+  for (let page = 0; page < MAX_SUBSCRIPTION_PAGES; page++) {
+    const result = await stripe.subscriptions.list({
+      customer: customerId, status: 'all', limit: 100,
+      ...(startingAfter ? { starting_after: startingAfter } : {}),
+    });
+    real.push(...result.data.filter((s) => !isAbandonedSubscription(s)));
+    if (!result.has_more) return real;
+    if (result.data.length === 0) return null;
+    startingAfter = result.data[result.data.length - 1].id;
+  }
+  return null;
+}
+
 export async function handleWebhook(req: Request, res: Response, next: NextFunction): Promise<void> {
   const sig = req.headers['stripe-signature'] as string | undefined;
   if (!sig) {
@@ -226,14 +251,18 @@ export async function resumeCheckout(req: Request, res: Response, next: NextFunc
         // The webhook may be late: any earlier real subscription (paid a moment ago,
         // or a trial already canceled) counts. Saving it on the organization also
         // records that the trial was used, so the next attempt stops above.
-        const subscriptions = (await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 })).data;
-        const existing = pickCurrentSubscription(subscriptions.filter((s) => !isAbandonedSubscription(s)));
+        const realSubscriptions = await listRealSubscriptions(customerId);
+        // History too long to read in full: fail closed, never hand out a trial.
+        if (!realSubscriptions) return exists;
+        const existing = pickCurrentSubscription(realSubscriptions);
         if (existing) {
           await tx.organization.update({ where: { id: organizationId }, data: { stripeSubscriptionId: existing.id, subscriptionStatus: existing.status } });
           return exists;
         }
         const open = await stripe.checkout.sessions.list({ customer: customerId, status: 'open', limit: 100 });
         for (const session of open.data) await stripe.checkout.sessions.expire(session.id);
+        // More open checkouts than one page: refuse instead of leaving some that could still be paid.
+        if (open.has_more) throw new Error('Too many open checkout sessions for customer');
       }
 
       const session = await stripe.checkout.sessions.create(checkoutParams(customerId, `${env.FRONTEND_URL}/subscription-required`));
