@@ -352,6 +352,11 @@ function hasInvalidDateRange(start: Date | null, end: Date | null): boolean {
 }
 
 export const WORK_FILE_MAX_SIZE = 10 * 1024 * 1024
+export const DIARY_MAX_PHOTOS = 10
+// Teto da requisição do diário somando todas as fotos (antes: 10 x 10 MB = 100 MB em memória).
+// O cliente já comprime para WebP 1600px (centenas de KB); 40 MB cobre 10 fotos originais
+// de celular (~4 MB) quando o navegador não comprime, como o Safari.
+export const DIARY_UPLOAD_MAX_TOTAL_SIZE = 40 * 1024 * 1024
 export const WORK_FILE_MIME_TYPES = new Set([
   'image/jpeg',
   'image/png',

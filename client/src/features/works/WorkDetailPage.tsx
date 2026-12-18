@@ -85,6 +85,7 @@ function getAssetErrorMessage(error: unknown, fallback: string): string {
     FILE_REQUIRED: 'Escolha um arquivo antes de enviar.',
     FILE_TOO_LARGE: 'O arquivo excede o limite de 10 MB.',
     FILE_TYPE_INVALID: 'Formato não permitido para esta categoria.',
+    FILE_UPLOAD_LIMIT: 'Envie no máximo 10 fotos por registro, somando até 40 MB.',
     INVALID_CATEGORY: 'Escolha uma categoria válida.',
     INVALID_DIARY_PHOTO: 'O diário aceita somente fotos JPG, PNG ou WebP.',
     DIARY_BODY_REQUIRED: 'Escreva o que aconteceu antes de registrar.',

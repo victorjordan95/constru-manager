@@ -23,8 +23,13 @@ import {
   updateStage,
   updateTemplate,
   updateWork,
+  DIARY_MAX_PHOTOS,
+  DIARY_UPLOAD_MAX_TOTAL_SIZE,
   WORK_FILE_MAX_SIZE,
+  WORK_FILE_MIME_TYPES,
+  WORK_IMAGE_MIME_TYPES,
 } from './works.service'
+import { boundedMemoryStorage, mimeTypeFilter, UploadRejectedError } from '../../lib/bounded-memory-storage'
 import {
   createWorkSchema,
   createStageSchema,
@@ -55,19 +60,25 @@ function withMulter(middleware: RequestHandler): RequestHandler {
       res.status(400).json({ error: code, code })
       return
     }
+    if (error instanceof UploadRejectedError) {
+      res.status(400).json({ error: error.code, code: error.code })
+      return
+    }
     next(error)
   })
 }
 
 export const workFileUpload = withMulter(multer({
-  storage: multer.memoryStorage(),
+  storage: boundedMemoryStorage(WORK_FILE_MAX_SIZE),
+  fileFilter: mimeTypeFilter(WORK_FILE_MIME_TYPES, 'FILE_TYPE_INVALID'),
   limits: { fileSize: WORK_FILE_MAX_SIZE, files: 1 },
 }).single('file'))
 
 export const diaryPhotoUpload = withMulter(multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: WORK_FILE_MAX_SIZE, files: 10 },
-}).array('photos', 10))
+  storage: boundedMemoryStorage(DIARY_UPLOAD_MAX_TOTAL_SIZE),
+  fileFilter: mimeTypeFilter(WORK_IMAGE_MIME_TYPES, 'INVALID_DIARY_PHOTO'),
+  limits: { fileSize: WORK_FILE_MAX_SIZE, files: DIARY_MAX_PHOTOS },
+}).array('photos', DIARY_MAX_PHOTOS))
 
 export async function handleListWorks(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
