@@ -196,3 +196,68 @@ describe('work files and diary API', () => {
     expect(empty.body.code).toBe('DIARY_BODY_REQUIRED')
   })
 })
+
+describe('upload memory limits', () => {
+  const { uploadWorkAssetBuffer } = jest.requireMock('../../lib/work-assets') as { uploadWorkAssetBuffer: jest.Mock }
+  const bigPng = (bytes: number) => Buffer.concat([png, Buffer.alloc(bytes - png.length)])
+
+  function diary() {
+    return request(app)
+      .post(`/works/${workId}/diary`)
+      .set('Authorization', `Bearer ${salesToken}`)
+      .field('body', 'Visita com muitas fotos.')
+      .field('happenedAt', '2026-09-05T00:00:00.000Z')
+  }
+
+  it('still accepts the 10 photos the screen allows', async () => {
+    let req = diary()
+    for (let i = 0; i < 10; i += 1) req = req.attach('photos', png, { filename: `foto-${i}.png`, contentType: 'image/png' })
+    const response = await req
+
+    expect(response.status).toBe(201)
+    expect(response.body.files).toHaveLength(10)
+  })
+
+  it('rejects an 11th photo', async () => {
+    let req = diary()
+    for (let i = 0; i < 11; i += 1) req = req.attach('photos', png, { filename: `foto-${i}.png`, contentType: 'image/png' })
+    const response = await req
+
+    expect(response.status).toBe(400)
+    expect(response.body.code).toBe('FILE_UPLOAD_LIMIT')
+  })
+
+  it('rejects photos that are each under 10 MB but together exceed 40 MB, without uploading any', async () => {
+    let req = diary()
+    for (let i = 0; i < 5; i += 1) req = req.attach('photos', bigPng(9 * 1024 * 1024), { filename: `grande-${i}.png`, contentType: 'image/png' })
+    const response = await req
+
+    expect(response.status).toBe(400)
+    expect(response.body.code).toBe('FILE_UPLOAD_LIMIT')
+    expect(uploadWorkAssetBuffer).not.toHaveBeenCalled()
+  })
+
+  it('rejects a non-image diary photo during the upload, before reading the entry', async () => {
+    const response = await request(app)
+      .post(`/works/${workId}/diary`)
+      .set('Authorization', `Bearer ${salesToken}`)
+      .attach('photos', Buffer.alloc(1024), { filename: 'planta.pdf', contentType: 'application/pdf' })
+      .field('body', 'Planta enviada como foto.')
+      .field('happenedAt', '2026-09-05T00:00:00.000Z')
+
+    expect(response.status).toBe(400)
+    expect(response.body.code).toBe('INVALID_DIARY_PHOTO')
+  })
+
+  it('rejects an unsupported work file type before looking up the work', async () => {
+    // Antes o arquivo inteiro ia para a memória e só depois a obra era procurada (404).
+    const response = await request(app)
+      .post('/works/obra-inexistente/files')
+      .set('Authorization', `Bearer ${salesToken}`)
+      .attach('file', Buffer.alloc(1024), { filename: 'malware.exe', contentType: 'application/x-msdownload' })
+      .field('category', 'OTHER')
+
+    expect(response.status).toBe(400)
+    expect(response.body.code).toBe('FILE_TYPE_INVALID')
+  })
+})

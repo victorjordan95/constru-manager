@@ -348,6 +348,8 @@ model Sale {
   payments     SalePayment[]
   work         Work?
   createdAt    DateTime      @default(now())
+
+  @@index([createdAt])
 }
 
 model Work {
@@ -513,6 +515,9 @@ model Installment {
   paidAt      DateTime?
   transaction CashTransaction?
   payments    SalePayment[]
+
+  @@index([saleId, dueDate])
+  @@index([dueDate])
 }
 
 model CashTransaction {
