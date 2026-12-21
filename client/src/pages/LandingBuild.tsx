@@ -562,6 +562,10 @@ export function LandingBuild({ chapters }: { chapters: Chapter[] }) {
         <h2 id="lp-build-title" className="lp-build__title">
           Role a página. <span>A obra sobe, e você sabe quanto ela custa a cada fiada.</span>
         </h2>
+        <p className="lp-build__example-tag">
+          <span className="lp-pill lp-pill--note">Exemplo ilustrativo</span>
+          Obra, valores e nomes fictícios, só para mostrar como o Cantrus funciona.
+        </p>
         {chapters.map((ch, i) => (
           <article className="lp-build__chapter" data-chapter key={ch.level}>
             <p className="lp-build__level">

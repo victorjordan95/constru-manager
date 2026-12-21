@@ -474,6 +474,16 @@
   font-variation-settings: 'wdth' 100;
 }
 
+.lp-build__example-tag {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 0.875rem;
+  color: var(--brand-ink-2);
+}
+
 .lp-build__chapter {
   min-height: 92vh;
   display: flex;
@@ -670,6 +680,12 @@
 .lp-pill--ok {
   background: oklch(0.93 0.05 155);
   color: oklch(0.36 0.09 155);
+}
+
+.lp-pill--note {
+  flex: none;
+  background: var(--brand-concrete);
+  color: var(--brand-ink-2);
 }
 
 .lp-frag table {

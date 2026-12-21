@@ -284,7 +284,7 @@ export function LandingPage() {
                   <a href="/signup" className="lp-btn lp-btn--light">Testar 7 dias grátis</a>
                   <a href="#obra" className="lp-btn lp-btn--outline-light">Ver a obra subir</a>
                 </div>
-                <p className="lp-hero__terms">R$ 149/mês depois do teste · 3 usuários · Sem fidelidade</p>
+                <p className="lp-hero__terms">R$ 0 hoje · R$ 149/mês a partir do 8º dia · 3 usuários · Sem fidelidade</p>
               </div>
             </div>
           </div>
