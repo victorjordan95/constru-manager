@@ -70,6 +70,17 @@ const publicWorkPortalRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/public/PublicWorkPortalPage'), 'PublicWorkPortalPage'),
 })
 
+// "Parar de receber" link of the trial e-mails (o = organization, t = signature).
+const stopTrialEmailsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/parar-emails',
+  validateSearch: (search: Record<string, unknown>) => ({
+    o: typeof search.o === 'string' ? search.o.slice(0, 100) : undefined,
+    t: typeof search.t === 'string' ? search.t.slice(0, 100) : undefined,
+  }),
+  component: lazyRouteComponent(() => import('@/pages/public/StopTrialEmailsRoute'), 'StopTrialEmailsRoute'),
+})
+
 // Unlisted internal reference (noindex): tokens, type, components and copy rules.
 const designSystemRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -361,6 +372,7 @@ const routeTree = rootRoute.addChildren([
   landingRoute,
   linksRoute,
   signupRoute,
+  stopTrialEmailsRoute,
   subscriptionRequiredRoute,
   publicQuoteRoute,
   publicChangeOrderRoute,

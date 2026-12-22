@@ -113,6 +113,7 @@ model Organization {
   signupSource         String?
   signupMedium         String?
   signupCampaign       String?
+  trialEmailsOptOutAt  DateTime?
   createdAt            DateTime          @default(now())
   users                User[]
   clients              Client[]
@@ -130,6 +131,7 @@ model Organization {
   workFiles            WorkFile[]
   workDiaryEntries     WorkDiaryEntry[]
   whatsappIntegration WhatsappIntegration?
+  trialEmails          TrialEmail[]
 
   @@index([subscriptionStatus])
 }
@@ -875,4 +877,23 @@ model WhatsappMessage {
   createdAt DateTime @default(now())
   @@unique([integrationId, keyId])
   @@index([chatId, reviewStatus, kind])
+}
+
+enum TrialEmailKind {
+  D1
+  D5
+  D7
+}
+
+// One row per trial e-mail an organization got. The unique pair is the
+// "send only once" guard: the row is written before the e-mail goes out.
+model TrialEmail {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  kind           TrialEmailKind
+  sentAt         DateTime       @default(now())
+  failed         Boolean        @default(false)
+
+  @@unique([organizationId, kind])
 }

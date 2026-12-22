@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit'
 import { handleGetPublicQuote, handleGetPublicWorkFile, handleGetPublicWorkPortal, handleClientAcceptQuote, handleClientRejectQuote } from './public.controller'
 import { createDatabaseRateLimitStore } from '../../lib/database-rate-limit-store'
 import { getPublicOrder, decidePublicOrder } from '../works/work-commercial.routes'
+import { trialEmailsRouter } from '../trial-emails/trial-emails.routes'
 
 export const publicRouter = Router()
 
@@ -39,3 +40,4 @@ publicRouter.get('/work-portal/:token', publicReadRateLimit, handleGetPublicWork
 publicRouter.post('/change-orders/:token/decision', publicDecisionRateLimit, decidePublicOrder)
 publicRouter.post('/quotes/:token/accept', publicDecisionRateLimit, handleClientAcceptQuote)
 publicRouter.post('/quotes/:token/reject', publicDecisionRateLimit, handleClientRejectQuote)
+publicRouter.use('/trial-emails', trialEmailsRouter)

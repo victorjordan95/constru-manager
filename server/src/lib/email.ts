@@ -21,3 +21,23 @@ export async function sendPasswordResetEmail(to: string, resetLink: string): Pro
     `,
   });
 }
+
+export type OutgoingEmail = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  headers?: Record<string, string>;
+};
+
+// Generic sender on the same Gmail transport (no new provider, no new cost).
+export async function sendEmail(email: OutgoingEmail): Promise<void> {
+  await transporter.sendMail({
+    from: `Cantrus <${env.GMAIL_USER}>`,
+    to: email.to,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+    headers: email.headers,
+  });
+}

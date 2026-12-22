@@ -22,6 +22,8 @@ export const envSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   GMAIL_USER: z.string().email(),
   GMAIL_APP_PASSWORD: z.string().min(1),
+  // Trial e-mails (D1/D5/D7). Off unless exactly 'true'.
+  TRIAL_EMAILS_ENABLED: z.enum(['true', 'false']).default('false'),
   ROLLBAR_SERVER_TOKEN: z.string().min(1).optional(),
   WHATSAPP_DASH_CONNECTIONS: z.string().default('{}'),
 });

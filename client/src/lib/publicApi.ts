@@ -22,3 +22,8 @@ export async function rejectPublicQuote(token: string, payload: RejectQuotePaylo
   const { data } = await publicApi.post<PublicDecisionResponse>(`/public/quotes/${encodeURIComponent(token)}/reject`, payload)
   return data
 }
+
+// One click from the trial e-mail footer: stop the trial e-mails for this account.
+export async function unsubscribeTrialEmails(o: string, t: string): Promise<void> {
+  await publicApi.post('/public/trial-emails/unsubscribe', { o, t })
+}
