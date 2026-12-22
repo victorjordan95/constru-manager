@@ -10,7 +10,8 @@ import { TRIAL_EMAIL_TEXTS, TRIAL_EMAIL_FOOTER, TRIAL_EMAIL_UNSUBSCRIBE_LABEL } 
 // Up to 3 e-mails per self-signup organization during the 7-day trial.
 // Off unless TRIAL_EMAILS_ENABLED=true. Each kind goes once: a TrialEmail row
 // (unique per organization and kind) is written BEFORE sending, so two runs at
-// the same time send one e-mail, and a failed send is not retried.
+// the same time send one e-mail, and a failed send is not retried. The write is
+// conditional on the account's current state and checked again before sending.
 
 const DAY_MS = 86400000;
 export const TRIAL_EMAIL_BATCH = 50;
@@ -121,11 +122,47 @@ function errorCode(err: unknown): string {
 
 export type TrialEmailRunResult = { enabled: boolean; sent: number; failed: number };
 
+// The account can change between the selection and the send (unsubscribe link,
+// cancellation, first work created). Both the claim and a last check right
+// before sending read the CURRENT row, so a late change stops the e-mail.
+function stillEligibleSql(rule: Rule, organizationId: string): Prisma.Sql {
+  return Prisma.sql`o.id = ${organizationId}
+    AND o."isActive" = true
+    AND o."trialEmailsOptOutAt" IS NULL
+    AND o."subscriptionStatus" = ANY(${rule.statuses})
+    ${rule.onlyWithoutWorks ? Prisma.sql`AND NOT EXISTS (SELECT 1 FROM "Work" w WHERE w."organizationId" = o.id)` : Prisma.empty}`;
+}
+
+// One statement: the row is written only if the account is still eligible now
+// and no other run took it (unique organization + kind). 0 rows = skip.
+async function claimTrialEmail(rule: Rule, organizationId: string, now: Date): Promise<boolean> {
+  const inserted = await prisma.$executeRaw`
+    INSERT INTO "TrialEmail" (id, "organizationId", kind, "sentAt", failed)
+    SELECT ${crypto.randomUUID()}, o.id, ${rule.kind}::"TrialEmailKind", ${now}, false
+    FROM "Organization" o
+    WHERE ${stillEligibleSql(rule, organizationId)}
+    ON CONFLICT ("organizationId", kind) DO NOTHING`;
+  return inserted === 1;
+}
+
+async function isStillEligible(rule: Rule, organizationId: string): Promise<boolean> {
+  const rows = await prisma.$queryRaw<{ ok: number }[]>`
+    SELECT 1 AS ok FROM "Organization" o WHERE ${stillEligibleSql(rule, organizationId)}`;
+  return rows.length === 1;
+}
+
+// Test seams only: let a test change the account at an exact point of the run.
+export type TrialEmailHooks = {
+  afterSelect?: (organizationId: string) => Promise<void>;
+  afterClaim?: (organizationId: string) => Promise<void>;
+};
+
 export async function sendTrialEmails({
   now = new Date(),
   batch = TRIAL_EMAIL_BATCH,
   send = sendEmail,
-}: { now?: Date; batch?: number; send?: (email: OutgoingEmail) => Promise<void> } = {}): Promise<TrialEmailRunResult> {
+  hooks = {},
+}: { now?: Date; batch?: number; send?: (email: OutgoingEmail) => Promise<void>; hooks?: TrialEmailHooks } = {}): Promise<TrialEmailRunResult> {
   if (!trialEmailsEnabled()) return { enabled: false, sent: 0, failed: 0 };
   let sent = 0;
   let failed = 0;
@@ -166,18 +203,20 @@ export async function sendTrialEmails({
         }
         if (!billing) continue;
       }
-      try {
-        await prisma.trialEmail.create({ data: { organizationId: org.id, kind: rule.kind, sentAt: now } });
-      } catch (err) {
-        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') continue; // another run took it
-        throw err;
-      }
+      await hooks.afterSelect?.(org.id);
+      if (!(await claimTrialEmail(rule, org.id, now))) continue; // changed since selection, or another run took it
+      await hooks.afterClaim?.(org.id);
       const [works, quotes] = rule.kind === 'D5'
         ? await Promise.all([
           prisma.work.count({ where: { organizationId: org.id } }),
           prisma.quote.count({ where: { organizationId: org.id, isActive: true } }),
         ])
         : [0, 0];
+      // Last check right before sending: a change after the claim releases it and sends nothing.
+      if (!(await isStillEligible(rule, org.id))) {
+        await prisma.trialEmail.deleteMany({ where: { organizationId: org.id, kind: rule.kind } });
+        continue;
+      }
       try {
         await send(renderTrialEmail(rule.kind, { to, organizationId: org.id, companyName: org.name, works, quotes, billing }));
         sent++;

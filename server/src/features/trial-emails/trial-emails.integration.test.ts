@@ -188,6 +188,47 @@ describe('sendTrialEmails', () => {
     await sendTrialEmails({ now: new Date(NOW.getTime() + 4 * 24 * H) })
     expect(sendMock).not.toHaveBeenCalled()
   })
+
+  it('unsubscribe between selection and claim: no claim, no e-mail', async () => {
+    const id = await org('Construtora Alfa', 30)
+    const order: string[] = []
+    const result = await sendTrialEmails({
+      now: NOW,
+      hooks: {
+        afterSelect: async (orgId) => {
+          order.push('selected')
+          const params = new URL(unsubscribeUrl(orgId)).searchParams
+          const res = await request(app).post('/public/trial-emails/unsubscribe').send({ o: params.get('o'), t: params.get('t') })
+          expect(res.status).toBe(200)
+          order.push('unsubscribed')
+        },
+        afterClaim: async () => { order.push('claimed') },
+      },
+    })
+    expect(order).toEqual(['selected', 'unsubscribed'])
+    expect(result).toEqual({ enabled: true, sent: 0, failed: 0 })
+    expect(sendMock).not.toHaveBeenCalled()
+    expect(await prisma.trialEmail.count({ where: { organizationId: id } })).toBe(0)
+  })
+
+  it('account changes between claim and send: claim released, no e-mail', async () => {
+    const optedOut = await org('Construtora Alfa', 30)
+    const canceled = await org('Construtora Beta', 30)
+    const withWork = await org('Construtora Gama', 30)
+    const result = await sendTrialEmails({
+      now: NOW,
+      hooks: {
+        afterClaim: async (orgId) => {
+          if (orgId === optedOut) await prisma.organization.update({ where: { id: orgId }, data: { trialEmailsOptOutAt: NOW } })
+          if (orgId === canceled) await prisma.organization.update({ where: { id: orgId }, data: { subscriptionStatus: 'canceled' } })
+          if (orgId === withWork) await prisma.work.create({ data: { organizationId: orgId, name: 'Obra nova' } })
+        },
+      },
+    })
+    expect(result).toEqual({ enabled: true, sent: 0, failed: 0 })
+    expect(sendMock).not.toHaveBeenCalled()
+    expect(await prisma.trialEmail.count({ where: { organizationId: { in: [optedOut, canceled, withWork] } } })).toBe(0)
+  })
 })
 
 describe('POST /public/trial-emails/unsubscribe', () => {
