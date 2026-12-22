@@ -42,5 +42,5 @@ it('saves the campaign tags, ignores broken ones and counts them in the funnel',
   expect((await funnel(superAdmin, '?days=0')).status).toBe(400)
   const result = await funnel(superAdmin)
   expect(result.status).toBe(200)
-  expect(result.body.sources).toContainEqual({ source, signups: 1, trialStarted: 0, firstQuote: 0, sentQuote: 0, paying: 0 })
+  expect(result.body.sources).toContainEqual({ source, signups: 1, trialStarted: 0, firstWork: 0, firstQuote: 0, sentQuote: 0, secondUser: 0, paying: 0 })
 })

@@ -4,6 +4,7 @@ import { PageLoading } from '@/components/PageLoading'
 import { btnRow } from '@/components/actionStyles'
 import { PlusIcon } from '@/components/PlusIcon'
 import { SignupFunnel } from './SignupFunnel'
+import { ActivationByWeek } from './ActivationByWeek'
 
 export function OrganizationsPage() {
   const { data: orgs, isLoading } = useOrganizations()
@@ -59,6 +60,7 @@ export function OrganizationsPage() {
       <h1 style={{ fontSize: '1.5rem', marginBottom: 'var(--space-3)' }}>Organizações</h1>
 
       <SignupFunnel />
+      <ActivationByWeek />
 
       <form onSubmit={handleCreateOrg} style={{ display: 'flex', gap: 'var(--space-1)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}>
         <input

@@ -2,6 +2,7 @@ import type { PixKeyType } from '../../lib/pix';
 import { prisma } from '../../lib/prisma';
 import { recordAuditEvent } from '../../lib/audit';
 import { hashPassword } from '../auth/auth.service';
+import { isExcludedName } from './organizations.activation';
 
 export function listOrganizations() {
   return prisma.organization.findMany({
@@ -18,22 +19,25 @@ export function listOrganizations() {
 
 /**
  * Self-signups of the last `days` days by campaign source. Organizations created
- * by the platform admin have no Stripe customer and are left out.
+ * by the platform admin have no Stripe customer and are left out, and so are
+ * internal test organizations (see organizations.activation.ts).
  */
 export async function signupFunnel(days: number, now = new Date()) {
   const rows = await prisma.organization.findMany({
     where: { stripeCustomerId: { not: null }, createdAt: { gte: new Date(now.getTime() - days * 86400000) } },
     select: {
+      name: true,
       signupSource: true,
       subscriptionStatus: true,
-      _count: { select: { quotes: true } },
+      _count: { select: { quotes: true, works: true, users: true } },
       quotes: { where: { publicLinks: { some: {} } }, select: { id: true }, take: 1 },
     },
   });
-  const empty = () => ({ signups: 0, trialStarted: 0, firstQuote: 0, sentQuote: 0, paying: 0 });
+  const empty = () => ({ signups: 0, trialStarted: 0, firstWork: 0, firstQuote: 0, sentQuote: 0, secondUser: 0, paying: 0 });
   const total = empty();
   const sources = new Map<string, ReturnType<typeof empty>>();
   for (const row of rows) {
+    if (isExcludedName(row.name)) continue;
     const source = row.signupSource ?? 'direto';
     const bucket = sources.get(source) ?? empty();
     sources.set(source, bucket);
@@ -41,8 +45,10 @@ export async function signupFunnel(days: number, now = new Date()) {
       counts.signups++;
       // 'incomplete' and 'incomplete_expired' never got to the trial.
       if (row.subscriptionStatus && !row.subscriptionStatus.startsWith('incomplete')) counts.trialStarted++;
+      if (row._count.works) counts.firstWork++;
       if (row._count.quotes) counts.firstQuote++;
       if (row.quotes.length) counts.sentQuote++;
+      if (row._count.users >= 2) counts.secondUser++;
       if (row.subscriptionStatus === 'active') counts.paying++;
     }
   }

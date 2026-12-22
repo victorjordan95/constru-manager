@@ -1,6 +1,6 @@
 import { api } from '@/lib/axios'
 import { compressImage } from '@/lib/compressImage'
-import type { Organization, CurrentOrganization, UpdateOrgSettingsPayload, SignupFunnelData } from './types'
+import type { Organization, CurrentOrganization, UpdateOrgSettingsPayload, SignupFunnelData, ActivationData } from './types'
 
 export async function listOrganizations(): Promise<Organization[]> {
   const { data } = await api.get<Organization[]>('/organizations')
@@ -9,6 +9,11 @@ export async function listOrganizations(): Promise<Organization[]> {
 
 export async function getSignupFunnel(days: number): Promise<SignupFunnelData> {
   const { data } = await api.get<SignupFunnelData>('/organizations/funnel', { params: { days } })
+  return data
+}
+
+export async function getActivation(weeks: number): Promise<ActivationData> {
+  const { data } = await api.get<ActivationData>('/organizations/activation', { params: { weeks } })
   return data
 }
 

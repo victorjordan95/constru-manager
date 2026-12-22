@@ -3,8 +3,8 @@ import { useSignupFunnel } from './hooks'
 import type { FunnelCounts } from './types'
 
 const columns: [keyof FunnelCounts, string][] = [
-  ['signups', 'Cadastros'], ['trialStarted', 'Iniciou o teste'], ['firstQuote', 'Criou orçamento'],
-  ['sentQuote', 'Enviou ao cliente'], ['paying', 'Pagando hoje'],
+  ['signups', 'Cadastros'], ['trialStarted', 'Iniciou o teste'], ['firstWork', 'Criou obra'], ['firstQuote', 'Criou orçamento'],
+  ['sentQuote', 'Enviou ao cliente'], ['secondUser', 'Tem 2º usuário'], ['paying', 'Pagando hoje'],
 ]
 
 export function SignupFunnel() {
