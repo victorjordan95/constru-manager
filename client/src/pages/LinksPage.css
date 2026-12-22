@@ -24,6 +24,22 @@
 .bio-links__checklist-title { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 25px; font-weight: 800; line-height: 1.15; }
 .bio-links__checklist > span:last-child { font-size: 16px; line-height: 1.5; }
 .bio-links__choices svg { flex: 0 0 24px; width: 24px; height: 24px; }
+.bio-links__share-row { margin-top: 12px; display: flex; justify-content: flex-end; }
+.bio-links__share {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--brand-cream);
+  background: transparent;
+  border: 1.5px solid color-mix(in oklch, var(--brand-cream) 45%, transparent);
+  border-radius: var(--brand-radius);
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: background-color 180ms var(--brand-ease), border-color 180ms var(--brand-ease);
+}
+.bio-links__share:hover { border-color: var(--brand-cream); background: color-mix(in oklch, var(--brand-cream) 10%, transparent); }
+.bio-links__share:focus-visible { outline: 3px solid var(--brand-amber); outline-offset: 4px; }
 .bio-links__nav { margin-top: 20px; }
 .bio-links__nav a { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 4px; border-bottom: 1px solid color-mix(in oklch, var(--brand-cream) 38%, transparent); transition: color 180ms var(--brand-ease); }
 .bio-links__nav a:hover { color: var(--brand-amber); }

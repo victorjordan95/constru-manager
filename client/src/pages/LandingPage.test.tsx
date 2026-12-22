@@ -27,3 +27,15 @@ describe('LandingPage', () => {
     expect(html).toContain('Obra, valores e nomes fictícios, só para mostrar como o Cantrus funciona.')
   })
 })
+
+describe('LandingPage Open Graph / Twitter Card tags', () => {
+  it('sets an absolute og:image and og:url for the preview banner', () => {
+    expect(html).toContain('property="og:image" content="https://cantrus.vercel.app/og-image.png"')
+    expect(html).toContain('property="og:url" content="https://cantrus.vercel.app/"')
+  })
+
+  it('uses summary_large_image (matching the 1200x630 banner) and includes twitter:image', () => {
+    expect(html).toContain('name="twitter:card" content="summary_large_image"')
+    expect(html).toContain('name="twitter:image" content="https://cantrus.vercel.app/og-image.png"')
+  })
+})
