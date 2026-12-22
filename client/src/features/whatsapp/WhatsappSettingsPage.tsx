@@ -12,6 +12,7 @@ import { getIntegration, getBindings, getChatChoices, errorMessage, formatWhen, 
 import '@/components/ui.css'
 import '@/features/pending/pending.css'
 import './whatsapp.css'
+import { WhatsappConnection } from './WhatsappConnection'
 
 type Task = { action: 'toggle' | 'bind' | 'remove' | 'sync'; id?: string }
 type Area = 'connection' | 'bind' | 'list'
@@ -20,9 +21,9 @@ const ICON_CHAT = 'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20.5l1.5-
 
 function connectionState(status: IntegrationStatus): { badge: string; tone: string; text: string } {
   if (status.connectionChanged) return { badge: 'Linha alterada', tone: 'p-badge--danger', text: 'A linha foi alterada. Solicite ao operador a revisão dos vínculos.' }
-  if (!status.configured) return { badge: 'Não configurada', tone: 'p-badge--warn', text: 'A conexão ainda não foi configurada. Solicite ao responsável técnico a vinculação do número empresarial.' }
+  if (!status.configured) return { badge: 'Em preparação', tone: 'p-badge--warn', text: 'O serviço do WhatsApp ainda não está disponível para esta empresa.' }
   if (status.enabled) return { badge: 'Acompanhamento ativo', tone: 'p-badge--ok', text: 'Acompanhamento habilitado para as conversas escolhidas abaixo.' }
-  return { badge: 'Pausado', tone: '', text: 'Conexão configurada. Habilite para escolher as conversas.' }
+  return { badge: 'Pausado', tone: '', text: 'Conecte seu número e habilite o acompanhamento para escolher as conversas.' }
 }
 
 export function WhatsappSettingsPage() {
@@ -83,12 +84,13 @@ export function WhatsappSettingsPage() {
                 <p>{state!.text}</p>
                 {status.data.configured && <p className="wa-meta">{status.data.lastSyncedAt ? 'Última recuperação: ' + formatWhen(status.data.lastSyncedAt) : 'Nenhuma recuperação concluída ainda.'}</p>}
               </div>
-              {status.data.configured && !status.data.connectionChanged && <div className="wa-actions">
+              {status.data.configured && !status.data.connectionChanged && status.data.enabled && <div className="wa-actions">
                 {status.data.enabled && <button type="button" className="p-btn p-btn--secondary" disabled={mutation.isPending} onClick={() => run({ action: 'sync' })}>Recuperar mensagens agora</button>}
                 <button type="button" className={'p-btn ' + (status.data.enabled ? 'p-btn--ghost' : 'p-btn--primary')} disabled={mutation.isPending} onClick={() => run({ action: 'toggle' })}>{status.data.enabled ? 'Pausar acompanhamento' : 'Habilitar acompanhamento'}</button>
               </div>}
             </div>
             {feedback('connection')}
+            <WhatsappConnection ready={status.data.configured && !status.data.connectionChanged} trackingEnabled={status.data.enabled} trackingBusy={mutation.isPending} onEnableTracking={() => run({ action: 'toggle' })} />
             {status.data.lastError && <p className="pending-warning wa-warning" role="alert">{status.data.lastError}</p>}
           </>}
         </div>

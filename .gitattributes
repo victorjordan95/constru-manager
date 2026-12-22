@@ -1,2 +1,2 @@
 # Unified patches contain intentional single-space context lines.
-docs/integrations/whatsapp-dash.patch -whitespace
+docs/integrations/whatsapp-dash.patch text eol=lf -whitespace

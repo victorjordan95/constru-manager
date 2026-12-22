@@ -13,6 +13,14 @@
 .wa-page > .works-action-button:not(:disabled):hover { border-color: var(--color-neutral-500); background: var(--color-surface); color: var(--color-neutral-800); }
 
 .wa-stack { display: grid; gap: 16px; }
+.wa-pairing { display: grid; gap: 16px; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--color-neutral-200); }
+.wa-pairing__head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.wa-pairing__head h3 { margin: 0; font-size: 1rem; }
+.wa-pairing__instructions { display: grid; justify-items: start; gap: 16px; max-width: 65ch; line-height: 1.55; }
+.wa-pairing__qr { display: block; width: 320px; max-width: 100%; height: auto; }
+.wa-pairing__code { font-family: monospace; font-size: 2rem; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.wa-pairing__phone { display: grid; justify-items: start; gap: 12px; max-width: 420px; }
+.wa-pairing__phone .wa-field { width: 100%; }
 .wa-lead, .wa-connection p { max-width: 72ch; color: var(--color-neutral-800); line-height: 1.55; }
 .wa-meta { color: var(--color-neutral-700); font-size: 0.8125rem; line-height: 1.5; }
 .wa-meta strong { color: var(--color-neutral-900); font-weight: 700; }

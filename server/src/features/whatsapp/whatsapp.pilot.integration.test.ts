@@ -43,7 +43,7 @@ it('allows only the named production account, even when another user is ADMIN in
   expect((await get('/integrations/whatsapp/access', owner)).body).toEqual({ allowed: true })
   expect((await get('/integrations/whatsapp/access', other)).body).toEqual({ allowed: false })
   expect((await get('/integrations/whatsapp', owner)).status).toBe(200)
-  for (const path of ['', '/bindings', '/messages/' + messageId, '/messages/' + messageId + '/media', '/messages/' + messageId + '/costs']) {
+  for (const path of ['', '/connection', '/bindings', '/messages/' + messageId, '/messages/' + messageId + '/media', '/messages/' + messageId + '/costs']) {
     expect((await get('/integrations/whatsapp' + path, other)).status).toBe(403)
   }
   for (const method of ['put', 'post', 'patch', 'delete'] as const) {

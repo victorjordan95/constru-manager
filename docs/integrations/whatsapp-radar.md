@@ -25,7 +25,7 @@ As credenciais não são retornadas pela API nem incluídas no bundle do navegad
 
 Com o mapa vazio (padrão), o worker não agenda timers nem consulta o banco. Assim, uma instalação ainda sem WhatsApp provisionado mantém o comportamento de repouso do servidor.
 
-4. Reiniciar o backend. No Cantrus, abrir Radar da Obra → Acompanhar WhatsApp como ADMIN e habilitar o acompanhamento.
+4. Reiniciar o backend. No Cantrus, abrir Radar da Obra → Acompanhar WhatsApp como ADMIN. Usar Conectar WhatsApp para QR Code ou Conectar pelo número para gerar código no mesmo celular. Depois de conectar o aparelho, habilitar o acompanhamento. Pareamento não ativa acompanhamento automaticamente.
 5. No dash, criar webhook apontando para https://API_DO_CANTRUS/integrations/whatsapp/webhook/ID_DA_EMPRESA. Usar o mesmo segredo provisionado no backend. Selecionar message.received, message.sent e message.updated, ou todos os eventos. Localmente, o dash bloqueia destinos privados por padrão; WEBHOOK_ALLOW_PRIVATE=true deve ser usado somente no ambiente de desenvolvimento.
 6. Buscar conversas e vinculá-las a obras da empresa. Cada conversa pertence a uma obra; para fornecedor compartilhado por várias obras, usar conversas/grupos específicos. Nenhuma mensagem de conversa não escolhida é persistida.
 7. Usar Recuperar mensagens agora para conferir conectividade e observar o horário/erro de recuperação. O worker também recupera a cada 60 segundos, incluindo após reinício. O Radar já atualiza a cada 60 segundos em primeiro plano.
