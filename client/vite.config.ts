@@ -13,7 +13,17 @@ export default defineConfig({
   plugins: [react()],
   // Maps are uploaded to Rollbar and deleted by scripts/upload-sourcemaps.mjs; 'hidden' omits the
   // sourceMappingURL comment so browsers never ask for them.
-  build: { sourcemap: 'hidden' },
+  build: {
+    sourcemap: 'hidden',
+    // links.html gives /links its own static og:/twitter: tags (crawlers don't run
+    // the Helmet-based JS ones) while sharing the same app bundle as index.html.
+    rollupOptions: {
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        links: resolve(import.meta.dirname, 'links.html'),
+      },
+    },
+  },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

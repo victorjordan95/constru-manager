@@ -241,12 +241,15 @@ export function LandingPage() {
           content="Sistema de gestão para construtoras, empreiteiros e profissionais da construção civil."
         />
         <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary" />
+        <meta property="og:url" content="https://cantrus.vercel.app/" />
+        <meta property="og:image" content="https://cantrus.vercel.app/og-image.png" />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Cantrus · Gestão de obras" />
         <meta
           name="twitter:description"
           content="Sistema de gestão para construtoras, empreiteiros e profissionais da construção civil."
         />
+        <meta name="twitter:image" content="https://cantrus.vercel.app/og-image.png" />
       </Helmet>
       <BrandFonts />
 
