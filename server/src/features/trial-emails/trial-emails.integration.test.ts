@@ -2,11 +2,17 @@ import request from 'supertest'
 import app from '../../app'
 import { prisma } from '../../lib/prisma'
 import { sendEmail } from '../../lib/email'
+import { stripe } from '../../lib/stripe'
 import { sendTrialEmails, startTrialEmailsJob, unsubscribeUrl } from './trial-emails.service'
 
 // Simulated provider: no real e-mail ever leaves the test.
 jest.mock('../../lib/email', () => ({ sendEmail: jest.fn(), sendPasswordResetEmail: jest.fn() }))
 const sendMock = sendEmail as jest.MockedFunction<typeof sendEmail>
+// Simulated Stripe: the D5 reads trial end and price from the subscription.
+jest.mock('../../lib/stripe', () => ({ stripe: { subscriptions: { retrieve: jest.fn() } } }))
+const retrieveMock = stripe.subscriptions.retrieve as unknown as jest.Mock
+const TRIAL_END = Math.floor(new Date('2019-06-22T15:00:00Z').getTime() / 1000)
+const trialingSub = { status: 'trialing', trial_end: TRIAL_END, items: { data: [{ price: { unit_amount: 14900, currency: 'brl', recurring: { interval: 'month' } } }] } }
 
 // Organizations "created" in June 2019: the e-mail windows are relative to NOW,
 // so rows other tests create with now() never qualify.
@@ -25,6 +31,7 @@ async function org(name: string, hours: number, opts: { status?: string | null; 
       isActive: opts.active ?? true,
       subscriptionStatus: opts.status === undefined ? 'trialing' : opts.status,
       stripeCustomerId: opts.customer === false ? null : `cus_trial_${stamp}_${orgIds.length}`,
+      stripeSubscriptionId: opts.customer === false ? null : `sub_trial_${stamp}_${orgIds.length}`,
       trialEmailsOptOutAt: opts.optOut ? ago(1) : null,
     },
   })
@@ -58,6 +65,7 @@ async function cleanup() {
 beforeEach(async () => {
   await cleanup()
   sendMock.mockReset().mockResolvedValue(undefined)
+  retrieveMock.mockReset().mockResolvedValue(trialingSub)
   process.env.TRIAL_EMAILS_ENABLED = 'true'
 })
 
@@ -97,11 +105,34 @@ describe('sendTrialEmails', () => {
     expect(email.headers).toEqual({ 'List-Unsubscribe': `<${unsubscribeUrl(target)}>` })
   })
 
-  it('D5 summarizes what the account registered (works and active quotes)', async () => {
-    await org('Reformas Beta', 5 * 24 + 2, { works: 2, quotes: 1, inactiveQuotes: 1 })
+  it('D5 summarizes the account and states first charge date, amount and how to cancel, from Stripe', async () => {
+    const id = await org('Reformas Beta', 5 * 24 + 2, { works: 2, quotes: 1, inactiveQuotes: 1 })
+    await sendTrialEmails({ now: NOW })
+    expect(retrieveMock).toHaveBeenCalledWith(`sub_trial_${stamp}_${orgIds.indexOf(id)}`)
+    expect(sentSubjects()).toEqual(['Seu teste do Cantrus acaba em 2 dias'])
+    const { text, html } = sendMock.mock.calls[0][0]
+    expect(text).toContain('registrou 2 obra(s) e 1 orçamento(s)')
+    expect(text).toContain('a primeira cobrança de R$ 149,00/mês será em 22/06/2019, no cartão informado no cadastro')
+    expect(text).toContain('Configurações > Assinatura > Gerenciar assinatura')
+    expect(html).toContain('http://localhost:5173/settings')
+  })
+
+  it('D5 waits when Stripe has no trial data or is unreachable (nothing sent, nothing marked)', async () => {
+    const id = await org('Reformas Beta', 5 * 24 + 2)
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    retrieveMock.mockResolvedValueOnce({ ...trialingSub, trial_end: null })
+    await sendTrialEmails({ now: NOW })
+    retrieveMock.mockResolvedValueOnce({ ...trialingSub, status: 'active' })
+    await sendTrialEmails({ now: NOW })
+    retrieveMock.mockRejectedValueOnce(Object.assign(new Error(`network ${id}`), { code: 'ECONNRESET' }))
+    await sendTrialEmails({ now: NOW })
+    expect(sendMock).not.toHaveBeenCalled()
+    expect(await prisma.trialEmail.count({ where: { organizationId: id } })).toBe(0)
+    expect(JSON.stringify(spy.mock.calls)).not.toContain(id)
+    // Next run with Stripe back: the D5 goes.
     await sendTrialEmails({ now: NOW })
     expect(sentSubjects()).toEqual(['Seu teste do Cantrus acaba em 2 dias'])
-    expect(sendMock.mock.calls[0][0].text).toContain('registrou 2 obra(s) e 1 orçamento(s)')
+    spy.mockRestore()
   })
 
   it('D7 goes when the trial ended without payment, not to paying or abandoned checkouts', async () => {
@@ -135,12 +166,15 @@ describe('sendTrialEmails', () => {
 
   it('a failed send is marked and not retried', async () => {
     const id = await org('Construtora Alfa', 30)
-    sendMock.mockRejectedValueOnce(new Error('smtp down'))
+    sendMock.mockRejectedValueOnce(Object.assign(new Error(`smtp down for ${recipientsOf(id)} ${id}`), { code: 'EENVELOPE' }))
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {})
     expect(await sendTrialEmails({ now: NOW })).toEqual({ enabled: true, sent: 0, failed: 1 })
     await sendTrialEmails({ now: new Date(NOW.getTime() + H) })
     expect(sendMock).toHaveBeenCalledTimes(1)
     expect(await prisma.trialEmail.findFirst({ where: { organizationId: id } })).toMatchObject({ kind: 'D1', failed: true })
+    // The log carries only the kind and an error code: no organization id, no address.
+    expect(spy).toHaveBeenCalledWith('[trial-emails] D1 send failed | EENVELOPE')
+    expect(JSON.stringify(spy.mock.calls)).not.toMatch(new RegExp(`${id}|@test\\.local`))
     spy.mockRestore()
   })
 

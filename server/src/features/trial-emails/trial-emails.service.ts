@@ -3,6 +3,7 @@ import { Prisma, TrialEmailKind } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { env } from '../../config/env';
 import { sendEmail, OutgoingEmail } from '../../lib/email';
+import { stripe } from '../../lib/stripe';
 import { isExcludedName } from '../organizations/organizations.activation';
 import { TRIAL_EMAIL_TEXTS, TRIAL_EMAIL_FOOTER, TRIAL_EMAIL_UNSUBSCRIBE_LABEL } from './trial-emails.texts';
 
@@ -27,7 +28,7 @@ type Rule = {
 
 export const TRIAL_EMAIL_RULES: Rule[] = [
   { kind: 'D1', minDays: 1, maxDays: 4, statuses: ['trialing'], onlyWithoutWorks: true, path: '/works' },
-  { kind: 'D5', minDays: 5, maxDays: 7, statuses: ['trialing'], path: '/works' },
+  { kind: 'D5', minDays: 5, maxDays: 7, statuses: ['trialing'], path: '/settings' },
   // Trial over and not paying. "incomplete*" without a trial is an abandoned checkout, not a trial.
   { kind: 'D7', minDays: 7, maxDays: 14, statuses: ['past_due', 'canceled', 'unpaid', 'paused'], path: '/subscription-required' },
 ];
@@ -61,6 +62,24 @@ export async function unsubscribeOrganization(organizationId: string): Promise<v
   });
 }
 
+export type TrialBilling = { firstCharge: string; amount: string };
+
+// D5 states the first charge date and amount, so both come from the live
+// subscription in Stripe (trial end and plan price), never from a guess.
+// Anything missing or unexpected returns null and the D5 is not sent.
+export async function trialBillingDetails(subscriptionId: string | null): Promise<TrialBilling | null> {
+  if (!subscriptionId) return null;
+  const sub = await stripe.subscriptions.retrieve(subscriptionId);
+  const price = sub.items?.data?.[0]?.price;
+  if (sub.status !== 'trialing' || !sub.trial_end || !price?.unit_amount || !price.currency || price.recurring?.interval !== 'month') return null;
+  return {
+    firstCharge: new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' })
+      .format(new Date(sub.trial_end * 1000)),
+    amount: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: price.currency.toUpperCase() })
+      .format(price.unit_amount / 100).replace(/\u00a0/g, ' '),
+  };
+}
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 }
@@ -71,11 +90,14 @@ function fill(template: string, values: Record<string, string>): string {
 
 export function renderTrialEmail(
   kind: TrialEmailKind,
-  { to, organizationId, companyName, works, quotes }: { to: string; organizationId: string; companyName: string; works: number; quotes: number },
+  { to, organizationId, companyName, works, quotes, billing }: { to: string; organizationId: string; companyName: string; works: number; quotes: number; billing?: TrialBilling | null },
 ): OutgoingEmail {
   const text = TRIAL_EMAIL_TEXTS[kind];
   const rule = TRIAL_EMAIL_RULES.find((r) => r.kind === kind) as Rule;
-  const values = { empresa: companyName, obras: String(works), orcamentos: String(quotes) };
+  const values = {
+    empresa: companyName, obras: String(works), orcamentos: String(quotes),
+    data_cobranca: billing?.firstCharge ?? '', valor: billing?.amount ?? '',
+  };
   const link = `${env.FRONTEND_URL}${rule.path}`;
   const stop = unsubscribeUrl(organizationId);
   const paragraphs = text.paragraphs.map((p) => fill(p, values));
@@ -89,6 +111,12 @@ export function renderTrialEmail(
     </div>`;
   const plain = [...paragraphs, '', `${text.button}: ${link}`, '', TRIAL_EMAIL_FOOTER, `${TRIAL_EMAIL_UNSUBSCRIBE_LABEL}: ${stop}`].join('\n');
   return { to, subject: fill(text.subject, values), html, text: plain, headers: { 'List-Unsubscribe': `<${stop}>` } };
+}
+
+// Error messages from SMTP/Stripe can echo the recipient: log only a code.
+function errorCode(err: unknown): string {
+  const e = err as { code?: unknown; responseCode?: unknown; name?: unknown };
+  return String(e?.code ?? e?.responseCode ?? e?.name ?? 'unknown').slice(0, 40);
 }
 
 export type TrialEmailRunResult = { enabled: boolean; sent: number; failed: number };
@@ -117,6 +145,7 @@ export async function sendTrialEmails({
       select: {
         id: true,
         name: true,
+        stripeSubscriptionId: true,
         users: { where: { role: 'ADMIN', isActive: true }, orderBy: { createdAt: 'asc' }, take: 1, select: { email: true } },
       },
       orderBy: { createdAt: 'asc' },
@@ -126,6 +155,17 @@ export async function sendTrialEmails({
     for (const org of candidates) {
       const to = org.users[0]?.email;
       if (!to || isExcludedName(org.name)) continue;
+      let billing: TrialBilling | null = null;
+      if (rule.kind === 'D5') {
+        // Read before claiming: if Stripe is down the D5 just waits for the next run.
+        try {
+          billing = await trialBillingDetails(org.stripeSubscriptionId);
+        } catch (err) {
+          console.error(`[trial-emails] D5 billing lookup failed | ${errorCode(err)}`);
+          continue;
+        }
+        if (!billing) continue;
+      }
       try {
         await prisma.trialEmail.create({ data: { organizationId: org.id, kind: rule.kind, sentAt: now } });
       } catch (err) {
@@ -139,12 +179,13 @@ export async function sendTrialEmails({
         ])
         : [0, 0];
       try {
-        await send(renderTrialEmail(rule.kind, { to, organizationId: org.id, companyName: org.name, works, quotes }));
+        await send(renderTrialEmail(rule.kind, { to, organizationId: org.id, companyName: org.name, works, quotes, billing }));
         sent++;
       } catch (err) {
         failed++;
         await prisma.trialEmail.updateMany({ where: { organizationId: org.id, kind: rule.kind }, data: { failed: true } });
-        console.error(`[trial-emails] ${rule.kind} send failed | org=${org.id} | ${(err as Error).message}`);
+        // No organization id or address in the log: only the kind and an error code.
+        console.error(`[trial-emails] ${rule.kind} send failed | ${errorCode(err)}`);
       }
     }
   }
@@ -162,7 +203,7 @@ export function startTrialEmailsJob({ intervalMs = 3600000 } = {}): () => void {
     try {
       await sendTrialEmails();
     } catch (err) {
-      console.error('[trial-emails] job error:', (err as Error).message);
+      console.error('[trial-emails] job error:', errorCode(err));
     } finally {
       running = false;
     }

@@ -1,7 +1,9 @@
 // TEXTOS DOS E-MAILS DO PERÍODO DE TESTE: edite aqui.
 //
 // - Cada parágrafo é uma linha da lista `paragraphs`.
-// - Marcadores trocados no envio: {{empresa}}, {{obras}}, {{orcamentos}}.
+// - Marcadores trocados no envio: {{empresa}}, {{obras}}, {{orcamentos}};
+//   no D5 também {{data_cobranca}} e {{valor}}, lidos da assinatura na Stripe
+//   (fim do teste e preço do plano). Sem esses dados o D5 não sai.
 // - O botão leva ao link do próprio e-mail (D1: obras, D5: obras, D7: assinatura).
 // - O rodapé com "parar de receber" é acrescentado sozinho em todos.
 //
@@ -29,9 +31,10 @@ export const TRIAL_EMAIL_TEXTS: Record<'D1' | 'D5' | 'D7', TrialEmailText> = {
       'Olá, {{empresa}}!',
       'Seu período de teste termina em 2 dias.',
       'Até agora sua conta registrou {{obras}} obra(s) e {{orcamentos}} orçamento(s).',
-      'Se quiser continuar, não precisa fazer nada: a assinatura começa ao fim do teste com o cartão informado no cadastro. Para mudar ou cancelar, use a área de assinatura.',
+      'Se não fizer nada, a assinatura continua: a primeira cobrança de {{valor}}/mês será em {{data_cobranca}}, no cartão informado no cadastro. Sem fidelidade.',
+      'Para cancelar antes e não pagar nada, entre no Cantrus e vá em Configurações > Assinatura > Gerenciar assinatura.',
     ],
-    button: 'Abrir o Cantrus',
+    button: 'Gerenciar assinatura',
   },
   D7: {
     subject: 'Seu teste do Cantrus acabou',
