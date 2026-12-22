@@ -4,6 +4,7 @@ import { authorize } from '../../middlewares/authorize';
 import {
   handleListOrgs,
   handleSignupFunnel,
+  handleActivation,
   handleCreateOrg,
   handleUpdateOrg,
   handleCreateAdmin,
@@ -30,6 +31,7 @@ organizationsRouter.post(
 organizationsRouter.use(authenticate, authorize('SUPER_ADMIN'));
 organizationsRouter.get('/', handleListOrgs);
 organizationsRouter.get('/funnel', handleSignupFunnel);
+organizationsRouter.get('/activation', handleActivation);
 organizationsRouter.post('/', handleCreateOrg);
 organizationsRouter.patch('/:id', handleUpdateOrg);
 organizationsRouter.post('/:orgId/admin', handleCreateAdmin);

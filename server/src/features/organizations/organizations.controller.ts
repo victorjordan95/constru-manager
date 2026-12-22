@@ -15,6 +15,7 @@ import {
   updateOrgLogoUrl,
   updateOrgSettings,
 } from './organizations.service';
+import { activationByWeek, ACTIVATION_WEEKS_MAX } from './organizations.activation';
 
 const createOrgSchema = z.object({ name: z.string().min(1) });
 const updateOrgSchema = z.object({
@@ -38,6 +39,21 @@ export const upload = multer({
 export async function handleListOrgs(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     res.json(await listOrganizations());
+  } catch (err) {
+    next(err);
+  }
+}
+
+const activationQuerySchema = z.object({ weeks: z.coerce.number().int().min(1).max(ACTIVATION_WEEKS_MAX).default(8) });
+
+export async function handleActivation(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const parsed = activationQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid input', code: 'VALIDATION_ERROR' });
+      return;
+    }
+    res.json(await activationByWeek(parsed.data.weeks));
   } catch (err) {
     next(err);
   }

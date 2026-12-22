@@ -32,5 +32,13 @@ export interface UpdateOrgSettingsPayload {
   pix?: PixSettings | null
 }
 
-export type FunnelCounts = { signups: number; trialStarted: number; firstQuote: number; sentQuote: number; paying: number }
+export type FunnelCounts = { signups: number; trialStarted: number; firstWork: number; firstQuote: number; sentQuote: number; secondUser: number; paying: number }
 export type SignupFunnelData = { days: number; total: FunnelCounts; sources: Array<FunnelCounts & { source: string }> }
+export type ActivationCohort = {
+  week: string; signups: number; firstWork: number; sentQuote: number; secondUser: number; paying: number
+  trialComplete: boolean; medianHoursToFirstWork: number | null; medianHoursToFirstSentQuote: number | null
+}
+export type ActivationData = {
+  weeks: number; timezone: string; cohorts: ActivationCohort[]
+  excluded: { testAccounts: number }; notMeasured: Record<string, string>; limitations: string[]
+}

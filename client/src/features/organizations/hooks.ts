@@ -8,6 +8,7 @@ import {
   updateOrgSettings,
   uploadOrgLogo,
   getSignupFunnel,
+  getActivation,
 } from './api'
 import type { UpdateOrgSettingsPayload } from './types'
 
@@ -17,6 +18,10 @@ export function useOrganizations(options?: { enabled?: boolean }) {
 
 export function useSignupFunnel(days: number) {
   return useQuery({ queryKey: ['organizations', 'funnel', days], queryFn: () => getSignupFunnel(days), placeholderData: keepPreviousData })
+}
+
+export function useActivation(weeks: number) {
+  return useQuery({ queryKey: ['organizations', 'activation', weeks], queryFn: () => getActivation(weeks), placeholderData: keepPreviousData })
 }
 
 export function useCreateOrganization() {
