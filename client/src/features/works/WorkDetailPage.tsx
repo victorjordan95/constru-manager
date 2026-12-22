@@ -2,7 +2,7 @@ import { PendingReturnLink } from '@/features/pending/SourceLink'
 import { validateSourceSearch } from '@/features/pending/source-search'
 import '@/features/pending/pending.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { api } from '@/lib/axios'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { PageLoading } from '@/components/PageLoading'
@@ -24,11 +24,14 @@ import {
   useUpdateStage,
   useUpdateWork,
   useWork,
+  useWorks,
   useWorkTemplates,
   useWorkUsers,
 } from './hooks'
 import type { CreateStagePayload, UpdateStagePayload, UpdateWorkPayload, WorkFileCategory, WorkStage, WorkStatus } from './types'
 import { formatPropertyType, formatWorkDate, formatWorkFileCategory, formatWorkFileSize, formatWorkStatus } from './works.utils'
+import { isFirstEligibleWork } from './firstWorkGuideState'
+import { FirstWorkGuide } from './FirstWorkGuide'
 import { WorkStageEditor } from './WorkStageEditor'
 import { WorkStatusBadge } from './WorkStatusBadge'
 import { WorkFinancialSummary } from './WorkFinancialSummary'
@@ -146,8 +149,11 @@ export function WorkDetailPage() {
   const { stageId, returnTo } = useSearch({ strict: false }) as ReturnType<typeof validateSourceSearch>
   const { id } = useParams({ strict: false }) as { id: string }
   const { data: work, isLoading, error } = useWork(id)
+  const navigate = useNavigate()
   useEffect(() => { if (stageId && work) { const node = document.getElementById(`stage-${stageId}`); node?.focus(); node?.scrollIntoView({ block: 'center' }) } }, [stageId, work])
   const { user } = useAuthStore()
+  const { data: allWorks = [] } = useWorks()
+  const isFirstWork = useMemo(() => (work ? isFirstEligibleWork(allWorks, work.id) : false), [allWorks, work])
   const canEdit = user?.role === 'ADMIN' || user?.role === 'SALES'
   const { data: users = [] } = useWorkUsers()
   const { data: templates = [] } = useWorkTemplates({ enabled: canEdit })
@@ -431,6 +437,16 @@ export function WorkDetailPage() {
           </button>
         </div>
       </header>
+
+      {user && isFirstWork && (
+        <FirstWorkGuide
+          userId={user.userId}
+          workId={work.id}
+          onOpenBudgets={() => void navigate({ to: '/quotes' as never })}
+          onOpenStage={() => setAddingStage(true)}
+          onOpenCashBook={() => void navigate({ to: '/cash-book' as never })}
+        />
+      )}
 
       <WorkTabs workId={work.id} />
 

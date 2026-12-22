@@ -1718,3 +1718,37 @@
 .works-portal__active { display: grid; gap: 10px; margin: 12px 0; }
 .works-portal__check { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; }
 .works-portal__actions a.works-action-button { text-decoration: none; }
+
+.works-first-guide { margin-bottom: var(--space-3); }
+.works-first-guide h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.works-first-guide > p { margin: 0 0 12px; color: var(--color-neutral-700); }
+.works-first-guide__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.works-first-guide__steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.works-first-guide__step {
+  border: 1px solid var(--color-neutral-300);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+.works-first-guide__step--current { border-color: var(--color-primary); }
+.works-first-guide__step-name { font-weight: 650; display: block; }
+.works-first-guide__step-status { color: var(--color-neutral-600); font-size: 0.8125rem; display: block; }
+.works-first-guide__step-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.works-first-guide .works-action-button { min-height: 44px; min-width: 44px; }
+.works-first-guide-resume { margin: 0 0 var(--space-3); }
+.works-first-guide-resume__link {
+  background: none;
+  border: none;
+  padding: 10px 0;
+  min-height: 44px;
+  color: var(--color-primary);
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .works-first-guide__actions,
+  .works-first-guide__step-actions { flex-direction: column; align-items: stretch; }
+}
