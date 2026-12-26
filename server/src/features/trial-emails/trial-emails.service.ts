@@ -3,7 +3,7 @@ import { Prisma, TrialEmailKind } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { env } from '../../config/env';
 import { sendEmail, OutgoingEmail } from '../../lib/email';
-import { stripe } from '../../lib/stripe';
+import { getTrialBilling, errorCode } from '../billing/trial-billing';
 import { isExcludedName } from '../organizations/organizations.activation';
 import { TRIAL_EMAIL_TEXTS, TRIAL_EMAIL_FOOTER, TRIAL_EMAIL_UNSUBSCRIBE_LABEL } from './trial-emails.texts';
 
@@ -65,19 +65,16 @@ export async function unsubscribeOrganization(organizationId: string): Promise<v
 
 export type TrialBilling = { firstCharge: string; amount: string };
 
-// D5 states the first charge date and amount, so both come from the live
-// subscription in Stripe (trial end and plan price), never from a guess.
-// Anything missing or unexpected returns null and the D5 is not sent.
+// D5 states the first charge date and amount from the live subscription
+// (shared with the in-app trial summary). Null = the D5 is not sent.
 export async function trialBillingDetails(subscriptionId: string | null): Promise<TrialBilling | null> {
-  if (!subscriptionId) return null;
-  const sub = await stripe.subscriptions.retrieve(subscriptionId);
-  const price = sub.items?.data?.[0]?.price;
-  if (sub.status !== 'trialing' || !sub.trial_end || !price?.unit_amount || !price.currency || price.recurring?.interval !== 'month') return null;
+  const raw = await getTrialBilling(subscriptionId);
+  if (!raw) return null;
   return {
     firstCharge: new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' })
-      .format(new Date(sub.trial_end * 1000)),
-    amount: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: price.currency.toUpperCase() })
-      .format(price.unit_amount / 100).replace(/\u00a0/g, ' '),
+      .format(raw.trialEnd),
+    amount: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: raw.currency })
+      .format(raw.amountCents / 100).replace(/\u00a0/g, ' '),
   };
 }
 
@@ -112,12 +109,6 @@ export function renderTrialEmail(
     </div>`;
   const plain = [...paragraphs, '', `${text.button}: ${link}`, '', TRIAL_EMAIL_FOOTER, `${TRIAL_EMAIL_UNSUBSCRIBE_LABEL}: ${stop}`].join('\n');
   return { to, subject: fill(text.subject, values), html, text: plain, headers: { 'List-Unsubscribe': `<${stop}>` } };
-}
-
-// Error messages from SMTP/Stripe can echo the recipient: log only a code.
-function errorCode(err: unknown): string {
-  const e = err as { code?: unknown; responseCode?: unknown; name?: unknown };
-  return String(e?.code ?? e?.responseCode ?? e?.name ?? 'unknown').slice(0, 40);
 }
 
 export type TrialEmailRunResult = { enabled: boolean; sent: number; failed: number };
