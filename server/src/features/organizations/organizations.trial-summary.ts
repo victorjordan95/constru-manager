@@ -1,3 +1,4 @@
+import { Role } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { getTrialBilling, errorCode, TrialBillingRaw } from '../billing/trial-billing';
 
@@ -75,10 +76,21 @@ async function cachedTrialBilling(organizationId: string, subscriptionId: string
   return read;
 }
 
+// Same rule as the subscription screens and routes today (POST /billing/portal
+// and /billing/checkout use authorize('ADMIN'); the client checks role === 'ADMIN').
+// No new permission: only ADMIN sees billing data.
+export function canViewSubscriptionBilling(role: Role): boolean {
+  return role === 'ADMIN';
+}
+
 export type TrialSummary = {
   subscriptionStatus: string | null;
+  // False for roles without access to the subscription: billing fields are
+  // null and Stripe is not called.
+  canViewBilling: boolean;
   // Billing fields come from Stripe (same source as the D5 e-mail). All null
-  // when the account is not in trial, has no subscription, or Stripe fails.
+  // when the account is not in trial, has no subscription, Stripe fails, or
+  // the role cannot see the subscription.
   trialEndsAt: string | null;
   firstChargeAt: string | null;
   daysLeft: number | null;
@@ -88,7 +100,11 @@ export type TrialSummary = {
 
 // Read-only summary for the logged-in organization: numbers only, no names,
 // e-mails or amounts of the account's own records.
-export async function getTrialSummary(organizationId: string, now = new Date()): Promise<TrialSummary | null> {
+export async function getTrialSummary(
+  organizationId: string,
+  { role, now = new Date() }: { role: Role; now?: Date },
+): Promise<TrialSummary | null> {
+  const canViewBilling = canViewSubscriptionBilling(role);
   const org = await prisma.organization.findUnique({
     where: { id: organizationId },
     select: { subscriptionStatus: true, stripeSubscriptionId: true },
@@ -102,12 +118,13 @@ export async function getTrialSummary(organizationId: string, now = new Date()):
     prisma.user.count({ where: { organizationId, isActive: true } }),
   ]);
 
-  const billing = org.subscriptionStatus === 'trialing'
+  const billing = canViewBilling && org.subscriptionStatus === 'trialing'
     ? await cachedTrialBilling(organizationId, org.stripeSubscriptionId)
     : null;
 
   return {
     subscriptionStatus: org.subscriptionStatus,
+    canViewBilling,
     trialEndsAt: billing ? billing.trialEnd.toISOString() : null,
     // With a 7-day trial and card collected at checkout, the first charge is at trial end.
     firstChargeAt: billing ? billing.trialEnd.toISOString() : null,
