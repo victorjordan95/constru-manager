@@ -3,6 +3,9 @@ import app from '../../app'
 import { prisma } from '../../lib/prisma'
 import { stripe } from '../../lib/stripe'
 import { hashPassword, signAccessToken } from '../auth/auth.service'
+import { clearTrialSummaryCache, trialSummaryConfig } from './organizations.trial-summary'
+import { getTrialBilling } from '../billing/trial-billing'
+import { TRIAL_SUMMARY_LIMIT } from './organizations.routes'
 
 // Simulated Stripe: no real call ever leaves the test.
 jest.mock('../../lib/stripe', () => ({ stripe: { subscriptions: { retrieve: jest.fn() } } }))
@@ -58,10 +61,15 @@ beforeAll(async () => {
   paying = await setupOrg('pay', 'active', { works: 1 })
 })
 
-beforeEach(() => {
+const defaults = { ...trialSummaryConfig }
+beforeEach(async () => {
   retrieveMock.mockReset()
   retrieveMock.mockResolvedValue(subscription())
+  clearTrialSummaryCache()
+  Object.assign(trialSummaryConfig, defaults)
+  await prisma.rateLimitBucket.deleteMany({ where: { bucket: 'trial-summary' } })
 })
+afterEach(() => jest.restoreAllMocks())
 
 afterAll(async () => {
   await prisma.cashTransaction.deleteMany({ where: { organizationId: { in: orgIds } } })
@@ -93,7 +101,7 @@ describe('GET /organizations/current/trial-summary', () => {
       // inactive quote and inactive user do not count
       counts: { works: 2, quotes: 1, cashEntries: 3, users: 2 },
     })
-    expect(retrieveMock).toHaveBeenCalledWith(`sub_${UNIQUE}_a`)
+    expect(retrieveMock).toHaveBeenCalledWith(`sub_${UNIQUE}_a`, {}, { timeout: 4000, maxNetworkRetries: 0 })
     // No personal data in the payload.
     expect(JSON.stringify(res.body)).not.toMatch(/@test\.local|Cliente|Obra|Org /)
   })
@@ -108,8 +116,7 @@ describe('GET /organizations/current/trial-summary', () => {
     const res = await get(a.adminToken, `/organizations/current/trial-summary?organizationId=${b.id}&orgId=${b.id}`)
     expect(res.status).toBe(200)
     expect(res.body.counts).toEqual({ works: 2, quotes: 1, cashEntries: 3, users: 2 })
-    expect(retrieveMock).toHaveBeenCalledWith(`sub_${UNIQUE}_a`)
-    expect(retrieveMock).not.toHaveBeenCalledWith(`sub_${UNIQUE}_b`)
+    expect(retrieveMock.mock.calls.map((c) => c[0])).toEqual([`sub_${UNIQUE}_a`])
     const other = await get(b.adminToken)
     expect(other.body.counts).toEqual({ works: 5, quotes: 4, cashEntries: 6, users: 2 })
   })
@@ -129,6 +136,7 @@ describe('GET /organizations/current/trial-summary', () => {
   it('Stripe subscription not in trial or without a monthly price: billing fields null', async () => {
     retrieveMock.mockResolvedValueOnce(subscription({ status: 'active' }))
     expect((await get(a.adminToken)).body.monthlyPrice).toBeNull()
+    clearTrialSummaryCache()
     retrieveMock.mockResolvedValueOnce(subscription({ items: { data: [{ price: { unit_amount: 14900, currency: 'brl', recurring: { interval: 'year' } } }] } }))
     const res = await get(a.adminToken)
     expect(res.body).toMatchObject({ trialEndsAt: null, daysLeft: null, monthlyPrice: null })
@@ -142,6 +150,86 @@ describe('GET /organizations/current/trial-summary', () => {
       counts: { works: 1, quotes: 0, cashEntries: 0, users: 2 },
     })
     expect(retrieveMock).not.toHaveBeenCalled()
+  })
+
+  it('cache hit: a second read (any user of the org) does not call Stripe again', async () => {
+    const first = await get(a.adminToken)
+    const second = await get(a.salesToken)
+    expect(second.body).toEqual(first.body)
+    expect(second.body.monthlyPrice).toEqual({ amountCents: 14900, currency: 'BRL' })
+    expect(retrieveMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('cache expires after the TTL and Stripe is read again', async () => {
+    await get(a.adminToken)
+    const realNow = Date.now()
+    jest.spyOn(Date, 'now').mockReturnValue(realNow + trialSummaryConfig.ttlMs - 1000)
+    await get(a.adminToken)
+    expect(retrieveMock).toHaveBeenCalledTimes(1)
+    jest.spyOn(Date, 'now').mockReturnValue(realNow + trialSummaryConfig.ttlMs + 1000)
+    await get(a.adminToken)
+    expect(retrieveMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('a Stripe failure is cached as null only for a few seconds', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    retrieveMock.mockRejectedValueOnce(Object.assign(new Error('down'), { code: 'api_error' }))
+    const realNow = Date.now()
+    expect((await get(a.adminToken)).body.monthlyPrice).toBeNull()
+    expect((await get(a.adminToken)).body.monthlyPrice).toBeNull()
+    expect(retrieveMock).toHaveBeenCalledTimes(1)
+    jest.spyOn(Date, 'now').mockReturnValue(realNow + trialSummaryConfig.failureTtlMs + 1000)
+    expect((await get(a.adminToken)).body.monthlyPrice).toEqual({ amountCents: 14900, currency: 'BRL' })
+    expect(retrieveMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('cache is isolated per organization', async () => {
+    const otherEnd = Math.floor((Date.now() + 6.5 * DAY) / 1000)
+    retrieveMock.mockImplementation(async (id: string) =>
+      id === `sub_${UNIQUE}_b` ? subscription({ trial_end: otherEnd, items: { data: [{ price: { unit_amount: 19900, currency: 'brl', recurring: { interval: 'month' } } }] } }) : subscription())
+    const resA = await get(a.adminToken)
+    const resB = await get(b.adminToken)
+    const resA2 = await get(a.adminToken)
+    expect(resA.body.monthlyPrice.amountCents).toBe(14900)
+    expect(resB.body).toMatchObject({ daysLeft: 7, monthlyPrice: { amountCents: 19900, currency: 'BRL' } })
+    expect(resA2.body).toEqual(resA.body)
+    expect(retrieveMock.mock.calls.map((c) => c[0]).sort()).toEqual([`sub_${UNIQUE}_a`, `sub_${UNIQUE}_b`])
+  })
+
+  it('concurrent reads share one Stripe call', async () => {
+    const results = await Promise.all([get(a.adminToken), get(a.salesToken), get(a.adminToken)])
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200])
+    expect(retrieveMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('slow Stripe: short deadline without retries, billing fields null, rest normal', async () => {
+    trialSummaryConfig.timeoutMs = 50
+    retrieveMock.mockImplementationOnce(() => new Promise(() => {}))
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const started = Date.now()
+    const res = await get(a.adminToken)
+    expect(Date.now() - started).toBeLessThan(3000)
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ trialEndsAt: null, firstChargeAt: null, daysLeft: null, monthlyPrice: null })
+    expect(res.body.counts).toEqual({ works: 2, quotes: 1, cashEntries: 3, users: 2 })
+    expect(retrieveMock).toHaveBeenCalledWith(`sub_${UNIQUE}_a`, {}, { timeout: 50, maxNetworkRetries: 0 })
+    expect(spy).toHaveBeenCalledWith('[trial-summary] billing lookup failed | TIMEOUT')
+  })
+
+  it('the e-mail job read keeps the SDK defaults (no options passed)', async () => {
+    await getTrialBilling('sub_job')
+    expect(retrieveMock).toHaveBeenCalledWith('sub_job')
+    expect(retrieveMock.mock.calls[0]).toHaveLength(1)
+  })
+
+  it('rate limit per user: over the limit gets 429, another user is not affected', async () => {
+    for (let i = 0; i < TRIAL_SUMMARY_LIMIT; i++) expect((await get(b.adminToken)).status).toBe(200)
+    const blocked = await get(b.adminToken)
+    expect(blocked.status).toBe(429)
+    expect(blocked.body).toEqual({ error: 'Too many requests', code: 'RATE_LIMITED' })
+    expect((await get(b.salesToken)).status).toBe(200)
+    // Cached: the burst made a single Stripe read.
+    expect(retrieveMock).toHaveBeenCalledTimes(1)
   })
 
   it('requires authentication', async () => {
