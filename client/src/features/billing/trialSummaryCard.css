@@ -1,0 +1,68 @@
+/* Built from the product primitives in components/ui.css (p-card, p-btn). */
+.trial-summary-card {
+  margin-bottom: 20px;
+}
+
+.trial-summary-card__dismiss {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-neutral-600);
+  cursor: pointer;
+}
+
+.trial-summary-card__dismiss:hover {
+  background: var(--color-neutral-200);
+}
+
+.trial-summary-card__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  color: var(--color-neutral-700);
+  font-size: 0.875rem;
+}
+
+.trial-summary-card__counts li + li::before {
+  content: '·';
+  margin-right: 10px;
+  color: var(--color-neutral-400);
+}
+
+.trial-summary-card__next {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.trial-summary-card__billing,
+.trial-summary-card__cancel {
+  margin: 0 0 6px;
+  color: var(--color-neutral-600);
+  font-size: 0.8125rem;
+}
+
+.trial-summary-card__admin-note {
+  margin: 10px 0 0;
+  color: var(--color-neutral-600);
+  font-size: 0.8125rem;
+}
+
+.trial-summary-card__error {
+  margin: 8px 0 0;
+  color: var(--color-danger-text);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 480px) {
+  .trial-summary-card__counts li + li::before {
+    margin-right: 6px;
+  }
+}

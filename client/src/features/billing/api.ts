@@ -1,4 +1,5 @@
 import { api } from '@/lib/axios'
+import type { TrialSummary } from './trialSummaryState'
 
 export async function signup(data: {
   companyName: string
@@ -14,6 +15,12 @@ export async function signup(data: {
 
 export async function getBillingPortalUrl(): Promise<{ portalUrl: string }> {
   const res = await api.post('/billing/portal')
+  return res.data
+}
+
+/** Cache-Control: no-store on the server; scope comes from the token, no org id to send. */
+export async function getTrialSummary(): Promise<TrialSummary> {
+  const res = await api.get('/organizations/current/trial-summary')
   return res.data
 }
 
