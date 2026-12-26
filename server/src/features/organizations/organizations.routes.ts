@@ -9,6 +9,7 @@ import {
   handleUpdateOrg,
   handleCreateAdmin,
   handleGetCurrentOrg,
+  handleGetTrialSummary,
   handleUpdateOrgSettings,
   handleUploadLogo,
   upload,
@@ -18,6 +19,7 @@ export const organizationsRouter = Router();
 
 // Routes accessible without SUPER_ADMIN (must come before the use() call below)
 organizationsRouter.get('/current', authenticate, handleGetCurrentOrg);
+organizationsRouter.get('/current/trial-summary', authenticate, handleGetTrialSummary);
 organizationsRouter.patch('/current/settings', authenticate, authorize('ADMIN'), handleUpdateOrgSettings);
 organizationsRouter.post(
   '/:id/logo',

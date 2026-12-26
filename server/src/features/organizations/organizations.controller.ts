@@ -16,6 +16,7 @@ import {
   updateOrgSettings,
 } from './organizations.service';
 import { activationByWeek, ACTIVATION_WEEKS_MAX } from './organizations.activation';
+import { getTrialSummary } from './organizations.trial-summary';
 
 const createOrgSchema = z.object({ name: z.string().min(1) });
 const updateOrgSchema = z.object({
@@ -141,6 +142,25 @@ export async function handleGetCurrentOrg(req: Request, res: Response, next: Nex
       return;
     }
     res.json(org);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Scope comes only from the token: no organization id is read from the request.
+export async function handleGetTrialSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { organizationId } = (req as AuthenticatedRequest).user;
+    if (!organizationId) {
+      res.status(400).json({ error: 'No organization', code: 'NO_ORGANIZATION' });
+      return;
+    }
+    const summary = await getTrialSummary(organizationId);
+    if (!summary) {
+      res.status(404).json({ error: 'Organization not found', code: 'NOT_FOUND' });
+      return;
+    }
+    res.set('Cache-Control', 'no-store').json(summary);
   } catch (err) {
     next(err);
   }
