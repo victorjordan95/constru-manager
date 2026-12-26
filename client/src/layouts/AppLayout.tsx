@@ -7,6 +7,7 @@ import { useCurrentOrganization } from '@/features/organizations/hooks'
 import { canAccessRoute, type AppRole } from '@/router/permissions'
 import { Toaster } from '@/components/Toaster'
 import { MobileRowSheet } from '@/components/MobileRowSheet'
+import { TrialSummaryCard } from '@/features/billing/TrialSummaryCard'
 import { BrandFonts, CantrusMark } from '@/components/Brand'
 import './app-shell.css'
 
@@ -236,6 +237,7 @@ export function AppLayout() {
         {isOpen && <div className="sidebar-backdrop app-shell__backdrop no-print" onClick={close} />}
 
         <main id="conteudo" className="app-shell__main" tabIndex={-1}>
+          <TrialSummaryCard />
           <Outlet />
         </main>
       </div>
