@@ -94,6 +94,7 @@ describe('GET /organizations/current/trial-summary', () => {
     expect(res.headers['cache-control']).toBe('no-store')
     expect(res.body).toEqual({
       subscriptionStatus: 'trialing',
+      canViewBilling: true,
       trialEndsAt: new Date(Math.floor(trialEnd.getTime() / 1000) * 1000).toISOString(),
       firstChargeAt: new Date(Math.floor(trialEnd.getTime() / 1000) * 1000).toISOString(),
       daysLeft: 3,
@@ -106,10 +107,35 @@ describe('GET /organizations/current/trial-summary', () => {
     expect(JSON.stringify(res.body)).not.toMatch(/@test\.local|Cliente|Obra|Org /)
   })
 
-  it('any role of the organization can read it (SALES too)', async () => {
-    const res = await get(a.salesToken)
-    expect(res.status).toBe(200)
-    expect(res.body.counts).toEqual({ works: 2, quotes: 1, cashEntries: 3, users: 2 })
+  it('roles without subscription access (SALES, FINANCE) get counts only: billing null, Stripe not called', async () => {
+    const pw = await hashPassword('TestPass123!')
+    const finance = await prisma.user.create({ data: { email: `${UNIQUE}-a-finance@test.local`, passwordHash: pw, role: 'FINANCE', organizationId: a.id } })
+    try {
+      const financeToken = signAccessToken({ userId: finance.id, role: 'FINANCE', organizationId: a.id, subscriptionStatus: 'trialing' })
+      for (const token of [a.salesToken, financeToken]) {
+        const res = await get(token)
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({
+          subscriptionStatus: 'trialing',
+          canViewBilling: false,
+          trialEndsAt: null, firstChargeAt: null, daysLeft: null, monthlyPrice: null,
+          counts: { works: 2, quotes: 1, cashEntries: 3, users: 3 },
+        })
+      }
+      expect(retrieveMock).not.toHaveBeenCalled()
+    } finally {
+      await prisma.user.delete({ where: { id: finance.id } })
+    }
+  })
+
+  it('ADMIN sees billing; SALES right after still gets null (cache never leaks it)', async () => {
+    const admin = await get(a.adminToken)
+    expect(admin.body).toMatchObject({ canViewBilling: true, monthlyPrice: { amountCents: 14900, currency: 'BRL' } })
+    expect(admin.body.firstChargeAt).not.toBeNull()
+    const sales = await get(a.salesToken)
+    expect(sales.body).toMatchObject({ canViewBilling: false, trialEndsAt: null, firstChargeAt: null, daysLeft: null, monthlyPrice: null })
+    expect(sales.body.counts).toEqual(admin.body.counts)
+    expect(retrieveMock).toHaveBeenCalledTimes(1)
   })
 
   it('is scoped by the token: other org ids in the query are ignored', async () => {
@@ -146,15 +172,15 @@ describe('GET /organizations/current/trial-summary', () => {
     const res = await get(paying.adminToken)
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
-      subscriptionStatus: 'active', trialEndsAt: null, firstChargeAt: null, daysLeft: null, monthlyPrice: null,
+      subscriptionStatus: 'active', canViewBilling: true, trialEndsAt: null, firstChargeAt: null, daysLeft: null, monthlyPrice: null,
       counts: { works: 1, quotes: 0, cashEntries: 0, users: 2 },
     })
     expect(retrieveMock).not.toHaveBeenCalled()
   })
 
-  it('cache hit: a second read (any user of the org) does not call Stripe again', async () => {
+  it('cache hit: a second read does not call Stripe again', async () => {
     const first = await get(a.adminToken)
-    const second = await get(a.salesToken)
+    const second = await get(a.adminToken)
     expect(second.body).toEqual(first.body)
     expect(second.body.monthlyPrice).toEqual({ amountCents: 14900, currency: 'BRL' })
     expect(retrieveMock).toHaveBeenCalledTimes(1)
@@ -197,7 +223,7 @@ describe('GET /organizations/current/trial-summary', () => {
   })
 
   it('concurrent reads share one Stripe call', async () => {
-    const results = await Promise.all([get(a.adminToken), get(a.salesToken), get(a.adminToken)])
+    const results = await Promise.all([get(a.adminToken), get(a.adminToken), get(a.adminToken)])
     expect(results.map((r) => r.status)).toEqual([200, 200, 200])
     expect(retrieveMock).toHaveBeenCalledTimes(1)
   })

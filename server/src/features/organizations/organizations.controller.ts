@@ -150,12 +150,12 @@ export async function handleGetCurrentOrg(req: Request, res: Response, next: Nex
 // Scope comes only from the token: no organization id is read from the request.
 export async function handleGetTrialSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const { organizationId } = (req as AuthenticatedRequest).user;
+    const { organizationId, role } = (req as AuthenticatedRequest).user;
     if (!organizationId) {
       res.status(400).json({ error: 'No organization', code: 'NO_ORGANIZATION' });
       return;
     }
-    const summary = await getTrialSummary(organizationId);
+    const summary = await getTrialSummary(organizationId, { role });
     if (!summary) {
       res.status(404).json({ error: 'Organization not found', code: 'NOT_FOUND' });
       return;
