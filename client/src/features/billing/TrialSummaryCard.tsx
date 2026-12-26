@@ -13,9 +13,12 @@ import {
 import './trialSummaryCard.css'
 
 /**
- * Dismissible while the org is in its 7-day trial. Billing (price, charge date, how to
- * cancel) is never omitted when the backend has it — hiding only covers the counts/next-step
- * part, so the card can never be mistaken for "no charge coming".
+ * Dismissible while the org is in its 7-day trial. Dismissing only hides the counts and
+ * next-step hint; billing (price, charge date, how to cancel) stays visible for whoever can
+ * already manage the subscription today (same rule as the subscription screen), since that
+ * is the one thing a dismiss shouldn't be able to make disappear. Everyone else never sees
+ * billing figures, even if the API sends them, so no role sees a figure it cannot act on —
+ * and for them, dismissing hides the whole card since nothing financial is left to show.
  */
 export function TrialSummaryCard() {
   const organizationId = useAuthStore((s) => s.user?.organizationId)
@@ -25,9 +28,11 @@ export function TrialSummaryCard() {
   const [portalLoading, setPortalLoading] = useState(false)
   const [portalError, setPortalError] = useState<string | null>(null)
 
-  if (!organizationId || !data || data.subscriptionStatus !== 'trialing' || dismissed) return null
+  if (!organizationId || !data || data.subscriptionStatus !== 'trialing') return null
+  if (dismissed && !canManageSubscription) return null
 
-  const hasBilling = data.daysLeft !== null && data.firstChargeAt !== null && data.monthlyPrice !== null
+  const hasBilling = canManageSubscription
+    && data.daysLeft !== null && data.firstChargeAt !== null && data.monthlyPrice !== null
 
   function dismiss() {
     dismissTrialSummary(organizationId as string)
@@ -61,27 +66,31 @@ export function TrialSummaryCard() {
         </button>
       </div>
       <div className="p-card__body">
-        <ul className="trial-summary-card__counts">
-          {configuredSoFar(data.counts).map((item) => <li key={item}>{item}</li>)}
-        </ul>
-        <p className="trial-summary-card__next">{nextStepLabel(data.counts)}</p>
-        {hasBilling && (
-          <p className="trial-summary-card__billing">
-            {formatMonthlyPrice(data.monthlyPrice!)}/mês a partir de {formatFirstCharge(data.firstChargeAt!)}.
-          </p>
+        {!dismissed && (
+          <>
+            <ul className="trial-summary-card__counts">
+              {configuredSoFar(data.counts).map((item) => <li key={item}>{item}</li>)}
+            </ul>
+            <p className="trial-summary-card__next">{nextStepLabel(data.counts)}</p>
+          </>
         )}
-        <p className="trial-summary-card__cancel">
-          Para cancelar: Configurações &gt; Assinatura &gt; &quot;Gerenciar assinatura&quot;.
-        </p>
         {canManageSubscription ? (
           <>
+            {hasBilling && (
+              <p className="trial-summary-card__billing">
+                {formatMonthlyPrice(data.monthlyPrice!)}/mês a partir de {formatFirstCharge(data.firstChargeAt!)}.
+              </p>
+            )}
+            <p className="trial-summary-card__cancel">
+              Para cancelar: Configurações &gt; Assinatura &gt; &quot;Gerenciar assinatura&quot;.
+            </p>
             <button type="button" className="p-btn p-btn--secondary p-btn--sm" onClick={() => void handleManageSubscription()} disabled={portalLoading}>
               {portalLoading ? 'Abrindo...' : 'Gerenciar assinatura'}
             </button>
             {portalError && <p className="trial-summary-card__error">{portalError}</p>}
           </>
         ) : (
-          <p className="trial-summary-card__admin-note">Para gerenciar a assinatura, peça a um administrador da conta.</p>
+          !dismissed && <p className="trial-summary-card__admin-note">Para gerenciar a assinatura, peça a um administrador da conta.</p>
         )}
       </div>
     </section>

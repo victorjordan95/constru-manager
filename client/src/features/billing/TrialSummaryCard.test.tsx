@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { TrialSummary } from './trialSummaryState'
+import { dismissTrialSummary, type TrialSummary } from './trialSummaryState'
 
 const authState: { user: { organizationId: string | null; role: string } | null } = {
   user: { organizationId: 'org-1', role: 'ADMIN' },
@@ -92,5 +92,34 @@ describe('TrialSummaryCard', () => {
     const html = renderToStaticMarkup(<TrialSummaryCard />)
     expect(html).not.toContain('>Gerenciar assinatura<')
     expect(html).toContain('peça a um administrador')
+  })
+
+  it('para quem não é ADMIN, esconde preço e data de cobrança mesmo quando a API os envia (não depende só da API)', () => {
+    authState.user = { organizationId: 'org-1', role: 'SALES' }
+    queryState.data = TRIALING
+    const html = renderToStaticMarkup(<TrialSummaryCard />)
+    expect(html).not.toContain('149,00')
+    expect(html).not.toContain('a partir de')
+    expect(html).not.toContain('Configurações')
+    expect(html).toContain('3 dias restantes')
+    expect(html).toContain('1 obra cadastrada')
+  })
+
+  it('dispensar remove contagens e próximo passo, mas mantém cobrança e como cancelar', () => {
+    queryState.data = TRIALING
+    dismissTrialSummary('org-1')
+    const html = renderToStaticMarkup(<TrialSummaryCard />)
+    expect(html).not.toContain('1 obra cadastrada')
+    expect(html).not.toContain('Crie um orçamento.')
+    expect(html).toContain('149,00')
+    expect(html).toContain('29/12/2026')
+    expect(html).toContain('Gerenciar assinatura')
+  })
+
+  it('dispensar para quem não tem permissão de assinatura oculta o cartão inteiro (nada financeiro para mostrar)', () => {
+    authState.user = { organizationId: 'org-1', role: 'SALES' }
+    queryState.data = TRIALING
+    dismissTrialSummary('org-1')
+    expect(renderToStaticMarkup(<TrialSummaryCard />)).toBe('')
   })
 })
