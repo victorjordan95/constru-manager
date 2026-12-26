@@ -14,11 +14,12 @@ import './trialSummaryCard.css'
 
 /**
  * Dismissible while the org is in its 7-day trial. Dismissing only hides the counts and
- * next-step hint; billing (price, charge date, how to cancel) stays visible for whoever can
- * already manage the subscription today (same rule as the subscription screen), since that
- * is the one thing a dismiss shouldn't be able to make disappear. Everyone else never sees
- * billing figures, even if the API sends them, so no role sees a figure it cannot act on —
- * and for them, dismissing hides the whole card since nothing financial is left to show.
+ * next-step hint; billing (price, charge date, days left, how to cancel) stays visible for
+ * whoever can already manage the subscription today (same rule as the subscription screen,
+ * confirmed by the API's canViewBilling), since that is the one thing a dismiss shouldn't be
+ * able to make disappear. Everyone else never sees billing figures or a day count, even if the
+ * API sends them, so no role sees a figure it cannot act on — and for them, dismissing hides
+ * the whole card since nothing financial is left to show.
  */
 export function TrialSummaryCard() {
   const organizationId = useAuthStore((s) => s.user?.organizationId)
@@ -29,9 +30,13 @@ export function TrialSummaryCard() {
   const [portalError, setPortalError] = useState<string | null>(null)
 
   if (!organizationId || !data || data.subscriptionStatus !== 'trialing') return null
-  if (dismissed && !canManageSubscription) return null
 
-  const hasBilling = canManageSubscription
+  // canViewBilling comes from the API, canManageSubscription is the same ADMIN rule computed
+  // locally: both must agree, so a bug on either side can only hide billing, never leak it.
+  const canShowBilling = canManageSubscription && data.canViewBilling
+  if (dismissed && !canShowBilling) return null
+
+  const hasBilling = canShowBilling
     && data.daysLeft !== null && data.firstChargeAt !== null && data.monthlyPrice !== null
 
   function dismiss() {
@@ -55,7 +60,7 @@ export function TrialSummaryCard() {
     <section className="p-card trial-summary-card" aria-label="Resumo do período de teste">
       <div className="p-card__head">
         <span className="p-card__title">
-          {data.daysLeft !== null
+          {canShowBilling && data.daysLeft !== null
             ? `Período de teste: ${data.daysLeft} ${data.daysLeft === 1 ? 'dia restante' : 'dias restantes'}`
             : 'Você está no período de teste'}
         </span>
@@ -74,7 +79,7 @@ export function TrialSummaryCard() {
             <p className="trial-summary-card__next">{nextStepLabel(data.counts)}</p>
           </>
         )}
-        {canManageSubscription ? (
+        {canShowBilling ? (
           <>
             {hasBilling && (
               <p className="trial-summary-card__billing">

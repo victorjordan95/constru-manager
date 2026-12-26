@@ -10,6 +10,7 @@ export interface TrialSummaryCounts {
 /** Same source as the D5 trial-ending e-mail (server/trial-emails.service.ts): Stripe trial_end and price. */
 export interface TrialSummary {
   subscriptionStatus: string | null
+  canViewBilling: boolean
   trialEndsAt: string | null
   firstChargeAt: string | null
   daysLeft: number | null

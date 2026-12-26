@@ -33,10 +33,22 @@ import { TrialSummaryCard } from './TrialSummaryCard'
 
 const TRIALING: TrialSummary = {
   subscriptionStatus: 'trialing',
+  canViewBilling: true,
   trialEndsAt: '2026-12-29T15:00:00.000Z',
   firstChargeAt: '2026-12-29T15:00:00.000Z',
   daysLeft: 3,
   monthlyPrice: { amountCents: 14900, currency: 'BRL' },
+  counts: { works: 1, quotes: 0, cashEntries: 2, users: 1 },
+}
+
+/** Real #28 shape for SALES/FINANCE: canViewBilling false, Stripe never called, counts normal. */
+const NON_ADMIN_TRIALING: TrialSummary = {
+  subscriptionStatus: 'trialing',
+  canViewBilling: false,
+  trialEndsAt: null,
+  firstChargeAt: null,
+  daysLeft: null,
+  monthlyPrice: null,
   counts: { works: 1, quotes: 0, cashEntries: 2, users: 1 },
 }
 
@@ -71,13 +83,17 @@ describe('TrialSummaryCard', () => {
     expect(html).toContain('Configurações')
   })
 
-  it('mostra o cartão sem data/preço quando a Stripe falhou (campos de cobrança nulos)', () => {
+  it('ADMIN com cobrança nula por falha da Stripe: sem data/preço/dias, nunca "null"/"NaN"/"0 dias"', () => {
     queryState.data = { ...TRIALING, trialEndsAt: null, firstChargeAt: null, daysLeft: null, monthlyPrice: null }
     const html = renderToStaticMarkup(<TrialSummaryCard />)
     expect(html).toContain('Você está no período de teste')
     expect(html).not.toContain('R$')
     expect(html).not.toContain('a partir de')
+    expect(html).not.toContain('null')
+    expect(html).not.toContain('NaN')
+    expect(html).not.toContain('0 dia')
     expect(html).toContain('1 obra cadastrada')
+    expect(html).toContain('Gerenciar assinatura')
   })
 
   it('nunca esconde a cobrança quando ela existe', () => {
@@ -88,20 +104,38 @@ describe('TrialSummaryCard', () => {
 
   it('para quem não é ADMIN, mostra texto em vez do botão de gerenciar assinatura', () => {
     authState.user = { organizationId: 'org-1', role: 'SALES' }
-    queryState.data = TRIALING
+    queryState.data = NON_ADMIN_TRIALING
     const html = renderToStaticMarkup(<TrialSummaryCard />)
     expect(html).not.toContain('>Gerenciar assinatura<')
     expect(html).toContain('peça a um administrador')
   })
 
-  it('para quem não é ADMIN, esconde preço e data de cobrança mesmo quando a API os envia (não depende só da API)', () => {
+  it('não-admin (contrato real do #28, canViewBilling false e tudo nulo): só contagens e próximo passo, sem dias restantes nem "null"/"NaN"', () => {
+    authState.user = { organizationId: 'org-1', role: 'SALES' }
+    queryState.data = NON_ADMIN_TRIALING
+    const html = renderToStaticMarkup(<TrialSummaryCard />)
+    expect(html).toContain('Você está no período de teste')
+    expect(html).not.toContain('dias restantes')
+    expect(html).not.toContain('dia restante')
+    expect(html).not.toContain('null')
+    expect(html).not.toContain('NaN')
+    expect(html).not.toContain('0 dia')
+    expect(html).not.toContain('149,00')
+    expect(html).not.toContain('a partir de')
+    expect(html).not.toContain('Configurações')
+    expect(html).toContain('1 obra cadastrada')
+    expect(html).toContain('Crie um orçamento.')
+  })
+
+  it('para quem não é ADMIN, esconde preço, data e dias de cobrança mesmo que a API os envie por engano (não depende só da API)', () => {
     authState.user = { organizationId: 'org-1', role: 'SALES' }
     queryState.data = TRIALING
     const html = renderToStaticMarkup(<TrialSummaryCard />)
     expect(html).not.toContain('149,00')
     expect(html).not.toContain('a partir de')
     expect(html).not.toContain('Configurações')
-    expect(html).toContain('3 dias restantes')
+    expect(html).not.toContain('dias restantes')
+    expect(html).toContain('Você está no período de teste')
     expect(html).toContain('1 obra cadastrada')
   })
 
