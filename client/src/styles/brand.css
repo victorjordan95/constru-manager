@@ -132,6 +132,10 @@
   color: var(--brand-over);
 }
 
+.b-field__required {
+  color: var(--brand-brick-text);
+}
+
 .b-input {
   width: 100%;
   min-height: 52px;
