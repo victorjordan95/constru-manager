@@ -16,6 +16,20 @@ type FieldErrors = { companyName?: string; email?: string; password?: string; co
 const fieldAria = (errors: FieldErrors, key: keyof FieldErrors) =>
   errors[key] ? { 'aria-invalid': true, 'aria-describedby': `signup-${key}-error` } : {}
 
+/** aria wiring for a required field with a hidden "campo obrigatório" hint, plus any inline error */
+const requiredFieldAria = (errors: FieldErrors, key: keyof FieldErrors) => {
+  const ids = [`signup-${key}-required`]
+  if (errors[key]) ids.push(`signup-${key}-error`)
+  return {
+    ...(errors[key] ? { 'aria-invalid': true } : {}),
+    'aria-describedby': ids.join(' '),
+  }
+}
+
+function RequiredHint({ name }: { name: keyof FieldErrors }) {
+  return <span className="sr-only" id={`signup-${name}-required`}>Campo obrigatório.</span>
+}
+
 function FieldError({ errors, name }: { errors: FieldErrors; name: keyof FieldErrors }) {
   return errors[name] ? <span className="b-field__error" id={`signup-${name}-error`}>{errors[name]}</span> : null
 }
@@ -82,8 +96,13 @@ export function SignupPage() {
       sub="7 dias grátis, depois R$ 149/mês. 3 usuários, sem fidelidade."
       courses={2}
       title="Criar conta"
-      lead="No próximo passo você confirma o pagamento. A primeira cobrança só acontece no 8º dia."
-      footer={<p className="auth__alt">Já tem conta? <Link to="/login" className="b-link">Entrar</Link></p>}
+      lead="No próximo passo, você informa os dados de pagamento. O teste dura 7 dias e a primeira cobrança de R$ 149/mês acontece no 8º dia."
+      footer={
+        <>
+          <p className="auth__alt">Já tem conta? <Link to="/login" className="b-link">Entrar</Link></p>
+          <p className="auth__alt"><a href="/#obra" className="b-link">Ver exemplo de uma obra</a></p>
+        </>
+      }
     >
       <form className="auth__fields" onSubmit={handleSubmit} noValidate>
         {search?.canceled && (
@@ -92,20 +111,27 @@ export function SignupPage() {
         {globalError && <AuthAlert tone="error">{globalError}</AuthAlert>}
 
         <label className="b-field">
-          <span className="b-field__label">Nome da empresa</span>
+          <span className="b-field__label">
+            Nome da empresa <span className="b-field__required" aria-hidden="true">*</span>
+          </span>
           <input
             className="b-input"
             type="text"
             value={companyName}
             onChange={(e) => setCompanyName(e.target.value)}
             autoComplete="organization"
-            {...fieldAria(fieldErrors, 'companyName')}
+            required
+            aria-required="true"
+            {...requiredFieldAria(fieldErrors, 'companyName')}
           />
+          <RequiredHint name="companyName" />
           <FieldError errors={fieldErrors} name="companyName" />
         </label>
 
         <label className="b-field">
-          <span className="b-field__label">Email</span>
+          <span className="b-field__label">
+            Email <span className="b-field__required" aria-hidden="true">*</span>
+          </span>
           <input
             className="b-input"
             type="email"
@@ -113,8 +139,11 @@ export function SignupPage() {
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             inputMode="email"
-            {...fieldAria(fieldErrors, 'email')}
+            required
+            aria-required="true"
+            {...requiredFieldAria(fieldErrors, 'email')}
           />
+          <RequiredHint name="email" />
           <FieldError errors={fieldErrors} name="email" />
         </label>
 
