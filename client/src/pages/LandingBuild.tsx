@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { progressFromPanels, sectionDrifted, type PanelPos } from './landingBuildMath'
 
 /* Scroll-driven construction scene. The dashed outline is the projeto (what was
    budgeted); bricks are what got built (what was spent). Scroll progress through
@@ -447,6 +448,26 @@ export function LandingBuild({ chapters }: { chapters: Chapter[] }) {
     let last = -1
     let raf = 0
     let visible = false
+    // Document-relative top/height of each chapter panel, read once (on load,
+    // resize or font swap) instead of on every scroll frame: getBoundingClientRect
+    // forces a synchronous layout recalculation, and the scroll handler used to
+    // call it on all panels every animation frame while this section was in view.
+    let panelPos: PanelPos[] = []
+    // Document-relative top of the section itself, cached the same way. Checked
+    // (one read, not the 5 panels) at the start of every scroll frame: content
+    // ABOVE the section growing/shrinking (a late image or font, for instance)
+    // moves the section without resizing the canvas or the section itself, so
+    // neither ResizeObserver below would notice on its own.
+    let sectionTop = 0
+
+    const measureAll = () => {
+      const r = section.getBoundingClientRect()
+      sectionTop = r.top + window.scrollY
+      panelPos = panels.map((el) => {
+        const pr = el.getBoundingClientRect()
+        return { top: pr.top + window.scrollY, height: pr.height }
+      })
+    }
 
     const size = () => {
       const box = canvas.parentElement!.getBoundingClientRect()
@@ -457,28 +478,18 @@ export function LandingBuild({ chapters }: { chapters: Chapter[] }) {
       offX = (box.width - W * scale) / 2
       offY = box.height - H * scale
       last = -1
+      measureAll()
     }
 
-    // Progress follows the chapter crossing a reference line, so each floor is
-    // built while its chapter is being read. Last chapter counts as half.
-    const progress = () => {
-      const ref = window.innerHeight * 0.6
-      let pos = 0
-      for (let i = 0; i < panels.length; i++) {
-        const r = panels[i].getBoundingClientRect()
-        if (r.top > ref) break
-        pos = i + clamp((ref - r.top) / r.height)
-      }
-      const active = Math.min(panels.length - 1, Math.floor(pos))
-      let p = clamp(pos / (panels.length - 0.5))
-      // reduced motion: jump between finished stages, never animate in between
-      if (reduced.matches) p = [0.2, 0.44, 0.66, 0.86, 1][active] ?? 1
-      return { p, active }
+    const checkDrift = () => {
+      const freshTop = section.getBoundingClientRect().top + window.scrollY
+      if (sectionDrifted(sectionTop, freshTop)) measureAll()
     }
 
     const render = () => {
       raf = 0
-      const { p, active } = progress()
+      checkDrift()
+      const { p, active } = progressFromPanels(panelPos, window.scrollY, window.innerHeight, reduced.matches)
       if (Math.abs(p - last) < 0.0005) return
       last = p
       ctx.setTransform(dpr * scale, 0, 0, dpr * scale, offX * dpr, offY * dpr)
@@ -511,21 +522,36 @@ export function LandingBuild({ chapters }: { chapters: Chapter[] }) {
       size()
       schedule()
     })
+    // Catches content above the section growing/shrinking the page (the
+    // ResizeObserver above only watches the canvas's own box).
+    const bodyRo = new ResizeObserver(() => {
+      measureAll()
+      schedule()
+    })
+    const remeasure = () => {
+      measureAll()
+      last = -1
+      schedule()
+    }
 
     size()
     io.observe(section)
     ro.observe(canvas.parentElement!)
+    bodyRo.observe(document.body)
     window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('load', remeasure)
+    // 'load' on <img>/<link> doesn't bubble, so this has to be a capture listener.
+    document.addEventListener('load', remeasure, true)
     reduced.addEventListener('change', schedule)
-    document.fonts?.ready.then(() => {
-      last = -1
-      schedule()
-    })
+    document.fonts?.ready.then(remeasure)
 
     return () => {
       io.disconnect()
       ro.disconnect()
+      bodyRo.disconnect()
       window.removeEventListener('scroll', schedule)
+      window.removeEventListener('load', remeasure)
+      document.removeEventListener('load', remeasure, true)
       reduced.removeEventListener('change', schedule)
       if (raf) cancelAnimationFrame(raf)
     }
