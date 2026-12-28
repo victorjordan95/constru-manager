@@ -2,9 +2,14 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { CreateExpenseInput, UpdateExpenseInput } from './expenses.types';
 import { recordAuditEvent } from '../../lib/audit';
+import { Page, pageArgs } from '../../lib/pagination';
 
-export function listExpenses(organizationId: string) {
-  return prisma.expense.findMany({ where: { isActive: true, organizationId }, orderBy: { name: 'asc' } });
+export function listExpenses(organizationId: string, page?: Page | null) {
+  return prisma.expense.findMany({ where: { isActive: true, organizationId }, ...pageArgs(page, { name: 'asc' as const }) });
+}
+
+export function countExpenses(organizationId: string) {
+  return prisma.expense.count({ where: { isActive: true, organizationId } });
 }
 
 export function getExpense(id: string, organizationId: string) {

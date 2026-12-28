@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import {
   createQuote,
-  listQuotes,
+  listQuotes, countQuotes,
   getQuote,
   addVersion,
   updateStatus,
@@ -23,6 +23,7 @@ import {
 } from './quotes.types'
 import { getQuotePix } from '../finance/finance.service'
 import { AuthenticatedRequest } from '../auth/auth.types'
+import { sendList } from '../../lib/pagination'
 
 export async function handleCreateQuote(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -38,7 +39,7 @@ export async function handleCreateQuote(req: Request, res: Response, next: NextF
 export async function handleListQuotes(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { organizationId } = (req as AuthenticatedRequest).user
-    res.json(await listQuotes(organizationId!))
+    await sendList(res, req.query, (page) => listQuotes(organizationId!, page), () => countQuotes(organizationId!))
   } catch (err) { next(err) }
 }
 

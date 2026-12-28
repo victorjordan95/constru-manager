@@ -33,7 +33,7 @@ const activeSubCheck =
 
 app.set('trust proxy', env.TRUST_PROXY_HOPS);
 app.use(helmet());
-app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
+app.use(cors({ origin: env.CORS_ORIGIN, credentials: true, exposedHeaders: ['X-Total-Count', 'X-Limit', 'X-Offset'] }));
 app.use(cookieParser());
 
 // /billing MUST come before express.json() — webhook needs raw body for Stripe sig verification

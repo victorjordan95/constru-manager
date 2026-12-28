@@ -264,6 +264,85 @@ export function forecastExpenseAmount(log: { status: string; amount: number | nu
 
 // ─── Summary ──────────────────────────────────────────────────────────────────
 
+type SaleMetricsFilters = {
+  clientId?: string;
+  status?: SummaryQuery['status'];
+  explicitPeriod: boolean;
+  periodStart: Date;
+  periodEnd: Date;
+  /** businessDay(now): parcela vencida = não quitada e dueDate < today (igual a getInstallmentStatus). */
+  today: Date;
+};
+
+/**
+ * Métricas de vendas do resumo somadas no banco, em uma única consulta.
+ * Antes: carregava todas as vendas e todas as parcelas da organização e somava
+ * em memória. As regras são as mesmas; valores são inteiros (centavos), então
+ * a soma no SQL é exata.
+ */
+export async function sumSaleMetrics(organizationId: string, f: SaleMetricsFilters) {
+  const status = f.status ?? 'ALL';
+  // Colunas são timestamp sem fuso gravadas em UTC: comparar com texto UTC evita depender do TimeZone da sessão.
+  const ts = (d: Date) => d.toISOString().replace('Z', '');
+  const periodStart = ts(f.periodStart);
+  const periodEnd = ts(f.periodEnd);
+  const today = ts(f.today);
+  const [row] = await prisma.$queryRaw<Array<{ sold: bigint; receivable: bigint; overdue: bigint; paidThisMonth: bigint }>>`
+    WITH scoped AS (
+      -- LATERAL: parte dos orçamentos da org e acha a venda pelo índice único de quoteId.
+      SELECT s.id, s.total, s."paidAmount", s."createdAt"
+      FROM "Quote" q
+      CROSS JOIN LATERAL (
+        SELECT id, total, "paidAmount", "createdAt" FROM "Sale" WHERE "quoteId" = q.id
+      ) s
+      WHERE q."organizationId" = ${organizationId}
+        AND (${f.clientId ?? null}::text IS NULL OR q."clientId" = ${f.clientId ?? null}::text)
+        AND (NOT ${f.explicitPeriod} OR (s."createdAt" >= ${periodStart}::timestamp AND s."createdAt" < ${periodEnd}::timestamp))
+    ),
+    filtered AS (
+      SELECT * FROM scoped s
+      WHERE CASE ${status}::text
+        WHEN 'ALL' THEN true
+        WHEN 'PAID' THEN s."paidAmount" >= s.total
+        WHEN 'OPEN' THEN s."paidAmount" < s.total
+        ELSE EXISTS (
+          SELECT 1 FROM "Installment" i
+          WHERE i."saleId" = s.id AND i."paidAmount" < i.amount AND i."dueDate" < ${today}::timestamp
+        )
+      END
+    )
+    SELECT
+      COALESCE((SELECT SUM(total) FROM filtered WHERE "createdAt" >= ${periodStart}::timestamp AND "createdAt" < ${periodEnd}::timestamp), 0)::bigint AS sold,
+      COALESCE((SELECT SUM(GREATEST(total - "paidAmount", 0)) FROM filtered), 0)::bigint AS receivable,
+      -- LATERAL por venda: usa o índice (saleId, dueDate) em vez de ler todas as parcelas.
+      COALESCE((
+        SELECT SUM(late.amount)
+        FROM filtered fs
+        CROSS JOIN LATERAL (
+          SELECT SUM(i.amount - i."paidAmount") AS amount
+          FROM "Installment" i
+          WHERE i."saleId" = fs.id
+            AND i."paidAmount" < i.amount
+            AND i."dueDate" < ${today}::timestamp
+            AND (NOT ${f.explicitPeriod} OR (i."dueDate" >= ${periodStart}::timestamp AND i."dueDate" < ${periodEnd}::timestamp))
+        ) late
+      ), 0)::bigint AS overdue,
+      COALESCE((
+        SELECT SUM(p.amount)
+        FROM "SalePayment" p
+        JOIN filtered fs ON fs.id = p."saleId"
+        WHERE p."organizationId" = ${organizationId}
+          AND p."paidAt" >= ${periodStart}::timestamp AND p."paidAt" < ${periodEnd}::timestamp
+      ), 0)::bigint AS "paidThisMonth"
+  `;
+  return {
+    sold: Number(row.sold),
+    receivable: Number(row.receivable),
+    overdue: Number(row.overdue),
+    paidThisMonth: Number(row.paidThisMonth),
+  };
+}
+
 export async function getFinanceSummary(
   month: number,
   year: number,
@@ -324,53 +403,14 @@ export async function getFinanceSummary(
   const paidExpense = monthTotals.find((t) => t.type === 'EXPENSE')?.amount ?? 0;
   const netProfit = paidIncome - paidExpense;
 
-  const [salesForMetrics, allInstallments, paymentsThisMonth] = await Promise.all([
-    prisma.sale.findMany({
-      where: { quote: { organizationId, ...(filters.clientId ? { clientId: filters.clientId } : {}) } },
-      select: {
-        id: true,
-        total: true,
-        paidAmount: true,
-        createdAt: true,
-        installments: { select: { amount: true, paidAmount: true, dueDate: true } },
-      },
-    }),
-    prisma.installment.findMany({
-      where: { sale: { quote: { organizationId, ...(filters.clientId ? { clientId: filters.clientId } : {}) } } },
-      select: { saleId: true, amount: true, paidAmount: true, dueDate: true },
-    }),
-    prisma.salePayment.findMany({
-      where: { organizationId, paidAt: { gte: periodStart, lt: periodEnd } },
-      select: { saleId: true, amount: true },
-    }),
-  ]);
-  const salesInScope = salesForMetrics.filter((sale) => {
-    if (!filters.from && !filters.to) return true;
-    return sale.createdAt >= periodStart && sale.createdAt < periodEnd;
+  const { sold, receivable, overdue, paidThisMonth } = await sumSaleMetrics(organizationId, {
+    clientId: filters.clientId,
+    status: filters.status,
+    explicitPeriod: Boolean(filters.from || filters.to),
+    periodStart,
+    periodEnd,
+    today: businessDay(now),
   });
-  const filteredSales = salesInScope.filter((sale) => {
-    if (!filters.status || filters.status === 'ALL') return true;
-    if (filters.status === 'PAID') return sale.paidAmount >= sale.total;
-    if (filters.status === 'OPEN') return sale.paidAmount < sale.total;
-    return sale.installments.some((installment) => getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now) === 'OVERDUE');
-  });
-  const filteredSaleIds = new Set(filteredSales.map((sale) => sale.id));
-  const receivable = filteredSales.reduce((sum, sale) => sum + getRemainingAmount(sale.total, sale.paidAmount), 0);
-  const sold = filteredSales
-    .filter((sale) => sale.createdAt >= periodStart && sale.createdAt < periodEnd)
-    .reduce((sum, sale) => sum + sale.total, 0);
-  const overdue = allInstallments
-    .filter((installment) => {
-      const status = getInstallmentStatus(installment.amount, installment.paidAmount, installment.dueDate, now);
-      const inExplicitPeriod = !filters.from && !filters.to
-        ? true
-        : installment.dueDate >= periodStart && installment.dueDate < periodEnd;
-      return filteredSaleIds.has(installment.saleId) && inExplicitPeriod && status === 'OVERDUE';
-    })
-    .reduce((sum, installment) => sum + getRemainingAmount(installment.amount, installment.paidAmount), 0);
-  const paidThisMonth = paymentsThisMonth
-    .filter((payment) => filteredSaleIds.has(payment.saleId))
-    .reduce((sum, payment) => sum + payment.amount, 0);
 
   return {
     balance,
@@ -843,7 +883,8 @@ export async function getReceivables(
     if (!right.data.dueDate) return -1;
     return left.data.dueDate.localeCompare(right.data.dueDate);
   });
-  return filtered.slice(0, query.limit).map((row) => row.data);
+  const offset = query.offset ?? 0;
+  return filtered.slice(offset, offset + query.limit).map((row) => row.data);
 }
 
 export async function listAuditEvents(

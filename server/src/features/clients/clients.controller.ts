@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import {
-  listClients,
+  listClients, countClients,
   getClientById,
   createClient,
   updateClient,
@@ -9,11 +9,12 @@ import {
 } from './clients.service';
 import { createClientSchema, updateClientSchema } from './clients.types';
 import { AuthenticatedRequest } from '../auth/auth.types';
+import { sendList } from '../../lib/pagination';
 
 export async function handleListClients(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { organizationId } = (req as AuthenticatedRequest).user;
-    res.json(await listClients(organizationId!));
+    await sendList(res, req.query, (page) => listClients(organizationId!, page), () => countClients(organizationId!));
   } catch (err) { next(err); }
 }
 

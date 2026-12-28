@@ -1,12 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
-import { listKits, getKit, createKit, updateKit, softDeleteKit } from './kits.service';
+import { listKits, countKits, getKit, createKit, updateKit, softDeleteKit } from './kits.service';
 import { createKitSchema, updateKitSchema } from './kits.types';
 import { AuthenticatedRequest } from '../auth/auth.types';
+import { sendList } from '../../lib/pagination';
 
 export async function handleListKits(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { organizationId } = (req as AuthenticatedRequest).user;
-    res.json(await listKits(organizationId!));
+    await sendList(res, req.query, (page) => listKits(organizationId!, page), () => countKits(organizationId!));
   } catch (err) { next(err); }
 }
 

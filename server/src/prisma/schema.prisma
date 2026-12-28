@@ -718,7 +718,11 @@ model StockMovement {
   type      MovementType
   quantity  Float
   reason    String
+  // Orçamento que gerou a saída (aprovação). Sem FK: o orçamento pode ser excluído.
+  quoteId   String?
   createdAt DateTime     @default(now())
+
+  @@index([quoteId])
 }
 
 model FinanceSettings {

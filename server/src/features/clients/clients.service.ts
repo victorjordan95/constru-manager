@@ -1,12 +1,17 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { CreateClientInput, UpdateClientInput } from './clients.types';
+import { Page, pageArgs } from '../../lib/pagination';
 
-export function listClients(organizationId: string) {
+export function listClients(organizationId: string, page?: Page | null) {
   return prisma.client.findMany({
     where: { isActive: true, organizationId },
-    orderBy: { createdAt: 'desc' },
+    ...pageArgs(page, { createdAt: 'desc' as const }),
   });
+}
+
+export function countClients(organizationId: string) {
+  return prisma.client.count({ where: { isActive: true, organizationId } });
 }
 
 export function getClientById(id: string, organizationId: string) {

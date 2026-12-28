@@ -1,13 +1,18 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { CreateProductInput, UpdateProductInput } from './products.types';
+import { Page, pageArgs } from '../../lib/pagination';
 
 export function computeFinalPrice(basePrice: number, markupPercent: number): number {
   return Math.round(basePrice * (1 + markupPercent / 100));
 }
 
-export function listProducts(organizationId: string) {
-  return prisma.product.findMany({ where: { isActive: true, organizationId }, orderBy: { name: 'asc' } });
+export function listProducts(organizationId: string, page?: Page | null) {
+  return prisma.product.findMany({ where: { isActive: true, organizationId }, ...pageArgs(page, { name: 'asc' as const }) });
+}
+
+export function countProducts(organizationId: string) {
+  return prisma.product.count({ where: { isActive: true, organizationId } });
 }
 
 export function getProduct(id: string, organizationId: string) {
