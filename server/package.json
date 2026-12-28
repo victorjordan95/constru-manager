@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "test": "jest",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "db:check-indexes": "node scripts/check-invalid-indexes.cjs"
   },
   "prisma": {
     "schema": "src/prisma/schema.prisma",
