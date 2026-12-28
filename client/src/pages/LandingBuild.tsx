@@ -447,6 +447,18 @@ export function LandingBuild({ chapters }: { chapters: Chapter[] }) {
     let last = -1
     let raf = 0
     let visible = false
+    // Document-relative top/height of each chapter panel, read once (on load,
+    // resize or font swap) instead of on every scroll frame: getBoundingClientRect
+    // forces a synchronous layout recalculation, and the scroll handler used to
+    // call it on all panels every animation frame while this section was in view.
+    let panelPos: Array<{ top: number; height: number }> = []
+
+    const measurePanels = () => {
+      panelPos = panels.map((el) => {
+        const r = el.getBoundingClientRect()
+        return { top: r.top + window.scrollY, height: r.height }
+      })
+    }
 
     const size = () => {
       const box = canvas.parentElement!.getBoundingClientRect()
@@ -457,17 +469,19 @@ export function LandingBuild({ chapters }: { chapters: Chapter[] }) {
       offX = (box.width - W * scale) / 2
       offY = box.height - H * scale
       last = -1
+      measurePanels()
     }
 
     // Progress follows the chapter crossing a reference line, so each floor is
     // built while its chapter is being read. Last chapter counts as half.
     const progress = () => {
       const ref = window.innerHeight * 0.6
+      const scrollY = window.scrollY
       let pos = 0
-      for (let i = 0; i < panels.length; i++) {
-        const r = panels[i].getBoundingClientRect()
-        if (r.top > ref) break
-        pos = i + clamp((ref - r.top) / r.height)
+      for (let i = 0; i < panelPos.length; i++) {
+        const top = panelPos[i].top - scrollY
+        if (top > ref) break
+        pos = i + clamp((ref - top) / panelPos[i].height)
       }
       const active = Math.min(panels.length - 1, Math.floor(pos))
       let p = clamp(pos / (panels.length - 0.5))
@@ -518,6 +532,7 @@ export function LandingBuild({ chapters }: { chapters: Chapter[] }) {
     window.addEventListener('scroll', schedule, { passive: true })
     reduced.addEventListener('change', schedule)
     document.fonts?.ready.then(() => {
+      measurePanels()
       last = -1
       schedule()
     })
