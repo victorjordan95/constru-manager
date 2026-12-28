@@ -2,7 +2,8 @@ import request from 'supertest'
 import app from '../app'
 import { prisma } from './prisma'
 import { hashPassword, signAccessToken } from '../features/auth/auth.service'
-import { parsePage } from './pagination'
+import { parsePage, MAX_OFFSET } from './pagination'
+import { receivablesQuerySchema } from '../features/finance/finance.types'
 
 jest.setTimeout(60000)
 
@@ -42,6 +43,21 @@ afterAll(async () => {
   await prisma.$disconnect()
 })
 
+const INVALID_CASES: Array<[string, Record<string, unknown>]> = [
+  ['offset acima do teto', { offset: '100001' }],
+  ['offset negativo', { offset: '-1' }],
+  ['offset decimal', { offset: '1.5' }],
+  ['string enorme', { offset: '9'.repeat(5000) }],
+  ['11 dígitos', { offset: '10000000000' }],
+  ['notação científica', { offset: '1e5' }],
+  ['notação científica no limit', { limit: '1e2' }],
+  ['array repetido', { offset: ['1', '2'] }],
+  ['vazio', { offset: '' }],
+  ['com espaço', { offset: ' 10' }],
+  ['hexadecimal', { offset: '0x10' }],
+  ['objeto', { offset: { a: '1' } }],
+]
+
 describe('parsePage', () => {
   it('sem parâmetros: sem página (lista completa)', () => {
     expect(parsePage({})).toEqual({ page: null })
@@ -55,7 +71,38 @@ describe('parsePage', () => {
       expect(parsePage(q)).toHaveProperty('error')
     }
   })
+  it('offset no teto passa; acima do teto é recusado', () => {
+    expect(MAX_OFFSET).toBe(100000)
+    expect(parsePage({ offset: '100000' })).toEqual({ page: { take: 200, skip: 100000 } })
+    expect(parsePage({ offset: '100001' })).toEqual({ error: 'offset must be at most 100000' })
+  })
+  it.each(INVALID_CASES)('rejeita %s', (_nome, q) => {
+    expect(parsePage(q)).toHaveProperty('error')
+  })
 })
+
+describe('receivablesQuerySchema (limit/offset)', () => {
+  it('aceita os mesmos valores válidos e mantém o padrão', () => {
+    expect(receivablesQuerySchema.parse({})).toMatchObject({ limit: 100 })
+    expect(receivablesQuerySchema.parse({}).offset).toBeUndefined()
+    expect(receivablesQuerySchema.parse({ limit: '50', offset: '100000' })).toMatchObject({ limit: 50, offset: 100000 })
+  })
+  it.each(INVALID_CASES)('rejeita %s', (_nome, q) => {
+    expect(receivablesQuerySchema.safeParse(q).success).toBe(false)
+  })
+  it('limit acima de 200 continua recusado', () => {
+    expect(receivablesQuerySchema.safeParse({ limit: '201' }).success).toBe(false)
+  })
+})
+
+const ROUTE_INVALID: Array<[string, string]> = [
+  ['offset acima do teto', 'limit=2&offset=100001'],
+  ['offset negativo', 'offset=-1'],
+  ['offset decimal', 'offset=1.5'],
+  ['offset gigante', `offset=${'9'.repeat(5000)}`],
+  ['notação científica', 'offset=1e5'],
+  ['offset repetido', 'offset=1&offset=2'],
+]
 
 describe.each([
   ['/products', 7],
@@ -90,6 +137,31 @@ describe.each([
   it('limit inválido devolve 400', async () => {
     const res = await request(app).get(`${path}?limit=0`).set(auth())
     expect(res.status).toBe(400)
+  })
+
+  it.each(ROUTE_INVALID)('%s devolve 400', async (_nome, qs) => {
+    const res = await request(app).get(`${path}?${qs}`).set(auth())
+    expect(res.status).toBe(400)
+  })
+
+  it('offset no teto ainda funciona (array vazio)', async () => {
+    const res = await request(app).get(`${path}?limit=2&offset=100000`).set(auth())
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual([])
+    expect(res.headers['x-offset']).toBe('100000')
+  })
+})
+
+describe('GET /finance/receivables', () => {
+  it.each(ROUTE_INVALID)('%s devolve 400', async (_nome, qs) => {
+    const res = await request(app).get(`/finance/receivables?status=ALL&${qs}`).set(auth())
+    expect(res.status).toBe(400)
+  })
+
+  it('offset no teto ainda funciona (array vazio)', async () => {
+    const res = await request(app).get('/finance/receivables?status=ALL&limit=2&offset=100000').set(auth())
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual([])
   })
 })
 

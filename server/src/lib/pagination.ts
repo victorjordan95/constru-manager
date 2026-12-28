@@ -1,17 +1,34 @@
 import { Response } from 'express';
+import { z } from 'zod';
 
 // Paginação opcional das listas. Sem `limit` nem `offset` a rota devolve a
 // lista completa, exatamente como antes, para não quebrar o frontend atual.
 
 export const MAX_PAGE_SIZE = 200;
 
+// Limites (pedido da revisão de segurança):
+// - offset acima de MAX_OFFSET é recusado com 400 antes da consulta: um OFFSET
+//   enorme obriga o banco a ler e descartar todas as linhas anteriores.
+// - limit/offset só com dígitos e no máximo MAX_DIGITS caracteres. Isso barra
+//   string gigante, sinal, decimal, notação científica, hexadecimal, espaços e
+//   parâmetro repetido (?offset=1&offset=2 vira array) antes de converter.
+export const MAX_OFFSET = 100000;
+export const MAX_DIGITS = 10;
+
+function isDigitString(value: unknown): value is string {
+  // O tamanho é conferido antes da regex e da conversão.
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_DIGITS && /^\d+$/.test(value);
+}
+
+/** Mesmas regras em schema zod, para rotas que validam a query com zod. */
+export const digitsQueryParam = z.unknown().refine(isDigitString).transform((value) => Number(value));
+
 export type Page = { take: number; skip: number };
 
 export type PageParseResult = { page: Page | null } | { error: string };
 
 function parseNonNegativeInt(value: unknown): number | null {
-  if (typeof value !== 'string' || !/^\d+$/.test(value.trim())) return null;
-  return Number(value.trim());
+  return isDigitString(value) ? Number(value) : null;
 }
 
 export function parsePage(query: Record<string, unknown>, maxLimit = MAX_PAGE_SIZE): PageParseResult {
@@ -23,6 +40,7 @@ export function parsePage(query: Record<string, unknown>, maxLimit = MAX_PAGE_SI
   const offset = hasOffset ? parseNonNegativeInt(query.offset) : 0;
   if (limit === null || limit < 1) return { error: 'limit must be a positive integer' };
   if (offset === null) return { error: 'offset must be a non-negative integer' };
+  if (offset > MAX_OFFSET) return { error: `offset must be at most ${MAX_OFFSET}` };
 
   return { page: { take: Math.min(limit, maxLimit), skip: offset } };
 }
