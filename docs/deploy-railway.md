@@ -17,15 +17,15 @@ Serviço do **server**, em *Settings → Deploy*:
 | Pre-Deploy Command | (vazio) | `npm run db:migrate:deploy` |
 | Custom Start Command | `npx prisma migrate deploy ... && npm start` | `npm start` |
 
-- O *Pre-Deploy Command* roda **uma vez por deploy**, antes de trocar o tráfego para a versão nova. Se falhar, o Railway **não** publica a versão nova e a antiga continua no ar.
+- O *Pre-Deploy Command* roda **antes** do comando de início. Se ele terminar com erro (saída diferente de zero), o deploy novo **não** acontece.
+  Fontes: [Pre-Deploy Command](https://docs.railway.com/deployments/pre-deploy-command) e [Deployments reference](https://docs.railway.com/deployments/reference).
 - O script `db:migrate:deploy` usa o schema de `server/package.json#prisma`, então dispensa `--schema`.
-- O pre-deploy roda no diretório raiz do serviço. Se o Root Directory do serviço não for `server`, use `cd server && npm run db:migrate:deploy`.
+- O script está em `server/package.json`. Se o Root Directory do serviço não for `server`, use `cd server && npm run db:migrate:deploy`.
 
 ## Por que não usamos `railway.json` no repositório
 
-- O Railway marcou o *Config as Code* (`railway.json`/`railway.toml`) como **descontinuado**, com suporte para serviços antigos só até 2027-01-01.
-- Valores no arquivo **sobrescrevem** o painel, então um arquivo errado mudaria o deploy de produção sem aparecer no painel.
-- A troca é de dois campos, e quem tem acesso ao painel faz em um minuto, com controle total.
+- Para não sobrescrever as configurações do painel de produção.
+- A troca é de dois campos, feita no painel por quem tem acesso.
 
 ## Como conferir depois da troca
 
