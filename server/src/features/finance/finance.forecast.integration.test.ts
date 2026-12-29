@@ -3,6 +3,7 @@ import app from '../../app'
 import { prisma } from '../../lib/prisma'
 import { hashPassword, signAccessToken } from '../auth/auth.service'
 import { forecastExpenseAmount } from './finance.service'
+import { businessDay } from '../../lib/business-date'
 
 jest.setTimeout(30000)
 
@@ -16,9 +17,16 @@ let installmentId: string
 let expenseId: string
 
 const auth = () => ({ Authorization: `Bearer ${token}` })
-const now = new Date()
-const month = now.getUTCMonth() + 1
-const year = now.getUTCFullYear()
+// Mês corrente pela data de negócio do app (America/Sao_Paulo), não pelo mês UTC:
+// entre 21h e 24h em Brasília, no último dia do mês, o mês UTC já é o próximo.
+// Datas gravadas pelos testes ficam ao meio-dia (UTC) do dia de negócio, que é o
+// mesmo dia em São Paulo e em UTC; assim não dependem do relógio do banco.
+const businessToday = businessDay()
+const businessMonth = businessToday.getUTCMonth() + 1
+const businessYear = businessToday.getUTCFullYear()
+const businessNoon = new Date(businessToday.getTime() + 12 * 60 * 60 * 1000)
+const month = businessMonth
+const year = businessYear
 const summary = () => request(app).get(`/finance/summary?month=${month}&year=${year}`).set(auth())
 const dre = () => request(app).get(`/finance/dre?month=${month}&year=${year}`).set(auth())
 
@@ -31,9 +39,9 @@ beforeAll(async () => {
 
   const client = await prisma.client.create({ data: { name: `${UNIQUE} Client`, taxId: `${UNIQUE}-A`, organizationId } })
   const quote = await prisma.quote.create({ data: { clientId: client.id, organizationId, quoteNumber: 710001, status: 'ACCEPTED' } })
-  const sale = await prisma.sale.create({ data: { quoteId: quote.id, paymentType: 'INSTALLMENTS', downPayment: 0, total: 10000 } })
-  installmentId = (await prisma.installment.create({ data: { saleId: sale.id, dueDate: now, amount: 10000 } })).id
-  expenseId = (await prisma.expense.create({ data: { name: `${UNIQUE} Aluguel`, amount: 3000, dueDay: 1, organizationId } })).id
+  const sale = await prisma.sale.create({ data: { quoteId: quote.id, paymentType: 'INSTALLMENTS', downPayment: 0, total: 10000, createdAt: businessNoon } })
+  installmentId = (await prisma.installment.create({ data: { saleId: sale.id, dueDate: businessToday, amount: 10000 } })).id
+  expenseId = (await prisma.expense.create({ data: { name: `${UNIQUE} Aluguel`, amount: 3000, dueDay: 1, organizationId, startsAt: businessNoon } })).id
 })
 
 afterAll(async () => {
