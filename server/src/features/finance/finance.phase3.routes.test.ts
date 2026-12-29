@@ -2,6 +2,16 @@ import request from 'supertest'
 import app from '../../app'
 import { prisma } from '../../lib/prisma'
 import { hashPassword, signAccessToken } from '../auth/auth.service'
+import { businessDay } from '../../lib/business-date'
+
+// Mês corrente pela data de negócio do app (America/Sao_Paulo), não pelo mês UTC:
+// entre 21h e 24h em Brasília, no último dia do mês, o mês UTC já é o próximo.
+// Datas gravadas pelos testes ficam ao meio-dia (UTC) do dia de negócio, que é o
+// mesmo dia em São Paulo e em UTC; assim não dependem do relógio do banco.
+const businessToday = businessDay()
+const businessMonth = businessToday.getUTCMonth() + 1
+const businessYear = businessToday.getUTCFullYear()
+const businessNoon = new Date(businessToday.getTime() + 12 * 60 * 60 * 1000)
 
 jest.setTimeout(30000)
 
@@ -68,9 +78,9 @@ beforeAll(async () => {
   quoteIds = [quote.id, lumpQuote.id, otherQuote.id]
 
   const [sale, lumpSale, otherSale] = await Promise.all([
-    prisma.sale.create({ data: { quoteId: quote.id, paymentType: 'INSTALLMENTS', downPayment: 0, total: 20000 } }),
-    prisma.sale.create({ data: { quoteId: lumpQuote.id, paymentType: 'LUMP_SUM', downPayment: 0, total: 5000 } }),
-    prisma.sale.create({ data: { quoteId: otherQuote.id, paymentType: 'LUMP_SUM', downPayment: 0, total: 9000 } }),
+    prisma.sale.create({ data: { quoteId: quote.id, paymentType: 'INSTALLMENTS', downPayment: 0, total: 20000, createdAt: businessNoon } }),
+    prisma.sale.create({ data: { quoteId: lumpQuote.id, paymentType: 'LUMP_SUM', downPayment: 0, total: 5000, createdAt: businessNoon } }),
+    prisma.sale.create({ data: { quoteId: otherQuote.id, paymentType: 'LUMP_SUM', downPayment: 0, total: 9000, createdAt: businessNoon } }),
   ])
   saleIds = [sale.id, lumpSale.id, otherSale.id]
   saleId = sale.id
@@ -317,9 +327,8 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
   })
 
   it('exposes reconciled summary metrics based on the ledger', async () => {
-    const now = new Date()
     const response = await request(app)
-      .get(`/finance/summary?month=${now.getUTCMonth() + 1}&year=${now.getUTCFullYear()}`)
+      .get(`/finance/summary?month=${businessMonth}&year=${businessYear}`)
       .set(auth(financeToken))
 
     expect(response.status).toBe(200)
@@ -337,9 +346,8 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
   })
 
   it('does not include overdue balance when the summary is filtered to paid items', async () => {
-    const now = new Date()
     const response = await request(app)
-      .get(`/finance/summary?month=${now.getUTCMonth() + 1}&year=${now.getUTCFullYear()}&status=PAID`)
+      .get(`/finance/summary?month=${businessMonth}&year=${businessYear}&status=PAID`)
       .set(auth(financeToken))
 
     expect(response.status).toBe(200)
@@ -347,17 +355,16 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
   })
 
   it('projects recurring expenses across a multi-month summary range without duplicating logs', async () => {
-    const now = new Date()
-    const firstMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
-    const lastDayOfNextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 0))
+    const firstMonth = new Date(Date.UTC(businessYear, businessMonth - 1, 1))
+    const lastDayOfNextMonth = new Date(Date.UTC(businessYear, businessMonth + 1, 0))
     const toDate = lastDayOfNextMonth.toISOString().slice(0, 10)
     const expense = await prisma.expense.create({
-      data: { name: `${UNIQUE} Multi-month expense`, amount: 1234, dueDay: 10, organizationId },
+      data: { name: `${UNIQUE} Multi-month expense`, amount: 1234, dueDay: 10, organizationId, startsAt: businessNoon },
     })
 
     try {
       const response = await request(app)
-        .get(`/finance/summary?month=${now.getUTCMonth() + 1}&year=${now.getUTCFullYear()}&from=${firstMonth.toISOString().slice(0, 10)}&to=${toDate}`)
+        .get(`/finance/summary?month=${businessMonth}&year=${businessYear}&from=${firstMonth.toISOString().slice(0, 10)}&to=${toDate}`)
         .set(auth(financeToken))
 
       expect(response.status).toBe(200)
@@ -365,7 +372,7 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
       expect(response.body.expenseLogs.filter((log: { expenseName: string }) => log.expenseName === `${UNIQUE} Multi-month expense`)).toHaveLength(2)
 
       await request(app)
-        .get(`/finance/summary?month=${now.getUTCMonth() + 1}&year=${now.getUTCFullYear()}&from=${firstMonth.toISOString().slice(0, 10)}&to=${toDate}`)
+        .get(`/finance/summary?month=${businessMonth}&year=${businessYear}&from=${firstMonth.toISOString().slice(0, 10)}&to=${toDate}`)
         .set(auth(financeToken))
       expect(await prisma.expenseLog.count({ where: { expenseId: expense.id } })).toBe(2)
     } finally {
@@ -375,9 +382,8 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
   })
 
   describe('expense history', () => {
-    const now = new Date()
-    const month = now.getUTCMonth() + 1
-    const year = now.getUTCFullYear()
+    const month = businessMonth
+    const year = businessYear
     const monthParam = (offset: number) => {
       const d = new Date(Date.UTC(year, month - 1 + offset, 1))
       return { month: d.getUTCMonth() + 1, year: d.getUTCFullYear(), iso: d.toISOString().slice(0, 10) }
@@ -392,7 +398,7 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
     it('does not deactivate an ended expense when a later DRE month is viewed', async () => {
       const next = monthParam(1)
       const expense = await prisma.expense.create({
-        data: { name: `${UNIQUE} Ending expense`, amount: 500, dueDay: 5, endsAt: now, organizationId },
+        data: { name: `${UNIQUE} Ending expense`, amount: 500, dueDay: 5, startsAt: businessNoon, endsAt: businessNoon, organizationId },
       })
       try {
         const response = await request(app).get(`/finance/dre?month=${next.month}&year=${next.year}`).set(auth(financeToken))
@@ -410,7 +416,7 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
     it('does not project a recurring expense into months before it starts', async () => {
       const previous = monthParam(-2)
       const expense = await prisma.expense.create({
-        data: { name: `${UNIQUE} New expense`, amount: 700, dueDay: 10, organizationId },
+        data: { name: `${UNIQUE} New expense`, amount: 700, dueDay: 10, startsAt: businessNoon, organizationId },
       })
       try {
         const lastDay = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
@@ -430,7 +436,7 @@ describe('Fase 3 — recebimentos e trilha financeira', () => {
 
     it('keeps the paid amount of a log after the expense amount changes', async () => {
       const expense = await prisma.expense.create({
-        data: { name: `${UNIQUE} Repriced expense`, amount: 1000, dueDay: 1, organizationId },
+        data: { name: `${UNIQUE} Repriced expense`, amount: 1000, dueDay: 1, startsAt: businessNoon, organizationId },
       })
       try {
         await request(app).get(`/finance/summary?month=${month}&year=${year}`).set(auth(financeToken))

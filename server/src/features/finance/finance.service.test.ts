@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma';
+import { businessDay } from '../../lib/business-date';
 import { computeBalance, getCashflow, getDRE, getFinanceSummary, toCashTransactionResponse } from './finance.service';
 
 describe('computeBalance', () => {
@@ -107,10 +108,11 @@ describe('financial aggregates', () => {
   });
 
   it('includes manual transactions in summary, cashflow, and DRE while excluding other organizations', async () => {
-    const now = new Date();
-    const month = now.getUTCMonth() + 1;
-    const year = now.getUTCFullYear();
-    const transactionDate = new Date(Date.UTC(year, now.getUTCMonth(), 1, 0, 0, 0));
+    // Mês corrente pela data de negócio (America/Sao_Paulo), a mesma que getCashflow usa.
+    const today = businessDay();
+    const month = today.getUTCMonth() + 1;
+    const year = today.getUTCFullYear();
+    const transactionDate = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0));
 
     await prisma.financeSettings.upsert({
       where: { organizationId },
