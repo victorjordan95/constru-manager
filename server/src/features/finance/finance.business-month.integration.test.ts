@@ -92,4 +92,14 @@ describe('despesa recorrente começa no mês de São Paulo', () => {
     expect(await logMonths(expenseId)).toEqual([{ month: 1, year: 2027 }])
     expect((await getDRE(12, 2026, organizationId)).despesaPrevista).toBe(0)
   })
+
+  it('valor antigo do backfill (dia 1 às 00:00 UTC) continua valendo como aquele mês', async () => {
+    const organizationId = await org('despesa-backfill')
+    const expenseId = await recurringExpenseAt(organizationId, new Date('2026-12-01T00:00:00.000Z'))
+
+    await getDRE(11, 2026, organizationId)
+    await getDRE(12, 2026, organizationId)
+
+    expect(await logMonths(expenseId)).toEqual([{ month: 12, year: 2026 }])
+  })
 })

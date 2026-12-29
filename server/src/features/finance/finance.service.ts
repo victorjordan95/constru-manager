@@ -89,6 +89,16 @@ function getExpenseLogReferenceDate(log: {
   return log.expense.dueDate;
 }
 
+// First month (UTC-midnight timestamp) a recurring expense counts. startsAt is a real
+// instant, so its month is the São Paulo one: 22h30 on Dec 31 in Brasília starts in
+// December. Exception: the 20261008120000 backfill wrote "month X" as X-01 00:00:00.000
+// UTC; read that exact value as month X, not as 21h on the previous day.
+function expenseStartMonth(startsAt: Date): number {
+  const isLegacyMonthStart = startsAt.getUTCDate() === 1 && startsAt.getTime() % 86_400_000 === 0;
+  const day = isLegacyMonthStart ? startsAt : businessDay(startsAt);
+  return Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1);
+}
+
 // Creates missing PENDING logs for every month an active expense applies to.
 // Read paths call this, so it must stay free of other side effects.
 async function ensureExpenseLogs(organizationId: string, months: FinanceMonth[]): Promise<void> {
@@ -98,10 +108,7 @@ async function ensureExpenseLogs(organizationId: string, months: FinanceMonth[])
     .filter((m) => {
       if (expense.endsAt && expense.endsAt < m.start) return false;
       if (expense.isRecurring) {
-        // startsAt é um instante real: o mês de início é o de São Paulo, não o UTC.
-        const startDay = businessDay(expense.startsAt);
-        const startMonth = Date.UTC(startDay.getUTCFullYear(), startDay.getUTCMonth(), 1);
-        return m.start.getTime() >= startMonth;
+        return m.start.getTime() >= expenseStartMonth(expense.startsAt);
       }
       const d = expense.dueDate;
       return d !== null && d.getUTCFullYear() === m.year && d.getUTCMonth() + 1 === m.month;
