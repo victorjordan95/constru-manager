@@ -156,6 +156,8 @@ model User {
   workDiaryEntries      WorkDiaryEntry[]       @relation("WorkDiaryAuthor")
   workBudgetRevisions   WorkBudgetRevision[]   @relation("WorkBudgetRevisionCreator")
   workFinancialClosures WorkFinancialClosure[] @relation("WorkFinancialClosureCreator")
+
+  @@index([organizationId])
 }
 
 model AuthSession {
@@ -190,6 +192,7 @@ model Client {
   works Work[]
 
   @@unique([taxId, organizationId])
+  @@index([organizationId, isActive, createdAt])
 }
 
 model Product {
@@ -207,6 +210,8 @@ model Product {
   kitItems       KitItem[]
   quoteItems     QuoteItem[]
   stockMovements StockMovement[]
+
+  @@index([organizationId, isActive, name])
 }
 
 model Kit {
@@ -218,6 +223,8 @@ model Kit {
   organization   Organization @relation(fields: [organizationId], references: [id])
   items          KitItem[]
   quoteItems     QuoteItem[]
+
+  @@index([organizationId, isActive, name])
 }
 
 model KitItem {
@@ -227,6 +234,9 @@ model KitItem {
   product   Product @relation(fields: [productId], references: [id])
   productId String
   quantity  Float
+
+  @@index([kitId])
+  @@index([productId])
 }
 
 model Quote {
@@ -274,6 +284,8 @@ model QuoteVersion {
   publicLinks QuotePublicLink[] @relation("PublicVersion")
   decisions   QuoteDecision[]   @relation("DecisionVersion")
   createdAt   DateTime          @default(now())
+
+  @@index([quoteId])
 }
 
 model QuotePublicLink {
@@ -320,6 +332,8 @@ model QuoteSection {
   subtotal       Int
   order          Int
   items          QuoteItem[]
+
+  @@index([quoteVersionId])
 }
 
 model QuoteItem {
@@ -335,6 +349,8 @@ model QuoteItem {
   quantity       Float
   unitPrice      Int
   lineTotal      Int
+
+  @@index([quoteVersionId])
 }
 
 model Sale {
@@ -693,6 +709,7 @@ model Expense {
   logs           ExpenseLog[]
 
   @@map("FixedExpense")
+  @@index([organizationId, isActive, name])
 }
 
 model ExpenseLog {
@@ -719,6 +736,8 @@ model StockMovement {
   quantity  Float
   reason    String
   createdAt DateTime     @default(now())
+
+  @@index([productId, createdAt])
 }
 
 model FinanceSettings {
