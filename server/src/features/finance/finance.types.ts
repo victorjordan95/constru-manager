@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TransactionType } from '@prisma/client';
+import { digitsQueryParam, MAX_OFFSET } from '../../lib/pagination';
 
 const dateOnlySchema = z
   .string()
@@ -107,7 +108,10 @@ export const receivablesQuerySchema = z
     clientName: z.string().trim().min(1).max(120).optional(),
     from: dateOnlySchema.optional(),
     to: dateOnlySchema.optional(),
-    limit: z.coerce.number().int().min(1).max(200).default(100),
+    // Só dígitos (até 10 caracteres), como em lib/pagination.
+    limit: digitsQueryParam.pipe(z.number().int().min(1).max(200)).default(100),
+    // Opcional: sem offset a resposta é a mesma de antes (primeiras `limit` linhas).
+    offset: digitsQueryParam.pipe(z.number().int().min(0).max(MAX_OFFSET)).optional(),
   })
   .refine(({ from, to }) => !from || !to || from <= to, { path: ['to'] });
 

@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import request from 'supertest'
 import app from '../../app'
 import { prisma } from '../../lib/prisma'
@@ -195,9 +197,30 @@ test('quote deletion restores the recorded stock outflow and preserves work fina
   await expect(hardDeleteQuote(currentSale.quoteId, org)).rejects.toMatchObject({ code: 'WORK_HAS_RECORDS' })
   const quote = await prisma.quote.create({ data: { organizationId: org, clientId: currentSale.quote.clientId, quoteNumber: 1000, status: 'ACCEPTED' } })
   const product = await prisma.product.create({ data: { organizationId: org, name: 'Original stock', basePrice: 100, markupPercent: 0, finalPrice: 100, stockQty: 0 } })
-  await prisma.stockMovement.create({ data: { productId: product.id, type: 'OUTFLOW', quantity: 5, reason: `Aprovação do orçamento ${quote.id}` } })
+  await prisma.stockMovement.create({ data: { productId: product.id, type: 'OUTFLOW', quantity: 5, reason: `Aprovação do orçamento ${quote.id}`, quoteId: quote.id } })
   await expect(hardDeleteQuote(quote.id, org)).resolves.toBe(true)
   expect((await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).stockQty).toBe(5)
+  await prisma.stockMovement.deleteMany({ where: { productId: product.id } })
+  await prisma.product.delete({ where: { id: product.id } })
+})
+
+test('legacy outflows (no quoteId) are linked by the migration backfill and restored on quote deletion', async () => {
+  const currentSale = await prisma.sale.findUniqueOrThrow({ where: { id: sale }, include: { quote: true } })
+  const quote = await prisma.quote.create({ data: { organizationId: org, clientId: currentSale.quote.clientId, quoteNumber: 1001, status: 'ACCEPTED' } })
+  const product = await prisma.product.create({ data: { organizationId: org, name: 'Legacy stock', basePrice: 100, markupPercent: 0, finalPrice: 100, stockQty: 0 } })
+  // Linha gravada pelo código antigo: só o texto do reason identifica o orçamento.
+  const legacy = await prisma.stockMovement.create({ data: { productId: product.id, type: 'OUTFLOW', quantity: 3, reason: `Aprovação do orçamento ${quote.id}` } })
+  const unrelated = await prisma.stockMovement.create({ data: { productId: product.id, type: 'INFLOW', quantity: 1, reason: `Aprovação do orçamento ${quote.id}` } })
+
+  const migration = readFileSync(join(__dirname, '../../prisma/migrations/20261228130000_stock_movement_quote_id/migration.sql'), 'utf8')
+  const backfill = migration.slice(migration.indexOf('UPDATE "StockMovement"'))
+  await prisma.$executeRawUnsafe(backfill)
+  await prisma.$executeRawUnsafe(backfill) // idempotente
+
+  expect((await prisma.stockMovement.findUniqueOrThrow({ where: { id: legacy.id } })).quoteId).toBe(quote.id)
+  expect((await prisma.stockMovement.findUniqueOrThrow({ where: { id: unrelated.id } })).quoteId).toBeNull()
+  await expect(hardDeleteQuote(quote.id, org)).resolves.toBe(true)
+  expect((await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).stockQty).toBe(3)
   await prisma.stockMovement.deleteMany({ where: { productId: product.id } })
   await prisma.product.delete({ where: { id: product.id } })
 })

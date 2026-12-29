@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { lineTotalCents } from '../../lib/quantity';
 import { CreateKitInput, KitItemInput, UpdateKitInput } from './kits.types';
+import { Page, pageArgs } from '../../lib/pagination';
 
 export function computeKitTotalPriceFromMap(
   items: KitItemInput[],
@@ -26,12 +27,16 @@ async function buildPriceMap(productIds: string[], organizationId: string): Prom
   return new Map(products.map(p => [p.id, p.finalPrice]));
 }
 
-export function listKits(organizationId: string) {
+export function listKits(organizationId: string, page?: Page | null) {
   return prisma.kit.findMany({
     where: { isActive: true, organizationId },
     include: kitInclude,
-    orderBy: { name: 'asc' },
+    ...pageArgs(page, { name: 'asc' as const }),
   });
+}
+
+export function countKits(organizationId: string) {
+  return prisma.kit.count({ where: { isActive: true, organizationId } });
 }
 
 export function getKit(id: string, organizationId: string) {

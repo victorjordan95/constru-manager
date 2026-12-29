@@ -1,12 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
-import { listExpenses, getExpense, createExpense, updateExpense, softDeleteExpense } from './expenses.service';
+import { listExpenses, countExpenses, getExpense, createExpense, updateExpense, softDeleteExpense } from './expenses.service';
 import { createExpenseSchema, updateExpenseSchema } from './expenses.types';
 import { AuthenticatedRequest } from '../auth/auth.types';
+import { sendList } from '../../lib/pagination';
 
 export async function handleListExpenses(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { organizationId } = (req as AuthenticatedRequest).user;
-    res.json(await listExpenses(organizationId!));
+    await sendList(res, req.query, (page) => listExpenses(organizationId!, page), () => countExpenses(organizationId!));
   } catch (err) { next(err); }
 }
 

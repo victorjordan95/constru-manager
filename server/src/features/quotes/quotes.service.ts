@@ -20,6 +20,7 @@ import { lockSaleForUpdate } from '../finance/finance-lock'
 import { recordAuditEvent } from '../../lib/audit'
 import { addQuantities, adjustProductStock, lineTotalCents, multiplyQuantities } from '../../lib/quantity'
 import { businessDay } from '../../lib/business-date'
+import { Page, pageArgs } from '../../lib/pagination'
 
 export type StockWarning = {
   productId: string
@@ -304,12 +305,16 @@ export async function createQuote(data: CreateQuoteInput & { organizationId: str
   return { quote: result }
 }
 
-export async function listQuotes(organizationId: string) {
+export async function listQuotes(organizationId: string, page?: Page | null) {
   return prisma.quote.findMany({
     where: { organizationId, isActive: true },
     include: quoteListInclude,
-    orderBy: { createdAt: 'desc' },
+    ...pageArgs(page, { createdAt: 'desc' as const }),
   })
+}
+
+export function countQuotes(organizationId: string) {
+  return prisma.quote.count({ where: { organizationId, isActive: true } })
 }
 
 export async function updateQuoteName(id: string, organizationId: string, data: UpdateQuoteNameInput) {
@@ -740,7 +745,8 @@ export async function hardDeleteQuote(id: string, organizationId: string): Promi
       }
 
       // Recorded outflows are authoritative even if a kit or quote version changed.
-      const outflows = await tx.stockMovement.findMany({ where: { type: 'OUTFLOW', reason: `Aprovação do orçamento ${id}`, product: { organizationId } } })
+      // Busca pela coluna quoteId (indexada); as saídas antigas foram preenchidas pela migração.
+      const outflows = await tx.stockMovement.findMany({ where: { type: 'OUTFLOW', quoteId: id, product: { organizationId } } })
       if (outflows.length) {
         productQtyMap.clear()
         for (const movement of outflows) productQtyMap.set(movement.productId, addQuantities(productQtyMap.get(movement.productId) ?? 0, movement.quantity))
@@ -928,6 +934,7 @@ export async function acceptQuote(id: string, organizationId: string, data: Acce
           type: 'OUTFLOW',
           quantity: qty,
           reason: `Aprovação do orçamento ${id}`,
+          quoteId: id,
         },
       })
     }

@@ -1,12 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
-import { listProducts, getProduct, createProduct, updateProduct, softDeleteProduct } from './products.service';
+import { listProducts, countProducts, getProduct, createProduct, updateProduct, softDeleteProduct } from './products.service';
 import { createProductSchema, updateProductSchema } from './products.types';
 import { AuthenticatedRequest } from '../auth/auth.types';
+import { sendList } from '../../lib/pagination';
 
 export async function handleListProducts(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { organizationId } = (req as AuthenticatedRequest).user;
-    res.json(await listProducts(organizationId!));
+    await sendList(res, req.query, (page) => listProducts(organizationId!, page), () => countProducts(organizationId!));
   } catch (err) { next(err); }
 }
 
