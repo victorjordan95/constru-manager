@@ -10,6 +10,7 @@
     "test": "jest",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:check-indexes": "node scripts/check-invalid-indexes.cjs"
   },
   "prisma": {

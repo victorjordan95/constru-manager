@@ -1,12 +1,26 @@
 import { Helmet } from 'react-helmet-async'
+import archivoFontUrl from '../assets/fonts/archivo-variable-latin.woff2?url'
 
-/** Archivo variable (width 62–125) for brand-register screens; the app shell does not load it. */
+/**
+ * Archivo variable (width 62–125, weight 400–860) for brand-register screens; the app shell
+ * does not load it. Self-hosted (same file Google Fonts served, latin subset) so visitors
+ * avoid the fonts.googleapis.com/fonts.gstatic.com connections; weight range narrowed from
+ * the default 300–900 to the 400–860 the app actually uses.
+ */
 export function BrandFonts() {
   return (
     <Helmet>
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
+      <link rel="preload" href={archivoFontUrl} as="font" type="font/woff2" crossOrigin="anonymous" />
+      <style>{`
+        @font-face {
+          font-family: 'Archivo';
+          font-style: normal;
+          font-weight: 400 860;
+          font-stretch: 62% 125%;
+          font-display: swap;
+          src: url('${archivoFontUrl}') format('woff2');
+        }
+      `}</style>
     </Helmet>
   )
 }
