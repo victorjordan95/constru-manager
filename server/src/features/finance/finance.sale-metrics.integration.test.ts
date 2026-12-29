@@ -39,7 +39,7 @@ async function legacyMetrics(orgId: string, filters: Filters, periodStart: Date,
   ])
   const salesInScope = salesForMetrics.filter((sale) => {
     if (!filters.from && !filters.to) return true
-    return sale.createdAt >= periodStart && sale.createdAt < periodEnd
+    return businessDay(sale.createdAt) >= periodStart && businessDay(sale.createdAt) < periodEnd
   })
   const filteredSales = salesInScope.filter((sale) => {
     if (!filters.status || filters.status === 'ALL') return true
@@ -50,7 +50,7 @@ async function legacyMetrics(orgId: string, filters: Filters, periodStart: Date,
   const ids = new Set(filteredSales.map((s) => s.id))
   return {
     receivable: filteredSales.reduce((sum, s) => sum + remaining(s.total, s.paidAmount), 0),
-    sold: filteredSales.filter((s) => s.createdAt >= periodStart && s.createdAt < periodEnd).reduce((sum, s) => sum + s.total, 0),
+    sold: filteredSales.filter((s) => businessDay(s.createdAt) >= periodStart && businessDay(s.createdAt) < periodEnd).reduce((sum, s) => sum + s.total, 0),
     overdue: allInstallments
       .filter((i) => {
         const status = getInstallmentStatus(i.amount, i.paidAmount, i.dueDate, now)
