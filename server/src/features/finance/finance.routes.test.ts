@@ -2,6 +2,7 @@ import request from 'supertest';
 import app from '../../app';
 import { prisma } from '../../lib/prisma';
 import { hashPassword, signAccessToken } from '../auth/auth.service';
+import { businessDay } from '../../lib/business-date';
 
 jest.setTimeout(30000);
 
@@ -73,9 +74,9 @@ beforeAll(async () => {
     data: { name: `${UNIQUE} Conta Luz`, amount: 30000, dueDay: 10, organizationId: testOrgId },
   });
   fixedExpenseId = expense.id;
-  const now = new Date();
+  const now = businessDay(); // mês de São Paulo, como o app
   const log = await prisma.expenseLog.create({
-    data: { expenseId: expense.id, month: now.getMonth() + 1, year: now.getFullYear() },
+    data: { expenseId: expense.id, month: now.getUTCMonth() + 1, year: now.getUTCFullYear() },
   });
   expenseLogId = log.id;
 });
@@ -172,9 +173,9 @@ describe('PUT /finance/balance', () => {
 
 describe('GET /finance/summary', () => {
   it('returns summary with balance, projected, installments, expenseLogs (ADMIN)', async () => {
-    const now = new Date();
+    const now = businessDay(); // mês de São Paulo, como o app
     const res = await request(app)
-      .get(`/finance/summary?month=${now.getMonth() + 1}&year=${now.getFullYear()}`)
+      .get(`/finance/summary?month=${now.getUTCMonth() + 1}&year=${now.getUTCFullYear()}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
     expect(typeof res.body.balance).toBe('number');
@@ -186,21 +187,21 @@ describe('GET /finance/summary', () => {
   });
 
   it('auto-creates FixedExpenseLog for active expenses in the month (idempotent)', async () => {
-    const now = new Date();
-    const params = `month=${now.getMonth() + 1}&year=${now.getFullYear()}`;
+    const now = businessDay(); // mês de São Paulo, como o app
+    const params = `month=${now.getUTCMonth() + 1}&year=${now.getUTCFullYear()}`;
     await request(app).get(`/finance/summary?${params}`).set('Authorization', `Bearer ${adminToken}`);
     await request(app).get(`/finance/summary?${params}`).set('Authorization', `Bearer ${adminToken}`);
     const logs = await prisma.expenseLog.findMany({
-      where: { expenseId: fixedExpenseId, month: now.getMonth() + 1, year: now.getFullYear() },
+      where: { expenseId: fixedExpenseId, month: now.getUTCMonth() + 1, year: now.getUTCFullYear() },
     });
     expect(logs).toHaveLength(1); // idempotent — no duplicates
   });
 
   it('includes manual transactions in summary, cashflow, and DRE while excluding other organizations', async () => {
-    const now = new Date();
-    const month = now.getMonth() + 1;
-    const year = now.getFullYear();
-    const transactionDate = new Date(Date.UTC(year, now.getMonth(), 15, 12, 0, 0));
+    const now = businessDay(); // mês de São Paulo, como o app
+    const month = now.getUTCMonth() + 1;
+    const year = now.getUTCFullYear();
+    const transactionDate = new Date(Date.UTC(year, now.getUTCMonth(), 15, 12, 0, 0));
 
     await prisma.financeSettings.upsert({
       where: { organizationId: testOrgId },

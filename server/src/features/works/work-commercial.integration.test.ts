@@ -5,6 +5,10 @@ import app from '../../app'
 import { prisma } from '../../lib/prisma'
 import { signAccessToken } from '../auth/auth.service'
 import { hardDeleteQuote } from '../quotes/quotes.service'
+import { businessDay } from '../../lib/business-date'
+
+// Future dates derived from today (São Paulo), so the test never expires on the calendar.
+const businessDaysFromToday = (days: number) => new Date(businessDay().getTime() + days * 86_400_000).toISOString().slice(0, 10)
 
 jest.setTimeout(30000)
 let org: string, other: string, work: string, sale: string, stage: string
@@ -74,7 +78,7 @@ test('tenant boundaries and atomic import reject invalid references and conflict
 })
 
 test('public change-order acceptance is atomic, immutable and preserves the original receivable', async () => {
-  const created = await request(app).post(`/works/${work}/change-orders`).set(auth(sales)).send({ title: 'Pintura extra', scope: 'Pintar Ã¡rea externa', amount: 20000, additionalDays: 3, dueDate: '2027-02-01', validUntil: '2027-01-01' })
+  const created = await request(app).post(`/works/${work}/change-orders`).set(auth(sales)).send({ title: 'Pintura extra', scope: 'Pintar Ã¡rea externa', amount: 20000, additionalDays: 3, dueDate: businessDaysFromToday(60), validUntil: businessDaysFromToday(30) })
   expect(created.status).toBe(201)
   const id = created.body.id
   await request(app).post(`/works/${work}/change-orders/${id}/share`).set(auth(stranger)).expect(404)
