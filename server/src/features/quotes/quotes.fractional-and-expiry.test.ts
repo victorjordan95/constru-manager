@@ -2,6 +2,7 @@ import request from 'supertest'
 import app from '../../app'
 import { prisma } from '../../lib/prisma'
 import { hashPassword, signAccessToken } from '../auth/auth.service'
+import { businessDay } from '../../lib/business-date'
 
 const UNIQUE = `frac-expiry-${Date.now()}`
 
@@ -41,12 +42,29 @@ async function shareAndClientAccept(quoteId: string) {
   return share.body as { publicToken: string; versionId: string }
 }
 
+// "Hoje" pela data de negócio do app (America/Sao_Paulo), não pela data UTC:
+// entre 21h e 24h em Brasília a data UTC já é amanhã e "ontem" viraria "hoje".
 const daysFromToday = (days: number) => {
-  const d = new Date()
-  d.setUTCHours(0, 0, 0, 0)
+  const d = businessDay()
   d.setUTCDate(d.getUTCDate() + days)
   return d
 }
+
+// Último instante às 22h30 de Brasília (01h30 UTC) que já passou. No passado
+// para o token emitido no beforeAll continuar válido com o relógio simulado.
+const lastSaoPaulo2230 = () => {
+  const now = new Date()
+  const at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 1, 30))
+  if (at > now) at.setUTCDate(at.getUTCDate() - 1)
+  return at
+}
+
+// Só o Date é simulado: timers reais para o Prisma e o supertest.
+const fakeClockAt = (now: Date) =>
+  jest.useFakeTimers({
+    now,
+    doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'hrtime', 'performance'],
+  })
 
 beforeAll(async () => {
   await prisma.rateLimitBucket.deleteMany()
@@ -203,6 +221,31 @@ describe('client acceptance and validity', () => {
     expect(res.body.quote.status).toBe('ACCEPTED')
     expect(res.body.quote.sale.total).toBe(1000)
     expect(await prisma.sale.count({ where: { quoteId: quote.body.id } })).toBe(1)
+  })
+
+  describe('às 22h30 em Brasília (data UTC já é amanhã)', () => {
+    beforeEach(() => fakeClockAt(lastSaoPaulo2230()))
+    afterEach(() => jest.useRealTimers())
+
+    it('o helper usa a data de São Paulo, não a UTC', () => {
+      const now = new Date()
+      const utcDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+      const spDay = new Date(`${now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })}T00:00:00.000Z`)
+
+      expect(spDay.getTime()).toBe(utcDay.getTime() - 24 * 60 * 60 * 1000)
+      expect(daysFromToday(0)).toEqual(spDay)
+      expect(daysFromToday(-1).getTime()).toBe(spDay.getTime() - 24 * 60 * 60 * 1000)
+    })
+
+    it('keeps blocking an expired quote nobody accepted', async () => {
+      const tile = await product('Piso vencido 22h', 1000)
+      const quote = await createQuote([{ productId: tile.id, quantity: 1 }], { validUntil: daysFromToday(-1).toISOString() })
+
+      const res = await accept(quote.body.id)
+
+      expect(res.status).toBe(400)
+      expect(res.body.code).toBe('QUOTE_EXPIRED')
+    })
   })
 
   it('keeps blocking an expired quote nobody accepted', async () => {
