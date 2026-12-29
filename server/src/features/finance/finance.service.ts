@@ -15,7 +15,7 @@ import type {
 } from './finance.types';
 import { lockInstallmentForUpdate, lockSaleForUpdate } from './finance-lock';
 import { recordAuditEvent } from '../../lib/audit';
-import { businessDay } from '../../lib/business-date';
+import { businessDay, businessDayStart } from '../../lib/business-date';
 import { buildPixPayload, pixConfigFrom, type PixConfig } from '../../lib/pix';
 
 const MANUAL_TRANSACTION_ORIGIN = 'MANUAL';
@@ -89,6 +89,16 @@ function getExpenseLogReferenceDate(log: {
   return log.expense.dueDate;
 }
 
+// First month (UTC-midnight timestamp) a recurring expense counts. startsAt is a real
+// instant, so its month is the São Paulo one: 22h30 on Dec 31 in Brasília starts in
+// December. Exception: the 20261008120000 backfill wrote "month X" as X-01 00:00:00.000
+// UTC; read that exact value as month X, not as 21h on the previous day.
+function expenseStartMonth(startsAt: Date): number {
+  const isLegacyMonthStart = startsAt.getUTCDate() === 1 && startsAt.getTime() % 86_400_000 === 0;
+  const day = isLegacyMonthStart ? startsAt : businessDay(startsAt);
+  return Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1);
+}
+
 // Creates missing PENDING logs for every month an active expense applies to.
 // Read paths call this, so it must stay free of other side effects.
 async function ensureExpenseLogs(organizationId: string, months: FinanceMonth[]): Promise<void> {
@@ -98,8 +108,7 @@ async function ensureExpenseLogs(organizationId: string, months: FinanceMonth[])
     .filter((m) => {
       if (expense.endsAt && expense.endsAt < m.start) return false;
       if (expense.isRecurring) {
-        const startMonth = Date.UTC(expense.startsAt.getUTCFullYear(), expense.startsAt.getUTCMonth(), 1);
-        return m.start.getTime() >= startMonth;
+        return m.start.getTime() >= expenseStartMonth(expense.startsAt);
       }
       const d = expense.dueDate;
       return d !== null && d.getUTCFullYear() === m.year && d.getUTCMonth() + 1 === m.month;
@@ -286,6 +295,10 @@ export async function sumSaleMetrics(organizationId: string, f: SaleMetricsFilte
   const ts = (d: Date) => d.toISOString().replace('Z', '');
   const periodStart = ts(f.periodStart);
   const periodEnd = ts(f.periodEnd);
+  // Sale.createdAt é um instante real; o período é de dias de negócio (São Paulo).
+  // Uma venda às 22h30 do último dia do mês em Brasília pertence a esse mês.
+  const createdStart = ts(businessDayStart(f.periodStart));
+  const createdEnd = ts(businessDayStart(f.periodEnd));
   const today = ts(f.today);
   const [row] = await prisma.$queryRaw<Array<{ sold: bigint; receivable: bigint; overdue: bigint; paidThisMonth: bigint }>>`
     WITH scoped AS (
@@ -297,7 +310,7 @@ export async function sumSaleMetrics(organizationId: string, f: SaleMetricsFilte
       ) s
       WHERE q."organizationId" = ${organizationId}
         AND (${f.clientId ?? null}::text IS NULL OR q."clientId" = ${f.clientId ?? null}::text)
-        AND (NOT ${f.explicitPeriod} OR (s."createdAt" >= ${periodStart}::timestamp AND s."createdAt" < ${periodEnd}::timestamp))
+        AND (NOT ${f.explicitPeriod} OR (s."createdAt" >= ${createdStart}::timestamp AND s."createdAt" < ${createdEnd}::timestamp))
     ),
     filtered AS (
       SELECT * FROM scoped s
@@ -312,7 +325,7 @@ export async function sumSaleMetrics(organizationId: string, f: SaleMetricsFilte
       END
     )
     SELECT
-      COALESCE((SELECT SUM(total) FROM filtered WHERE "createdAt" >= ${periodStart}::timestamp AND "createdAt" < ${periodEnd}::timestamp), 0)::bigint AS sold,
+      COALESCE((SELECT SUM(total) FROM filtered WHERE "createdAt" >= ${createdStart}::timestamp AND "createdAt" < ${createdEnd}::timestamp), 0)::bigint AS sold,
       COALESCE((SELECT SUM(GREATEST(total - "paidAmount", 0)) FROM filtered), 0)::bigint AS receivable,
       -- LATERAL por venda: usa o índice (saleId, dueDate) em vez de ler todas as parcelas.
       COALESCE((
