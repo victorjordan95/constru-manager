@@ -7,6 +7,7 @@ import { rollbar } from '@/lib/rollbar'
 import { RouteError } from '@/components/RouteError'
 import { useAuthStore } from '@/stores/authStore'
 import { isTokenExpired } from '@/lib/jwt'
+import { LoginPage } from '@/features/auth/LoginPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { canAccessRoute } from './permissions'
 import { whatsappAccessOptions } from '@/features/whatsapp/access'
@@ -29,7 +30,7 @@ async function requireWhatsappAccess(route: string) {
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
-  component: lazyRouteComponent(() => import('@/features/auth/LoginPage'), 'LoginPage'),
+  component: LoginPage,
   validateSearch: (search: Record<string, unknown>): { registered?: boolean } => ({
     registered: search.registered === 'true' ? true : undefined,
   }),
