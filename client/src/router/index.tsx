@@ -7,7 +7,6 @@ import { rollbar } from '@/lib/rollbar'
 import { RouteError } from '@/components/RouteError'
 import { useAuthStore } from '@/stores/authStore'
 import { isTokenExpired } from '@/lib/jwt'
-import { AppLayout } from '@/layouts/AppLayout'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { canAccessRoute } from './permissions'
@@ -128,7 +127,7 @@ const subscriptionRequiredRoute = createRoute({
 const authenticatedRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: '_authenticated',
-  component: AppLayout,
+  component: lazyRouteComponent(() => import('@/layouts/AppLayout'), 'AppLayout'),
   beforeLoad: async () => {
     const { accessToken } = useAuthStore.getState()
     if (accessToken && !isTokenExpired(accessToken)) return
