@@ -234,3 +234,46 @@
 +  await db.waSession.delete({ where: { id: line.id } })
 +  await db.$disconnect()
 +}
+diff --git a/src/app/api/v1/sessions/[id]/connection/route.ts b/src/app/api/v1/sessions/[id]/connection/route.ts
+new file mode 100644
+--- /dev/null
++++ b/src/app/api/v1/sessions/[id]/connection/route.ts
+@@ -0,0 +1,38 @@
++import { z } from 'zod'
++import { api, sessionOr404 } from '@/lib/api'
++import { audit } from '@/lib/auth'
++import { runtime } from '@/lib/runtime'
++import { HttpError } from '@/lib/http'
++
++const requestSchema = z.discriminatedUnion('mode', [
++  z.object({ mode: z.literal('qr') }).strict(),
++  z.object({ mode: z.literal('code'), phone: z.string().regex(/^[1-9]\d{9,14}$/) }).strict(),
++])
++const headers = { 'Cache-Control': 'private, no-store', Pragma: 'no-cache' }
++async function response(id: string) {
++  const session = await sessionOr404(id)
++  const state = runtime().wa.state(id)
++  const status = state.status ?? session.status
++  return Response.json({ data: { status, phone: session.phone, qr: status === 'QR' ? state.qr : null, pairingCode: status === 'QR' ? state.pairingCode : null } }, { headers })
++}
++
++// QR/code can take over a WhatsApp account: never expose these to AGENT keys.
++export const GET = api<{ id: string }>(async (_req, { params }) => response(params.id), { admin: true })
++export const POST = api<{ id: string }>(async (req, { params, user }) => {
++  await sessionOr404(params.id)
++  const body = requestSchema.parse(await req.json())
++  const wa = runtime().wa
++  const state = wa.state(params.id)
++  if (state.status !== 'CONNECTED') {
++    if (state.pairingCode && body.mode === 'qr') throw new HttpError(409, 'Cancele o código atual antes de gerar um QR Code.')
++    await wa.start(params.id, body.mode === 'code' ? { pairingPhone: body.phone } : {})
++    await audit(user.id, 'session.start', params.id)
++  }
++  return response(params.id)
++}, { admin: true })
++export const DELETE = api<{ id: string }>(async (_req, { params, user }) => {
++  await sessionOr404(params.id)
++  await runtime().wa.logout(params.id)
++  await audit(user.id, 'session.logout', params.id)
++  return response(params.id)
++}, { admin: true })

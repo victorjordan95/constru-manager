@@ -12,6 +12,7 @@ import { getEvidence, ingestMessage, integrationFor, integrationStatus, messageS
 import { dashJson, dashResponse, limitedBody } from './whatsapp.remote'
 import { syncOrganization } from './whatsapp.sync'
 import { hasWhatsappAccess } from './whatsapp.access'
+import { pairingRequest, remoteConnection } from './whatsapp.connection'
 
 const run = (handler: RequestHandler): RequestHandler => (req, res, next) => { Promise.resolve(handler(req, res, next)).catch(next) }
 const user = (req: Request) => (req as unknown as AuthenticatedRequest).user
@@ -49,6 +50,26 @@ whatsappRouter.use(run(async (req, _res, next) => {
   next()
 }))
 whatsappRouter.get('/', run(async (req, res) => { res.json(await integrationStatus(org(req))) }))
+whatsappRouter.get('/connection', authorize('ADMIN'), run(async (req, res) => {
+  if ((await integrationStatus(org(req))).connectionChanged) throw waError(409, 'WHATSAPP_CONNECTION_CHANGED', 'A linha mudou. Revise os vínculos antes de conectar.')
+  res.json(await remoteConnection(org(req)))
+}))
+whatsappRouter.post('/connection', authorize('ADMIN'), run(async (req, res) => {
+  const body = pairingRequest.safeParse(req.body)
+  if (!body.success) throw waError(400, 'VALIDATION_ERROR', 'Informe o número com DDI e DDD, ou escolha o QR Code.')
+  if ((await integrationStatus(org(req))).connectionChanged) throw waError(409, 'WHATSAPP_CONNECTION_CHANGED', 'A linha mudou. Revise os vínculos antes de conectar.')
+  const state = await remoteConnection(org(req), { method: 'POST', body: body.data })
+  await recordAuditEvent(prisma, { organizationId: org(req), actorUserId: user(req).userId, action: 'WHATSAPP_PAIRING_STARTED', entityType: 'Organization', entityId: org(req), metadata: { mode: body.data.mode } })
+  res.json(state)
+}))
+whatsappRouter.delete('/connection', authorize('ADMIN'), run(async (req, res) => {
+  const status = await integrationStatus(org(req))
+  if (status.connectionChanged) throw waError(409, 'WHATSAPP_CONNECTION_CHANGED', 'A linha mudou. Revise os vínculos antes de desconectar.')
+  const state = await remoteConnection(org(req), { method: 'DELETE' })
+  if (status.enabled) await setIntegration(org(req), user(req).userId, false)
+  await recordAuditEvent(prisma, { organizationId: org(req), actorUserId: user(req).userId, action: 'WHATSAPP_DISCONNECTED', entityType: 'Organization', entityId: org(req) })
+  res.json(state)
+}))
 whatsappRouter.put('/', authorize('ADMIN'), run(async (req, res) => {
   const body = z.object({ enabled: z.boolean() }).strict().safeParse(req.body)
   if (!body.success) throw waError(400, 'VALIDATION_ERROR', 'Informe se deseja habilitar a integração.')
